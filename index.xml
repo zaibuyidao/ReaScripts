@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="de99872d89efc586f9baf1881c5452ae6f838cb4">
+<index version="1" name="zaibuyidao Scripts" commit="370eef8db3eca13e5378b97de2324c14edb4c1ba">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -12307,6 +12307,63 @@ Registration records include the display name from the manifest, entry HTML titl
         <source type="script" file="web/style.css">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/de99872d89efc586f9baf1881c5452ae6f838cb4/ReaWebAPI/web/style.css</source>
         <source main="main" type="script" file="web/api-reference/ReaWebAPI - API Reference.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/de99872d89efc586f9baf1881c5452ae6f838cb4/ReaWebAPI/web/api-reference/ReaWebAPI%20-%20API%20Reference.lua</source>
         <source type="script" file="web/api-reference/reawebapihelp.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/de99872d89efc586f9baf1881c5452ae6f838cb4/ReaWebAPI/web/api-reference/reawebapihelp.html</source>
+      </version>
+      <version name="0.3.10.5" author="zaibuyidao" time="2026-12-07T13:30:24Z">
+        <changelog><![CDATA[Expand get_config_var to verified host and project scalars, text, binary configurations and borrowed metronome sources. Preserve SDK byte counts and return null for absent fields.
+Read the active master track's channel count, pan law, pan-law flags, pan mode and meter flags through verified get_config_var project offsets.
+Read the active project's metronome click length, waveform and primary and secondary beat volumes through get_config_var.
+Write the measure numbering offset through projmeasoffs. In projects without tempo markers, write the base tempo through projbpm.
+Set normal, selected-item auto-punch and time-selection auto-punch recording through the projrecmode project offset.
+Set automatic crossfades in the active project through the autoxfade project offset.
+Return the SDK result from DeleteTrackMediaItem after the host finishes removing items with deeply nested sources.
+Dispatch immediate OSC bundles in packet order and pass validated raw bundles with up to 64 nesting levels through SendLocalOscMessage.
+Register and remove published native toolbar icon maps through plugin_register.
+Register and remove published two-argument hwnd_info window callbacks through plugin_register.
+Invoke verified aliases of bound SDK functions through plugin_getapi.
+Manage reference-counted project files through plugin_register and preserve the SDK return value.
+Return the live loading project from GetCurrentProjectInLoadSave across a project-epoch transition.
+Prepare pitch-shifter input in a document buffer and submit the actual frame count with BufferDone.
+Match WDL channel-copy gain in LICE_ScaledBlit, support clipped copies across bitmap scales and delegate resampling to the host.
+Extend fixed-point gain ranges for all six LICE_ScaledBlit blend modes and skip gain validation for empty or fully offscreen blits, including edge contact in physical coordinates. Preserve WDL edge selection for larger coordinate spans in LICE_FillConvexPolygon.
+Extend MP3 and Opus input rates in PCM_Sink_CreateEx down to 1 Hz and up to 4 MHz for format tags and host-dialog configurations, with up to eight Opus channels at extended rates.
+Accept a complete Vorbis configuration in PCM_Sink_CreateEx with up to eight channels at 1–399 Hz or 16 channels at 400–999 Hz.
+Allow extended-rate and wide-channel output with an empty PCM_Sink_CreateEx configuration when REAPER defaults to WAVE, regardless of the filename suffix.
+Extend gain in LICE_FillConvexPolygon, LICE_ThickFLine and WDL_VirtualWnd_ScaledBlitBG to per-mode fixed-point bounds. Preserve wide-stroke antialiasing through clipping and honor source-alpha overrides for background blits.
+Apply constant-alpha gain bounds to sliced backgrounds with all opaque flags set in WDL_VirtualWnd_ScaledBlitBG.
+Preserve clipped rectangular fills in LICE_FillConvexPolygon when the point list includes all four corners and additional edge or interior points.
+Extend the endpoint range for clipped horizontal and vertical strokes wider than one pixel in LICE_ThickFLine.
+Draw distant diagonal strokes in LICE_ThickFLine when the SDK's clipping and fixed-point stepping fit their numeric ranges.
+Preserve one-pixel LICE_ThickFLine strokes along scaled bitmap edges after SDK coordinate rounding.
+Build peaks for borrowed sources with up to 20 nested SECTION layers and for unwrapped media with usable audio opened by the host's video decoder, including media with picture and audio.
+Route PlayTrackPreview2Ex to an indexed track in an explicitly specified inactive project.
+Build peaks for borrowed Opus sources and preview borrowed Opus or WavPack takes. Track previews preserve up to 22 SECTION layers, account for synchronous cleanup when stopping deeply nested sources and accept measure_align through 131072.5.
+Preview borrowed, unwrapped audio-only sources from the host's video decoder through PlayTrackPreview2Ex.
+Accept an explicit null third argument for the pitch-shifter product query.
+Copy verified tab, transport, mixer send and track panel backgrounds through the Native theme APIs, including recording-input, track-index and selected-name images.
+Copy the master send-list knob through the Native theme APIs.
+Write documented render source and insertion flags through the projrenderstems and projrenderaddtoproj project configuration offsets.
+Write the project frame-rate base and drop-frame mode through verified project configuration offsets.
+Set the project length limit and enable or disable it through verified project configuration offsets.
+Register published native custom-menu and timeline-update callbacks through plugin_register.
+Read additional signed 32-bit and double-precision host settings through get_config_var.]]></changelog>
+        <source platform="win64" type="extension" file="reaper_reawebapi-x64.dll">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/extension/reaper_reawebapi-x64.dll</source>
+        <source platform="darwin-arm64" type="extension" file="reaper_reawebapi-arm64.dylib">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/extension/reaper_reawebapi-arm64.dylib</source>
+        <source platform="darwin64" type="extension" file="reaper_reawebapi-x86_64.dylib">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/extension/reaper_reawebapi-x86_64.dylib</source>
+        <source platform="linux64" type="extension" file="reaper_reawebapi-x86_64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/extension/reaper_reawebapi-x86_64.so</source>
+        <source platform="linux64" type="extension" file="reawebapi-webview-x86_64">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/extension/reawebapi-webview-x86_64</source>
+        <source platform="linux64" type="extension" file="reawebapi-video-x86_64/reawebapi-video-x86_64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/extension/reawebapi-video-x86_64/reawebapi-video-x86_64.so</source>
+        <source platform="linux-aarch64" type="extension" file="reaper_reawebapi-aarch64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/extension/reaper_reawebapi-aarch64.so</source>
+        <source platform="linux-aarch64" type="extension" file="reawebapi-webview-aarch64">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/extension/reawebapi-webview-aarch64</source>
+        <source platform="linux-aarch64" type="extension" file="reawebapi-video-aarch64/reawebapi-video-aarch64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/extension/reawebapi-video-aarch64/reawebapi-video-aarch64.so</source>
+        <source main="main" type="script" file="web/ReaWebAPI_Demo.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/web/ReaWebAPI_Demo.lua</source>
+        <source type="script" file="web/app.js">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/web/app.js</source>
+        <source type="script" file="web/app.json">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/web/app.json</source>
+        <source type="script" file="web/index.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/web/index.html</source>
+        <source type="script" file="web/logo.svg">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/web/logo.svg</source>
+        <source type="script" file="web/style.css">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/web/style.css</source>
+        <source type="script" file="web/api-reference/native-api.json">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/web/api-reference/native-api.json</source>
+        <source main="main" type="script" file="web/api-reference/ReaWebAPI - API Reference.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/web/api-reference/ReaWebAPI%20-%20API%20Reference.lua</source>
+        <source type="script" file="web/api-reference/reawebapihelp.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/370eef8db3eca13e5378b97de2324c14edb4c1ba/ReaWebAPI/web/api-reference/reawebapihelp.html</source>
       </version>
     </reapack>
   </category>
