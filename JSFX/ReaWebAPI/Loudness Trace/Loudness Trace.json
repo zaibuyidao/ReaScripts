@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "JSFX_WebUI": {
+    "entry": ".webui/index.html",
+    "width": 1050,
+    "height": 545,
+    "native": {
+      "protocolVersion": 1,
+      "gmem": "LoudnessTraceMeter_v1",
+      "base": 0,
+      "transportParam": 0,
+      "commands": [
+        {"id": "reset-meter", "args": {"type": "boolean"}, "result": {"type": "boolean"}},
+        {"id": "transport-pause", "args": {"type": "object", "properties": {
+          "armed": {"type": "boolean"}, "position": {"type": "number", "minimum": -1000000000, "maximum": 1000000000}
+        }}, "result": {"type": "boolean"}},
+        {"id": "reset-peak", "args": {"type": "object", "properties": {
+          "index": {"type": "number", "minimum": 0, "maximum": 2},
+          "token": {"type": "number", "minimum": 1, "maximum": 2147483647}
+        }}, "result": {"type": "boolean"}}
+      ],
+      "streams": [
+        {
+          "id": "meter",
+          "kind": "meter",
+          "source": "Stereo FX input",
+          "channels": 2,
+          "fftSize": 1024,
+          "channelLabels": ["L", "R"]
+        },
+        {
+          "id": "short-term-distribution",
+          "kind": "binary",
+          "source": "Short-term loudness distribution",
+          "channels": 1
+        }
+      ]
+    }
+  }
+}
