@@ -1,7 +1,11 @@
 desc:Loudness Trace
-version: 0.1.0
+version: 0.1.1
 tags:analysis loudness meter
 changelog: Initial release with ReaWebAPI WebUI.
+provides:
+  Loudness Trace.json
+  .webui/index.html
+  .webui/reaweb_jsfx.inc
 options:no_meter
 options:gmem=LoudnessTraceMeter_v1
 import .webui/reaweb_jsfx.inc
