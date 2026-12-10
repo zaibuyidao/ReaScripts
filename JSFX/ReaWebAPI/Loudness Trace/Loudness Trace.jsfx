@@ -589,6 +589,7 @@ slider1=reaweb_jsfx_handshake(slider1);
 
 @block
 slider1=reaweb_jsfx_handshake(slider1);
+monitoring_fx=get_host_placement()==-2;
 reaweb_jsfx_service()==1 ? (
   command_ok=1;
   reaweb_jsfx_id==0 ? (
@@ -596,8 +597,10 @@ reaweb_jsfx_service()==1 ? (
     collected=0; pending=0; head=0; tail=0;
     capture=0;
   ) : reaweb_jsfx_id==1 ? (
-    pause_armed=reaweb_jsfx_value(0);
-    pause_position=reaweb_jsfx_value(1);
+    !monitoring_fx ? (
+      pause_armed=reaweb_jsfx_value(0);
+      pause_position=reaweb_jsfx_value(1);
+    );
   ) : reaweb_jsfx_id==2 ? (
     peak_reset_kind=reaweb_jsfx_value(0);
     peak_reset_kind==0 ? max_momentary_lufs=-150
@@ -611,20 +614,22 @@ reaweb_jsfx_service()==1 ? (
   );
   short_packet[0]=1; reaweb_jsfx_reply(command_ok ? 0 : 3,short_packet,command_ok);
 );
-// Keep the last measurement visible when the transport stops.
+// Monitoring FX receive the hardware mix independently of the foreground transport.
 was_capturing=capture;
 pcm_active=reaweb_jsfx_stream_active(0);
 measurements_active=reaweb_jsfx_stream_active(1);
 meter_active=pcm_active || measurements_active;
-capture=(play_state&1) && meter_active;
-new_segment=capture && (!was_capturing || epoch!=reaweb_jsfx_clock_epoch);
+capture=meter_active && (monitoring_fx || (play_state&1));
+transport_changed=!monitoring_fx && epoch!=reaweb_jsfx_clock_epoch;
+rate_changed=measured_rate!=srate;
+new_segment=capture && (!was_capturing || transport_changed);
 block_seconds=samplesblock/max(1,srate);
 meter_active ? (
-  short_run==0 || applied_layout!=channel_layout || measured_rate!=srate ? histogram_reset()
+  short_run==0 || applied_layout!=channel_layout || rate_changed ? histogram_reset()
   : new_segment ? (
     // REAPER can replay audio that was processed ahead of the audible pause point.
     // Preserve the run only when the host has identified that pause and resume.
-    resume_pause=pause_armed && meter_tick>0 && abs(play_position-pause_position)<=2*block_seconds
+    resume_pause=!monitoring_fx && pause_armed && meter_tick>0 && abs(play_position-pause_position)<=2*block_seconds
       && measured_end+2*block_seconds>=play_position;
     resume_pause ? (
       resume_skip=max(0,floor((measured_end-play_position)*srate+0.5));
@@ -632,8 +637,8 @@ meter_active ? (
     ) : histogram_reset();
   );
 );
-capture && resume_skip<samplesblock ? measured_end=play_position+block_seconds;
-(!capture || !pcm_active || epoch!=reaweb_jsfx_clock_epoch) ? (
+capture && !monitoring_fx && resume_skip<samplesblock ? measured_end=play_position+block_seconds;
+(!capture || !pcm_active || transport_changed || rate_changed) ? (
   collected=0; pending=0; head=0; tail=0;
 );
 epoch=reaweb_jsfx_clock_epoch;
