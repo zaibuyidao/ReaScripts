@@ -1,5 +1,5 @@
 @description ReaWebAPI: Web Runtime for REAPER
-@version 0.3.10.7
+@version 0.3.10.10
 @author zaibuyidao
 @link https://github.com/zaibuyidao/ReaWebAPI
 @provides
@@ -22,5 +22,5 @@
   [script main] api-reference/ReaWebAPI - API Reference.lua https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua
   [script nomain] api-reference/reawebapihelp.html https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/reawebapihelp.html
 @changelog
-  Update momentary RMS and loudness in native Meter streams approximately every 20 ms while retaining the 400 ms measurement window. This reduces repeated readings in 30 Hz plots.
-  Plot momentary RMS and loudness in the Native Streams SDK example.
+  Keep the JSFX Web UI for Monitoring FX bound to the same FX instance when switching REAPER project tabs, in both the FX chain and floating editors.
+  Use the active project's master track for the first full Monitoring FX parameter read after switching tabs.
