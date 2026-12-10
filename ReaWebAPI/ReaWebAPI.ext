@@ -1,5 +1,5 @@
 @description ReaWebAPI: Web Runtime for REAPER
-@version 0.3.10.10
+@version 0.3.10.11
 @author zaibuyidao
 @link https://github.com/zaibuyidao/ReaWebAPI
 @provides
@@ -22,5 +22,4 @@
   [script main] api-reference/ReaWebAPI - API Reference.lua https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua
   [script nomain] api-reference/reawebapihelp.html https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/reawebapihelp.html
 @changelog
-  Keep the JSFX Web UI for Monitoring FX bound to the same FX instance when switching REAPER project tabs, in both the FX chain and floating editors.
-  Use the active project's master track for the first full Monitoring FX parameter read after switching tabs.
+  Fix JSFX Web UI data streams so they can reconnect when REAPER's actual sample rate changes, including for Monitoring FX when switching project tabs.
