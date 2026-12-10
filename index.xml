@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="f31fd9e759254e5c1094c904467e45b634c9780a">
+<index version="1" name="zaibuyidao Scripts" commit="2691cdc21432d6361c4d23d21687471c8744ec9c">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -2083,6 +2083,13 @@ Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></chan
         <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/e9e1d2783c9b4461db188c2a0995076ca4e6d8d8/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
         <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/e9e1d2783c9b4461db188c2a0995076ca4e6d8d8/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
         <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/e9e1d2783c9b4461db188c2a0995076ca4e6d8d8/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.2" time="2026-12-10T16:21:22Z">
+        <changelog><![CDATA[Keep Monitoring FX metering the hardware mix across project tabs. Reset queued PCM when the sample rate changes.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/2691cdc21432d6361c4d23d21687471c8744ec9c/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/2691cdc21432d6361c4d23d21687471c8744ec9c/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/2691cdc21432d6361c4d23d21687471c8744ec9c/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/2691cdc21432d6361c4d23d21687471c8744ec9c/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
       </version>
     </reapack>
   </category>
