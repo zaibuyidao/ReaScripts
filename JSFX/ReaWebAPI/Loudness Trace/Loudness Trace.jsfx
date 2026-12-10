@@ -1,7 +1,7 @@
 desc:Loudness Trace
-version: 0.1.1
+version: 0.1.2
 tags:analysis loudness meter
-changelog: Initial release with ReaWebAPI WebUI.
+changelog: Keep Monitoring FX metering the hardware mix across project tabs. Reset queued PCM when the sample rate changes.
 provides:
   Loudness Trace.json
   .webui/index.html
