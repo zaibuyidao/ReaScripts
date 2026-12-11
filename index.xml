@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="49ed4382dafdbff1582ac3bef62df081e93fec3c">
+<index version="1" name="zaibuyidao Scripts" commit="58e4dda967fe88ff08171f20ba5b6beb7eb49277">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -336,6 +336,14 @@ Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></chan
         <source platform="linux64" file="reaper_reamole-x86_64.so">https://github.com/zaibuyidao/ReaScripts/raw/92c4a7df198116b9b319092a310bc00c9981767e/Extensions/ReaMole/reaper_reamole-x86_64.so</source>
         <source platform="linux-aarch64" file="reaper_reamole-aarch64.so">https://github.com/zaibuyidao/ReaScripts/raw/92c4a7df198116b9b319092a310bc00c9981767e/Extensions/ReaMole/reaper_reamole-aarch64.so</source>
         <source platform="win64" file="reaper_reamole-x64.dll">https://github.com/zaibuyidao/ReaScripts/raw/92c4a7df198116b9b319092a310bc00c9981767e/Extensions/ReaMole/reaper_reamole-x64.dll</source>
+      </version>
+      <version name="0.0.52" author="zaibuyidao" time="2026-12-11T17:59:42Z">
+        <changelog><![CDATA[Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></changelog>
+        <source platform="darwin64" file="reaper_reamole-x86_64.dylib">https://github.com/zaibuyidao/ReaScripts/raw/58e4dda967fe88ff08171f20ba5b6beb7eb49277/Extensions/ReaMole/reaper_reamole-x86_64.dylib</source>
+        <source platform="darwin-arm64" file="reaper_reamole-arm64.dylib">https://github.com/zaibuyidao/ReaScripts/raw/58e4dda967fe88ff08171f20ba5b6beb7eb49277/Extensions/ReaMole/reaper_reamole-arm64.dylib</source>
+        <source platform="linux64" file="reaper_reamole-x86_64.so">https://github.com/zaibuyidao/ReaScripts/raw/58e4dda967fe88ff08171f20ba5b6beb7eb49277/Extensions/ReaMole/reaper_reamole-x86_64.so</source>
+        <source platform="linux-aarch64" file="reaper_reamole-aarch64.so">https://github.com/zaibuyidao/ReaScripts/raw/58e4dda967fe88ff08171f20ba5b6beb7eb49277/Extensions/ReaMole/reaper_reamole-aarch64.so</source>
+        <source platform="win64" file="reaper_reamole-x64.dll">https://github.com/zaibuyidao/ReaScripts/raw/58e4dda967fe88ff08171f20ba5b6beb7eb49277/Extensions/ReaMole/reaper_reamole-x64.dll</source>
       </version>
     </reapack>
   </category>
