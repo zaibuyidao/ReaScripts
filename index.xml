@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="f40701e9d273492f6fcf2d04968c0e61ac31c219">
+<index version="1" name="zaibuyidao Scripts" commit="49ed4382dafdbff1582ac3bef62df081e93fec3c">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -13409,6 +13409,10 @@ Use the active project's master track for the first full Monitoring FX parameter
         <changelog><![CDATA[Brand new REAPER: 7.84, SWS: 2.14.0.7]]></changelog>
         <source>https://github.com/zaibuyidao/ReaScripts/raw/4bd7bd782729bf95f6489e16a272b5f62d5e4581/Translations/Chinese%20(Simplified).ReaperLangPack</source>
       </version>
+      <version name="7.86" author="zaibuyidao (再補一刀)" time="2026-12-11T15:11:54Z">
+        <changelog><![CDATA[Brand new REAPER: 7.86, SWS: 2.14.0.7]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/49ed4382dafdbff1582ac3bef62df081e93fec3c/Translations/Chinese%20(Simplified).ReaperLangPack</source>
+      </version>
     </reapack>
     <reapack name="Chinese (Traditional).ReaperLangPack" type="langpack" desc="Chinese Traditional (繁體中文)">
       <metadata>
@@ -13533,6 +13537,10 @@ Use the active project's master track for the first full Monitoring FX parameter
       <version name="7.84" author="zaibuyidao (再補一刀)" time="2026-11-03T03:51:41Z">
         <changelog><![CDATA[Brand new REAPER: 7.84, SWS: 2.14.0.7]]></changelog>
         <source>https://github.com/zaibuyidao/ReaScripts/raw/4bd7bd782729bf95f6489e16a272b5f62d5e4581/Translations/Chinese%20(Traditional).ReaperLangPack</source>
+      </version>
+      <version name="7.86" author="zaibuyidao (再補一刀)" time="2026-12-11T15:11:54Z">
+        <changelog><![CDATA[Brand new REAPER: 7.86, SWS: 2.14.0.7]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/49ed4382dafdbff1582ac3bef62df081e93fec3c/Translations/Chinese%20(Traditional).ReaperLangPack</source>
       </version>
     </reapack>
   </category>
