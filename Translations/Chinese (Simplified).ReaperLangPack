@@ -1,10 +1,10 @@
 #NAME:Chinese Simplified (简体中文)
-;Version: 7.84
+;Version: 7.86
 ;Author: zaibuyidao (再補一刀)
 ;Link: https://www.soundengine.cn/t/topic/43
 ;Link: https://stash.reaper.fm/v/49376/Chinese%20%28Simplified%29.ReaperLangPack
 ;changelog:
-;  Brand new REAPER: 7.84, SWS: 2.14.0.7
+;  Brand new REAPER: 7.86, SWS: 2.14.0.7
 
 [common]
 DCEF2B4D03DE723C=名称
@@ -442,6 +442,7 @@ D4CAFA86D2A5A1B1=重置全部
 29982009A22AB713=淡入:
 ED4DC44C5FB86256=淡出:
 844680552BC72AF0=标准化:
+44C7D9889FEBDAE5=忽略
 91E2929E89C73B1C=自动化对象
 E39C26BBF74C7E96=副本
 DD491F831B629F78=对象
@@ -456,6 +457,8 @@ BBB6CA2F694F3806=增益:
 A43D5AFECAA46489=预览
 E5BECCE8B6372D80=缩放
 BE34D1D1CA3FF8A8=编辑所选
+6D34089DA0839FD4=自定义列表
+0444991335203938=正在分析...
 6BE8B83EA0A1A15E=操作(&A)
 386DCB7A24A75D67=编辑(&E)
 3AF66241CE595B8C=包络(&E)
@@ -1128,8 +1131,10 @@ DD0CE22D75D36ED1=轨道名称
 978AC938BDD65877=轨道编号
 D82BC4186B1904CA=上
 8A3F14717826D8D1=宽度
+D459FF8ECD354AD9=命令 ID
 20AFB48FFE418F4F=选择
 6037A596D672320D=快捷键
+5B7A5177E1B9CD10=状态
 96C3317B95606339=清除速度包络
 02194DA19CF34ECD=编辑: 重做
 DBE0EEA73EA7A24B=编辑: 撤销
@@ -1206,7 +1211,9 @@ F8365C614F5948D0=用户 4
 30C7CFDF48505E4A=失败
 8CF4F0AFD0B7C40A=文件名
 ADE62F1CFD2974B6=正在扫描...
+16021B2387E0B7D6=大小
 2A6ED1B48E88BCC9=状态
+A30211799ECFF867=创建
 F0CDBE121A8CBFA9=批量转换器
 7FC8C4AE92742E10=取消
 283B45E9974ECF06=正在转换
@@ -1519,7 +1526,6 @@ C3DA8AF753A58B0F=在关闭窗口时自动保存默认 CC 车道
 4D852D31543F53D5=CC 选择跟随音符选择
 50B1DD4586A4B192=更改调号
 BC585B6FF340DD35=通道压力
-A30211799ECFF867=创建
 E78FFFE5EA715BBB=创建三连音...
 9936FD536FA95041=删除调号
 5FD74DE73CBAB0FA=显示量化...
@@ -1832,12 +1838,14 @@ BF730BE07310272D=加载自动化对象
 1B24743F5F9247BF=移动循环点
 190CB66212317849=移动片段标记
 11C47D5FC9E7E701=移动时间选区
+804FB26B8D7907DE=无操作
 75F670FBB4C45F43=剃刀编辑
 ED0A4DAC9B52D14C=区域边缘
 3562EF4D94B23E99=标尺车道
 D2E0086C9A6FE37E=选择剃刀编辑区域
 966D9CF4724BF1CF=将循环点设置为区域
 5E7FAEE50FD81759=将采样值设置为零
+E4BD36D8356AED1D=设置片段标记颜色
 B3E3EB828D92742C=设置时间选区
 D2F0819147C55A7C=拉伸
 6DC8A5A8ECB1B5F8=提升片段标记评级
@@ -1846,6 +1854,7 @@ D2F0819147C55A7C=拉伸
 0121AF72166A79F7=kbps
 C49217B4C723ACA7=比特率: %.0fkbps
 AEC2E4C118882FAF=流: %d
+4A170FAC1550C1AE=更新
 3BEB0AE437FA2F12=中心
 112BF17E59C1097F=总线
 409F65C60F8CB038=1 个半音
@@ -1860,7 +1869,6 @@ B726931672EE1B2F=高于标准
 76036DCB216B5D75=最高
 FC0E6CF88C55D677=时效关键
 BE8A32189AE58F83=编辑光标
-79B1A901034168FB=从不
 A97DAA4FBD1778A5=(默认)
 37CA03251A2D7A8B=缓冲
 08A52B89A26D4975=设备
@@ -3622,10 +3630,11 @@ D4901E1576C36907=在轨道顶部插入新轨道
 7968AEE3F4FE417B=带有嵌入式切片信息的媒体
 0E6A4821C2AD49FB=将文件导入为:
 5C0EAD3BA3080616=切片尾部:
-AB7CCDF9018B0F4E=媒体速度匹配
-514C3EE1DED9AE6B=如果媒体包含速度信息则自动将媒体速度调整为工程速度
-C0D1A364502E98E2=否则，提示将媒体速度调整为工程速度:
-F45E4211CDD0F701=提示将空工程调整为媒体速度:
+2F27C19D361104B1=常规导入:
+47AA835071912B3A=从启用速度匹配的媒体资源管理器导入:
+C1F802AE7FD2CD1A=带有嵌入速度的媒体:
+EDDE80002054B940=带有估算速度的媒体:
+DAB0FBC37CF53037=提示将空工程速度调整为媒体的嵌入速度
 1AA4198DCD5FD638=调整速度后，将导入的媒体设置为在速度变化时自动拉伸
 5297592F118C7274=在导入原始 PCM 音频 (.SD2 文件等) 时，警告可能的错误播放
 
@@ -4492,7 +4501,6 @@ AF409E72A1B5E929=查找下一个爆音/咔嗒声
 [DLG_605] ; IDD_IMPORT_RPL_PROMPT
 06CF976E1A99D721='%.300s' 已预设 '%.300s', 该预设已存在。
 62DF25CF9DA8F0A1=.RPL 导入: 克隆预设名称
-44C7D9889FEBDAE5=忽略
 75FC6C1D19279FFF=以新名称导入
 1061FD0CF98C9D46=应用到任何剩余的克隆
 
@@ -4695,6 +4703,14 @@ C5E256AB49C85CF1=选择颜色
 8DA34E81D5954362=HSV:
 935ABA2E9EE9EBA4=RGB:
 4724AA4219657BA4=调色板:
+
+[DLG_631] ; IDD_PREFS_CONFIGCHANGE
+6E81E0DEA62F5E0F=重置选定项...
+
+[DLG_632] ; IDD_PACKAGE_IMPORT
+0E64DD48AAF9CCCA=安装软件包
+D5539AE05DD0D5EA=移除软件包中的所有文件
+E2A1F71E95785466=打开网站
 
 [MENU_102] ; IDR_MENU1
 76AC8A0EF584639A=新建工程(&N)
@@ -5918,8 +5934,6 @@ A561B455F5DE58BB=此按键已映射到操作:
 01792771EC36C8FB=此按键映射到一个不可用的已注册操作:
 C306DC3992BF20C5=此按键映射到一个不存在的操作。
 343573884A47DD66=覆盖映射？
-5B7A5177E1B9CD10=状态
-D459FF8ECD354AD9=命令 ID
 CF845C32713C57C5=ReaScript 路径
 38BD9E8EBB25B104=选择/关闭
 3F0C4A774B49AF33=运行/关闭
@@ -6031,13 +6045,16 @@ B831D5D1617AC496=工程选项卡: 当使用监听 FX 时强制显示工程选项
 3673709955FCCF12=在媒体资源管理器中打开选定的对象源媒体 ⇌ Open selected item source media in Media Explorer
 E68AEE77D1716E0F=在资源管理器/访达中打开选定的对象源媒体 ⇌ Open selected item source media in explorer/finder
 BE5FFB15ABD5DCEF=文件: 导出配置... ⇌ File: Export configuration...
-5074E861DD4F4BFA=文件: 导入配置... ⇌ File: Import configuration...
+B7D5731B253D8C4B=文件: 导入配置/软件包... ⇌ File: Import configuration/package...
 D008FC1B5EBC6C22=文件: 将工程渲染到磁盘... ⇌ File: Render project to disk...
 D3871A3C13ED8BDE=文件: 使用最近渲染设置渲染工程 ⇌ File: Render project, using the most recent render settings
 6F7E2982ECE48086=文件: 使用最近渲染设置进行工程模拟运行渲染 ⇌ File: Dry run render project, using the most recent render settings
 8E1795444FEE47D9=文件: 使用最近渲染设置渲染工程, 使用新的目标文件名... ⇌ File: Render project, using the most recent render settings, with a new target file name...
 B3E64A86A52269E4=文件: 使用最近渲染设置渲染工程, 自动关闭渲染对话框 ⇌ File: Render project, using the most recent render settings, auto-close render dialog
 42CC78B8FDB3DD61=文件: 使用最近渲染设置将工程添加到渲染队列 ⇌ File: Add project to render queue, using the most recent render settings
+6F492C01FA6F4F78=文件: 渲染时将每个文件的统计信息导出到 [each_outfile].render_stats.html ⇌ File: Export per-file statistics to [each_outfile].render_stats.html when rendering
+880DD0A9145F07FF=文件: 渲染时将合并统计信息导出到 [outfile].render_stats.html ⇌ File: Export combined statistics to [outfile].render_stats.html when rendering
+8D7C50A703800EC5=文件: 渲染时不将统计信息导出到文件 ⇌ File: Do not export statistics to file when rendering
 2CFE1DAEC7CDADE4=文件: 在网页浏览器中打开最近渲染的渲染统计图表 ⇌ File: Open render statistics charts from most recent render in web browser
 42FDBDF2FC6D8E99=文件: 在网页浏览器中打开最近渲染的渲染统计图表 (隐藏文件路径) ⇌ File: Open render statistics charts from most recent render in web browser (hide file paths)
 2181C6BF0C8F0937=文件: 在网页浏览器中打开最近渲染的渲染统计图表 (隐藏工程区域/标记) ⇌ File: Open render statistics charts from most recent render in web browser (hide project regions/markers)
@@ -8730,6 +8747,7 @@ F59A9710B07B462D=点击使用选定标记/区域的默认颜色。
 A651A015379A8C45=点击使用编组的默认颜色。
 C76AC434D83C89F9=为片段标记选择颜色
 04AFF6139014D9D1=点击使用片段标记的默认颜色。
+CAACFC388AA1D94E=点击使用片段标记的默认颜色。
 8CA84E2CBB1CC0FD=点击使用选定标记的默认颜色。
 8312F16EC665FBBF=点击使用选定区域的默认颜色。
 E6CF0783C43C8C4A=为轨道编组选择颜色
@@ -8795,9 +8813,12 @@ D71428A988ED3FE8=导入将安装 1 个文件
 BD7CFFF2A0861E1A= 并修改 %d 个文件
 3BC962712055D904= 并移除 1 个文件！
 BC15D33B8E7A1967= 并移除 %d 个文件！
-18347C10C98CD94D=导入配置将要求 REAPER 重新启动。您将被提示保存所有打开的工程，并在安装前有机会审查配置。要继续吗？
+A76EC2C1BFC59545=导入配置需要重新启动 REAPER。\r\n\r\n系统会提示您保存所有打开的工程，您可以在安装前审查配置。\r\n\r\n是否继续？
 5ED4338681DE1E25=导入配置？
 8CF4F0AFD0B7C40A=文件名
+
+[configimport]
+3B53D42663744CDC=无更改
 
 [container]
 5127EC430BC32336=重置为空
@@ -9308,6 +9329,8 @@ E87EC19EC81CC9D5=%s [容器 %d]
 CDA9DE9108D1F50E=ADL: 剪切 %d 的源文件索引错误
 
 [explorer]
+D84DF2186B36395A=KB
+D85B8A186B41C5FE=GB
 89440B8014C901E6=我的电脑
 11456A4D80ECCB83=我的文档
 99CB34B0BFFC0115=桌面
@@ -9327,8 +9350,6 @@ DD023FF1C69D2E8E=正在更新 %d/%d
 FE6A18EFBAD835C1=将列移动到最左边
 839912BDB876AE43=将列移动到最左边: %s
 1BA8B535C6016EE3=保存列预设
-D84DF2186B36395A=KB
-D85B8A186B41C5FE=GB
 50E0883209C08CF2=<缺失磁盘>
 B82238E409966185=<网络>
 F929ED9B10754F1E=<光驱>
@@ -9388,41 +9409,41 @@ BD627BDE5F9EBC6D=Cmd+opt+拖动选择以渲染新文件
 290F19666031F9BC=检查文件 %d/%d
 6037A596D672320D=快捷方式
 
-[explorer_DLG_101] ; IDD_MAIN
+[explorer_DLG_101] ; IDD_EXPLORER_MAIN
 D7F1122F4DDE0EEB=寻轨
 
-[explorer_DLG_134] ; IDD_DBBUILD
+[explorer_DLG_134] ; IDD_EXPLORER_DBBUILD
 ED2B6582378E3E60=更新 %d 个数据库
 F337D108662369F8=正在搜索
 9FFD446C2869A48C=子文件夹
 61B10EAD5F94FC7C=元数据 (首次可能会很慢)
 B21641943ECEAEFD=创建数据库
 
-[explorer_DLG_135] ; IDD_GETDATEFORMAT
+[explorer_DLG_135] ; IDD_EXPLORER_GETDATEFORMAT
 F5A3743A7F52CBDE=日期格式
 DD0EAE222C9E234C=日期格式:
 5CCF29276707CF11=(通配符帮助)
 
-[explorer_DLG_136] ; IDD_USERMETADATACOL
+[explorer_DLG_136] ; IDD_EXPLORER_USERMETADATACOL
 
-[explorer_DLG_137] ; IDD_XFADE_CONFIG
+[explorer_DLG_137] ; IDD_EXPLORER_XFADE_CONFIG
 FCDD65E8EFA5A5A0=淡入/淡出设置
 09B82441504ED0CE=播放时淡入
 E828A02A9BAAF6FB=停止时淡出
 8888DD9E9CE59528=暂停/继续时淡化
 
-[explorer_DLG_138] ; IDD_MIDI_NOTE
+[explorer_DLG_138] ; IDD_EXPLORER_MIDI_NOTE
 6AAAA36830890EE1=分配 MIDI 音符
 696A412FD4A19F9F=开始音符:
 1B938F36A67382AD=低音符:
 AA37A34B39AD9C21=高音符:
 
-[explorer_DLG_139] ; IDD_IMG_METADATA
+[explorer_DLG_139] ; IDD_EXPLORER_IMG_METADATA
 0C1AA77FB4ED665B=图像文件元数据
 1A41C453655C341A=图像类型:
 48B17911A89D74AE=删除图像元数据
 
-[explorer_MENU_103] ; IDR_CONTEXTMENU
+[explorer_MENU_103] ; IDR_EXPLORER_CONTEXTMENU
 02F53425A72D971D=CtxMenu-tree_shortcut
 FAC51C984FC55BD7=移除快捷方式
 D816316E790561DA=从文件夹创建新数据库
@@ -9439,9 +9460,9 @@ CD9C370F78EFA11B=CtxMenu6
 CD9C360F78EF9F68=CtxMenu7
 CD9C350F78EF9DB5=CtxMenu8
 
-[explorer_MENU_104] ; IDR_MENU1
+[explorer_MENU_104] ; IDR_EXPLORER_MENU1
 
-[explorer_MENU_105] ; IDR_DEFTOOLBAR
+[explorer_MENU_105] ; IDR_EXPLORER_DEFTOOLBAR
 AC70BB3427408DC9=自动播放
 38E212B2E5D542C7=从小节开始
 AAF6790D36B0FF1F=匹配速度
@@ -9757,7 +9778,6 @@ EF8CB5DF731746FD=扫描所有数据库中的新文件 ⇌ Scan all databases for
 7296E08827DAF2B9=从所有数据库中移除丢失的文件 ⇌ Remove missing files from all databases
 
 [explorer_col]
-16021B2387E0B7D6=大小
 9DA8FF10F4C4999C=已修改
 ED84587E4546A608=收藏
 0ECB8159131DEF0A=标记
@@ -10220,23 +10240,22 @@ A946EB184F8BBD23=鼠标滚轮修饰键
 A241BBBAA9D69D2B=未分配的操作:
 
 [import]
-98E246AD5509EF5D=媒体建议 %s bpm:
-337A4424E610EBDF=媒体可能是 %s bpm, 但也可能不是:
-A2A4678592D86AEE=由于媒体资源管理器启用了速度匹配，因此显示此提示。
+0690CB215CEA613F=媒体包含嵌入速度/切片信息，导入为:
+5DEDA3BF1C2D464B=媒体的嵌入速度为 %s bpm:
+44C83506DBFCB62C=媒体的嵌入速度可能为 %s bpm:
+2F9DF5BA4E5A2FD9=媒体的估算速度为 %s bpm:
+359A077C0FA0F018=注意: 媒体资源管理器已启用速度匹配。
 75C55F7F18E25742=NINJAM 导入选项
 9C0CBF91B3A756B8=从 %d 个分段文件中连接并制作无缝媒体 (强烈推荐)
 F2DB7183BF18E607=将 %d 条 MIDI 轨道扩展到新的 REAPER 轨道
 A63D743372B8C12C=将 MIDI 速度映射导入到工程速度映射，位置在:
 184B87392D910376=将 %d 个 MIDI 标记/提示标记作为工程标记导入
 11FF08CEEF71210C=切片导入
-BDAAA56787F6D4F6=媒体包含嵌入式的速度信息，导入为:
 EF71B5637AD40C78=始终提示 (也可以在 '媒体/导入' 首选项中设置)
 92AFE6E609C2522F=MIDI 导入
-7CFBC9A1B0BAA3AC=将多通道 MIDI 导入为:
 7C1E59694EFA9D8F=单条轨道上的多通道对象
 52EF7F93351DF2F2=多条轨道上的单通道对象
 1652DD9E25786FDC=始终提示 (也可以在 '媒体/MIDI' 首选项中设置)
-E79737BE62385ECF=媒体建议速度:
 A27A438A8DDC1B0B=将媒体拉伸至工程速度
 B275EE2F2C7E1256=将工程速度设置为媒体速度
 46D29C562982E20B=不拉伸媒体或更改工程速度
@@ -10760,6 +10779,7 @@ D983344CF7D1D66E=如果是，将添加拉伸标记以保持时间同步。
 B883EDDD5949E349=未应用标准化。
 7FB0C17561F491FB=对象标准化错误
 B2081DC099EE6D13=对象标准化注意
+1AC1E2208F6CF412=安装提示
 9E9CD33C3F6F73FD=警告: 在首选项中配置了备用峰值路径，但无法创建/写入。\r\n\r\n此错误配置可能会阻止峰值正常生成。\r\n\r\n您想打开首选项到峰值路径配置以解决此问题吗？
 9DA07B9D28CBD220=部分 MIDI 对象因速度变化和循环或池化同时存在，无法转换时基。你可以手动粘合或渲染为新片段。
 57490B7E317D9DB1=打开录制媒体出错
@@ -13194,6 +13214,8 @@ E66161E882C570BC=选择时间
 256887F40C43AF93=选择时间忽略吸附
 D0254F544B6ACF68=添加频谱编辑到所有通道
 E843DD206C29FBC0=添加频谱编辑到一个通道
+BEAFC804F317A49D=添加带长度的片段标记
+06E29C64DC0DCAF6=添加带长度的片段标记忽略吸附
 565B726E6764825B=移动边缘
 14E0B314C547754C=移动边缘忽略吸附
 44BFDC5F6022449E=移动边缘忽略选择/编组
@@ -13946,6 +13968,57 @@ A6F5715C7DFDA0E9=解析 OPUS 错误: 文件包含超过 8 个通道
 76872764C42BD97A=解析 OPUS 错误
 5EC5AA30E22DAA72=OGG Opus 文件
 
+[packageimport]
+31F2FC9DF0CBDDAC=正在安装，是否取消？部分更改可能已经生效。
+B23298936ACBE8BE=REAPER 将执行以下操作:
+D7117F541A6354FD=移除 %d 个文件 [%s]
+A1B3E89D2FDC1AF2=安装 %d 个新文件 [%s]
+6E2E59F4EE0A9885=更新 %d 个现有文件 [%s]
+9A936DA360C6AC74=注意: 此操作将安装或更新包含可执行内容或脚本的文件，这些文件可能损害您的计算机。\r\n安装前，请确认此软件包下载自您信任的来源。
+A179D03D7B621D20=是否继续？
+5ACE006CF40194A6=安装可能失败，发生了 %d 个错误
+5D5D5118559F1D5A=已将 %d 个文件安装到 UserPlugins。
+A3C8182060002908=您可能需要重新启动 REAPER 才能使这些更改生效。
+D21C456D0A071895=是否现在重启 REAPER？系统会提示您保存尚未保存的工程。
+
+[packageinstall]
+D87C6456279A28A6=安装
+B92EA0CA5D66BCC0=文件与软件包版本一致
+7A01340F869FC7C9=软件包中文件较小
+E2838BF934EDF9E8=软件包中文件较大
+3765A2DFB19AF89D=软件包中文件不同
+4BEC31A979F5330B=新文件
+AB09F1E6EB0D82C4=ZIP 错误
+A7B202DDF4563173=卸载
+4802AC103AE51841=关闭 [无更改]
+EC9C3D118AFECC1C=应用更改
+289320DC2EDDC30C=安装或更新
+1DF0772024F5D620=不安装/更新
+D64A6EBA1074F900=移除/卸载
+82C1B932D0D3DA3E=软件包名称: %s
+56BFB78C61D0E307=未指定软件包名称。
+23F873B6DCD8FE43=软件包将安装到配置文件: %s
+12EDD72AFEF82A2A=软件包作者: %s
+B842C95EDE225FC3=版本: %s
+D8B38453623AEE72=URL: %s
+CE921113C91060CA=软件包中有 %d 个不受支持的文件，此处不予列出。
+360FD0746F84432A=软件包中有 %d 个文件超出内置限制，此处不予列出。
+046463A487AA7CD0=软件包中有 %d 个适用于其他操作系统/架构的文件，此处不予列出。
+EAE1F115FB7C61F9=信息:
+1FFFF75FA9352D37=注意: 软件包指定了适用于特定操作系统/架构的组件，但没有组件与当前系统匹配。软件包可能无法正确安装。
+A1B4A7944AA2BB22=CRC 校验错误，.zip 文件已损坏
+A8175C1E5B5B40A7=已安装
+35F16B6838394A3E=已更新
+2AAB634A6660C230=完成安装时出错
+596636D9DC9838FA=解压时出错
+896CF75BF872DF2D=已跳过
+AE048E9BFAC20CA5=已移除
+F268F78000F1890E=移除时出错
+7EFE068627B16E96=读取 ZIP 文件时出错
+B0118744E8B03F06=创建临时文件时出错
+F8C6B9B171D29B93=打开时出错:\r\n\r\n%s
+02AF6BC57AD29BF7=读取 ReaperPkg 内容时出错
+
 [pan]
 
 [pandlg]
@@ -14041,12 +14114,12 @@ D4A529A0DD35A4AD=加载自动化对象
 096516B609B04A04=保存自动化对象
 
 [popclick]
-0444991335203938=正在分析...
 4423859EEFE68261=灵敏度 %
 1EF7B08B479D20E0=截止频率
 F828CDE3EA27186F=底限 dB
 E8BEC24C14C17016=修复长度
 5D1DDD1C7EAB5F63=预览长度
+0444991335203938=正在分析...
 
 [portable]
 9AD7B58BCF084FA3=您正在运行便携安装的 REAPER。\r\n\r\n是否扫描系统 VST/CLAP/LV2 路径？\r\n\r\n如果选择否，以后可能需要手动添加这些路径。
@@ -14387,6 +14460,22 @@ F6F41F34E52AFE1F=源车道中的复合区域边缘编辑可限制在媒体对象
 30685F754D0829AF=使用 \"固定车道复合区域: 上移\" 等操作更改复合区域的源车道时, 可以选择是否跳过空车道。
 29B2AF5D4BBEC288=复合 MIDI 对象时可创建池化副本，这样对源媒体对象中 MIDI 音符/数据的编辑会影响到复合车道。
 
+[prefs_config]
+360282A7FF9AFA62=按键/操作分配
+B82743ED9D9ECCAA=OSC/操作分配
+379173BA98317961=工程默认设置
+A1D2CE69AC2499DD=次要配置
+0388C6648E9B5648=鼠标映射
+2FE02C2F01FAECCB=窗口位置/大小信息
+0CBDF022F4A2AE36=主题自定义
+9B4111305E9EF5F5=自定义菜单/工具栏
+C661A9797591E519=注意: 首选项中未保存的更改将被丢弃。
+5FCEC6DB9BCFA1DD=是否重置 %d 个配置项？\r\n\r\n注意: 重置后可能需要重新启动 REAPER 才能使更改完全生效。%s%s
+
+[prefs_configchange]
+3F2B3DD45FC021C2=已修改的配置项列表
+341D69E90FAEE679=键名
+
 [prefs_dx_help]
 D305F8049C9BA679=在添加 FX 窗口中显示已打开的任何支持 ReWire 的应用程序/设备作为可用的 FX。
 EE70845A964B23C2=添加 ReWired 应用程序/设备时，自动打开设备控制面板。
@@ -14448,6 +14537,7 @@ E56230103213A82F=将旧包络移动到媒体车道
 24E09410CBF68226=-inf..+24dB
 708F9A0C043B4C2E=始终
 8BE3512CC8C47B94=在读取/写入中
+79B1A901034168FB=从不
 6C824C17E0DF5DC7=在编辑位置之前添加额外的点
 0AA767720898062C=不添加额外的点
 B652F6590D0C3658=在编辑位置之前和之后添加点
@@ -14574,9 +14664,6 @@ BC368814B9358E4E=打开工程时从磁盘加载撤销历史。
 [prefs_import_help]
 B8209A80E5196B5F=如果您希望继续修改工程速度，请导入为节拍片段。如果您想立即循环文件，请作为单个对象导入。
 D6B3258358646B98=每个切片可能包含尾部音频，这可以在后面的切片之下播放。这些尾部可以播放，或在导入时被剪切掉。
-BE09E0A66690DF1D=包含嵌入速度信息的媒体可以自动进行速度匹配。媒体资源管理器的速度匹配设置将被覆盖。
-7701D3DDEF581A62=用于速度匹配的媒体速度可由文件名或元数据建议，或者根据文件长度进行估算。
-1DD197CA28C32C5B=将包含嵌入式或建议的速度信息的媒体导入空工程时，工程速度可以根据媒体设置。
 F8E3EF53B1BDD6A3=包含嵌入式速度信息的媒体可以设置为在媒体对象跨越工程速度变化标记时自动拉伸。
 5C706D7979AC5D7E=原始 PCM 文件可以使用最佳猜测音频参数 (例如采样率) 导入。在导入时，说明如何修复不正确的参数。
 513753DA28E8479B=通过操作或拖放插入多个媒体对象时，可以在单独的轨道上或在单条轨道上顺序添加这些对象。
@@ -14588,6 +14675,8 @@ FA4D4FB6879A15F7=从目录导入文件时，同时递归扫描子目录中的文
 65B453D4A84F260D=如果选中，在导入媒体时为未命名的轨道命名。
 43427878B9F37531=如果在导入时自动命名轨道，请从轨道名称中移除尾部数字。
 7883930B83ED8CF5=启用波纹编辑导入或粘贴媒体时，较早开始的现有媒体对象可被分割，或不受影响。
+B6B4A93B653C1F03=导入的媒体可以自动拉伸至工程速度，具体取决于媒体元数据和媒体资源管理器的速度匹配设置。
+8F614110C9FC0AF1=将带有嵌入速度信息的媒体导入空工程时，可以根据媒体设置工程速度。
 
 [prefs_itemdefs_help]
 3FDEB555C3141CBB=默认的淡入/淡出时长。
@@ -14738,8 +14827,9 @@ A116495A42DD0EDF=音频对象的开始
 B1E6855EF0EF358C=除最后的切片尾部外，切除所有切片尾部
 316242E10A374B88=只切除最后的切片尾部
 FC0E08250AD06B61=切除所有切片尾部
-84F755085797E6DC=如果媒体包含速度信息
-D092CA245595C8CF=如果 REAPER 估算媒体速度
+CD5C21D1ECD5D247=始终拉伸
+97A1BFEEA97A1C76=从不拉伸
+C8E3BFA67E26CE4B=提示是否拉伸
 AAA11519CE4B6D78=分别插入到不同的轨道
 7C780A1AEAE75643=在单条轨道上按顺序插入
 52ED394E44E8AE09=自动决定 (通过观察长度)
@@ -16602,7 +16692,6 @@ CFA8A78072D5F1FB=手动校正
 28E346BB77013ED8=跟踪音高
 4C83098561FA9AB8=八度移位
 59D315C7F451EBE4=重叠分段
-4A170FAC1550C1AE=更新
 F1CE0D5759C597B7=防止:
 
 [reatune_DLG_104] ; IDD_CORRECT
@@ -17936,11 +18025,11 @@ C8A8D1DE39277BF0=未指定路径，无法与复制/移动媒体一起保存
 9BF2862B3B3C90BE=保存工程并复制媒体
 8B985B499A6FAF73=复制媒体时出错，用户已中止！
 8C9E08D02BE5C9E9=保存工程时出现媒体错误 - REAPER
-DB773E3D6D958F52=复制此工程的媒体时出错:
-515AF746DB344C2B=%d 个文件的文件名不存在
-1572253A9006D7C2=%d 个文件无法复制/移动
-A72489997DD870D1=%d 个文件已复制，但无法在工程中更新 (插件不支持 SetFileName()?)
-D0BD7075DBCF5BDC=%d 个文件据称已复制，但无法导入回工程中
+B8E810AE2FA9EBE4=复制此工程的媒体时出错！
+0D49737E7CF3F0FE=由于与现有文件名冲突，有 %d 个文件无法复制/移动:
+77CD3A82BBA0FA68=有 %d 个文件无法复制/移动:
+468820803B133D55=有 %d 个文件无法在工程中更新 (插件不支持 SetFileName()?):
+5478049076097B33=有 %d 个文件无法重新导入工程:
 
 [scale]
 CEA684B164D5B08B=选择 .ReaScale 文件:
@@ -19095,6 +19184,7 @@ D4E30BB0D2966FEC=设为零值
 859C820C7390C449=缩放时间选区内的采样值...
 D59ADB79174222EE=删除所有采样点编辑
 9E771A7B5AE601D2=旁通采样点编辑
+253778E7225F896A=编辑片段标记...
 DA17B00AE0D8421B=设置将影响 %d 条选定的轨道
 B1CBBBC86D855EB0=设置将影响在轨道管理器中选定的 %d 条轨道
 992AE2BDE5FF0A9B=新轨道 /
@@ -19993,6 +20083,7 @@ C6F0DDF0315203E6=调整媒体对象自由定位
 C445D6E4121D7CE6=从 MIDI 源数据池中移除片段
 56C52E7B2C3596E6=从 ARA 编辑池中移除片段
 60765EA0C2276EC3=复制/移动片段包络
+F113A1C1830EEB9D=添加片段标记
 BF47E902561E7D0E=编辑片段标记评级
 F18514C2CE924755=调整拉伸标记
 7C48915E458E76E0=移除拉伸标记
@@ -25733,6 +25824,47 @@ E71B2014C5EA898B=仅在 MCP 中显示
 ; 作为本地化翻译记忆库保留，并为旧版本 REAPER 提供完美的向下兼容支持。
 ; 历史条目归档记录自 REAPER v7.61 开始。
 ; -------------------------------------------------------------------
+
+; REAPER 7.84
+
+[common]
+79B1A901034168FB=从不
+
+[DLG_451]
+514C3EE1DED9AE6B=如果媒体包含速度信息则自动将媒体速度调整为工程速度
+AB7CCDF9018B0F4E=媒体速度匹配
+C0D1A364502E98E2=否则，提示将媒体速度调整为工程速度:
+F45E4211CDD0F701=提示将空工程调整为媒体速度:
+
+[actions]
+5074E861DD4F4BFA=文件: 导入配置... ⇌ File: Import configuration...
+
+[configexport]
+18347C10C98CD94D=导入配置将要求 REAPER 重新启动。您将被提示保存所有打开的工程，并在安装前有机会审查配置。要继续吗？
+
+[import]
+337A4424E610EBDF=媒体可能是 %s bpm, 但也可能不是:
+7CFBC9A1B0BAA3AC=将多通道 MIDI 导入为:
+98E246AD5509EF5D=媒体建议 %s bpm:
+A2A4678592D86AEE=由于媒体资源管理器启用了速度匹配，因此显示此提示。
+BDAAA56787F6D4F6=媒体包含嵌入式的速度信息，导入为:
+E79737BE62385ECF=媒体建议速度:
+
+[prefs_import_help]
+1DD197CA28C32C5B=将包含嵌入式或建议的速度信息的媒体导入空工程时，工程速度可以根据媒体设置。
+7701D3DDEF581A62=用于速度匹配的媒体速度可由文件名或元数据建议，或者根据文件长度进行估算。
+BE09E0A66690DF1D=包含嵌入速度信息的媒体可以自动进行速度匹配。媒体资源管理器的速度匹配设置将被覆盖。
+
+[prefs_media]
+84F755085797E6DC=如果媒体包含速度信息
+D092CA245595C8CF=如果 REAPER 估算媒体速度
+
+[saveas]
+1572253A9006D7C2=%d 个文件无法复制/移动
+515AF746DB344C2B=%d 个文件的文件名不存在
+A72489997DD870D1=%d 个文件已复制，但无法在工程中更新 (插件不支持 SetFileName()?)
+D0BD7075DBCF5BDC=%d 个文件据称已复制，但无法导入回工程中
+DB773E3D6D958F52=复制此工程的媒体时出错:
 
 ; REAPER 7.83
 
