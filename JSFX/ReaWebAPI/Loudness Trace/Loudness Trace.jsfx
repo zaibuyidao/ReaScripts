@@ -1,7 +1,7 @@
 desc:Loudness Trace
-version: 0.1.3
+version: 0.1.4
 tags:analysis loudness meter
-changelog: Keep Monitoring FX measuring while any project plays. Freeze readings and history when all projects stop or pause.
+changelog: Keep the arrow cursor while dragging the loudness scale. Extend the scale down to -72 LUFS and complete the Momentary trace when Short-term is shown. Show the True Peak meters by default.
 provides:
   Loudness Trace.json
   .webui/index.html

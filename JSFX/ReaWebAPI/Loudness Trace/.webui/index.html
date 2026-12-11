@@ -334,7 +334,7 @@
       display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0;
       padding: 8px var(--main-meter-end) 0 var(--meter-side-space);
     }
-    .meter-scale { position: relative; min-height: 285px; cursor: ns-resize; touch-action: none; user-select: none; }
+    .meter-scale { position: relative; min-height: 285px; cursor: default; touch-action: none; user-select: none; }
     .meter-tick { position: absolute; inset-inline: 0; z-index: 1; }
     .meter-tick > .scale-label {
       right: calc(100% - var(--main-label-width)); transform: translateY(calc(-50% + var(--tick-shift, 0px)));
@@ -502,8 +502,7 @@
       padding: 4px 10px var(--history-foot) calc(var(--history-scale-gap) - var(--meter-end) - 1px);
     }
     .plot-area { position: relative; flex: 1; min-height: 220px; }
-    .plot-area canvas { touch-action: none; }
-    .plot-area canvas[data-scale-dragging] { cursor: ns-resize; }
+    .plot-area canvas { cursor: default; touch-action: none; }
     .plot-hint { position: absolute; inset: 0; display: grid; place-items: center; padding: 25px; text-align: center; color: var(--plot-hint); pointer-events: none; }
     .history-cursor-layer { position: absolute; inset: var(--history-cursor-inset); pointer-events: none; }
     .history-cursor {
@@ -629,10 +628,12 @@ const HISTORY_SECONDS = 24 * 60 * 60;
 const HISTORY_DETAIL_SECONDS = 60 * 60;
 const HISTORY_COMPACT_INTERVAL = 60;
 const nextHistoryCompaction = new WeakMap();
-const FLOOR = -60, CEILING = 0;
+const CEILING = 0;
 const MAX_SCALE_TOP = 27;
+const DISTRIBUTION_FLOOR = -60;
+const MIN_CUSTOM_TARGET = -60;
 const DISTRIBUTION_STEP = .1;
-const DISTRIBUTION_BINS = (MAX_SCALE_TOP - FLOOR) / DISTRIBUTION_STEP + 1;
+const DISTRIBUTION_BINS = (MAX_SCALE_TOP - DISTRIBUTION_FLOOR) / DISTRIBUTION_STEP + 1;
 const LEGACY_HEADER_BYTES = 120;
 const MEASUREMENT_HEADER_BYTES = 136;
 const HISTORY_RECORD_BYTES = 24;
@@ -1080,16 +1081,20 @@ function useLiveMeter() {
 
 // ===== Calibrated level meters and measurements =====
 const displayLevel = level => finite(level) && level >= -120;
-const TICKS = [27, 18, 9, 6, 3, 0, -3, -6, -9, -18, -27, -36, -45, -54];
-const SCALE_SPAN = CEILING - FLOOR;
+const DEFAULT_SCALE_BOTTOM = -63;
+const MIN_SCALE_BOTTOM = -72;
+const SCALE_SPAN = CEILING - DEFAULT_SCALE_BOTTOM;
+const MIN_SCALE_TOP = MIN_SCALE_BOTTOM + SCALE_SPAN;
+const TICKS = [27, 18, 9, 6, 3, 0, -3, -6, -9, -18, -27, -36, -45, -54, DEFAULT_SCALE_BOTTOM];
 const SCALE_STEP = 1;
-const snapScaleTop = value => clamp(Math.round(value / SCALE_STEP) * SCALE_STEP, CEILING, MAX_SCALE_TOP);
+const snapScaleTop = value => clamp(Math.round(value / SCALE_STEP) * SCALE_STEP, MIN_SCALE_TOP, MAX_SCALE_TOP);
 const PEAK_FLOOR = -66;
 const PEAK_CEILING = 6;
 const PEAK_TICKS = [PEAK_CEILING, -6, -12, -18, -24, -30, -36, -42, -48, -54, -60];
 const PEAK_MINOR_TICKS = Array.from({ length: 11 }, (_, index) => PEAK_CEILING - 1 - index);
 const levelScale = (level, scaleTop = CEILING) => (level - scaleTop + SCALE_SPAN) / SCALE_SPAN;
 const levelOnScale = (level, scaleTop) => level >= scaleTop - SCALE_SPAN && level <= scaleTop;
+const scaleTicks = scaleTop => TICKS.filter(level => level > scaleTop - SCALE_SPAN && level <= scaleTop);
 const tickLabel = level => fixed(level, Number.isInteger(level) ? 0 : 1);
 
 function axisLabel(label, sample) {
@@ -1184,13 +1189,17 @@ function TruePeakStrip({ layout, truePeak, truePeakMax, target }) {
 function LevelColumn({ level, markerLevel, maximum, rangeLow, rangeHigh, profile, short, scaleRef, scaleTop, scaleDrag }) {
   useLayoutEffect(() => {
     const scale = scaleRef.current;
-    const label = scale.querySelector('[data-level="0"] .scale-label');
+    const label = scale.querySelector('.meter-tick .scale-label');
     scale.parentElement.style.setProperty('--main-label-width', `${label.getBoundingClientRect().width}px`);
   }, [scaleRef]);
   const scaleFloor = scaleTop - SCALE_SPAN;
   const fraction = value => clamp(levelScale(finite(value) ? value : scaleFloor, scaleTop), 0, 1);
   const percent = value => `${fraction(value) * 100}%`;
-  const ticks = [...new Set([...TICKS, profile.lufs])].filter(value => levelOnScale(value, scaleTop)).sort((a, b) => b - a);
+  const ticks = scaleTicks(scaleTop);
+  if (levelOnScale(profile.lufs, scaleTop) && !ticks.includes(profile.lufs)) {
+    ticks.push(profile.lufs);
+    ticks.sort((a, b) => b - a);
+  }
   const adjacent = ticks.find(value => value !== profile.lufs && Math.abs(value - profile.lufs) < 1.7);
   const shift = adjacent === undefined ? 0 : profile.lufs < adjacent ? 14 : -14;
   const over = Math.max(0, fraction(level) - fraction(profile.lufs));
@@ -1340,7 +1349,6 @@ function useLoudnessDrag(scaleTop, setScaleTop) {
       if (event.button !== 0 || height <= 0) return false;
       gesture.current = { id: event.pointerId, y: event.clientY, top: scaleTop, height };
       event.currentTarget.setPointerCapture(event.pointerId);
-      event.currentTarget.dataset.scaleDragging = 'true';
       return true;
     },
     move(event) {
@@ -1352,7 +1360,6 @@ function useLoudnessDrag(scaleTop, setScaleTop) {
     finish(event) {
       if (gesture.current?.id !== event.pointerId) return;
       gesture.current = null;
-      delete event.currentTarget.dataset.scaleDragging;
     },
     key(event) {
       const values = { ArrowDown: scaleTop + SCALE_STEP, ArrowUp: scaleTop - SCALE_STEP, Home: CEILING, End: MAX_SCALE_TOP };
@@ -1511,7 +1518,7 @@ function traceHistory(ctx, points, key, x, y, bottom = null, closeTail = true) {
   }
   for (const point of points) {
     const level = point[key];
-    if (!displayLevel(level) || level <= FLOOR) { finish(true); continue; }
+    if (!displayLevel(level) || level <= MIN_SCALE_BOTTOM) { finish(true); continue; }
     segment.push([x(point.time), y(level)]);
   }
   finish(closeTail);
@@ -1557,24 +1564,23 @@ const Distribution = React.memo(function Distribution({ bins, reference, scaleRe
     ctx.save();
     ctx.beginPath(); ctx.rect(0, top, width, bottom - top); ctx.clip();
     ctx.strokeStyle = palette.grid; ctx.lineWidth = 1;
-    for (const value of TICKS) {
-      if (!levelOnScale(value, scaleTop)) continue;
+    for (const value of scaleTicks(scaleTop)) {
       const row = y(value);
       ctx.beginPath(); ctx.moveTo(right - DISTRIBUTION_RULE_LENGTH, row); ctx.lineTo(right, row); ctx.stroke();
     }
     const bands = loudnessBands(ctx, top, bottom, boundary, palette, fill);
     if (widths.total > 0) {
       const outline = [];
-      const end = Math.max(0, Math.floor((scaleTop - CEILING) / DISTRIBUTION_STEP) - 1);
-      const first = Math.min(widths.density.length - 1, Math.ceil((scaleTop - FLOOR) / DISTRIBUTION_STEP) + 1);
+      const end = Math.max(0, Math.floor((scaleTop - SCALE_SPAN - DISTRIBUTION_FLOOR) / DISTRIBUTION_STEP) - 1);
+      const first = Math.min(widths.density.length - 1, Math.ceil((scaleTop - DISTRIBUTION_FLOOR) / DISTRIBUTION_STEP) + 1);
       for (let i = first; i >= end; i--) {
         // Paint the current packet. Smooth the contour along the loudness axis.
         const spread = DISTRIBUTION_RULE_LENGTH * widths.density[i];
-        outline.push([y(FLOOR + i * DISTRIBUTION_STEP), right - spread]);
+        outline.push([y(DISTRIBUTION_FLOOR + i * DISTRIBUTION_STEP), right - spread]);
       }
       ctx.beginPath(); ctx.moveTo(right, outline[0][0]); ctx.lineTo(outline[0][1], outline[0][0]);
       smoothContour(ctx, outline, true);
-      ctx.lineTo(right, bottom);
+      ctx.lineTo(right, Math.min(bottom, outline.at(-1)[0]));
       ctx.fillStyle = bands.fill;
       ctx.strokeStyle = bands.edge;
       ctx.lineWidth = 1.2;
@@ -1608,7 +1614,7 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
   }
   const x = time => right + (time - end) * (right - left) / (end - start);
   const y = value => bottom - levelScale(value, scaleTop) * (bottom - top);
-  const ticks = TICKS.filter(level => levelOnScale(level, scaleTop));
+  const ticks = scaleTicks(scaleTop);
   const visible = visibleHistory(points, start, end, right - left);
 
   ctx.font = HISTORY_LEVEL_FONT;
@@ -1665,7 +1671,7 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
       : momentary ? palette.momentary : palette.curves[item.key];
     ctx.lineWidth = momentary ? 1.8 : 1.3;
     ctx.setLineDash([]);
-    traceHistory(ctx, visible, item.key, x, y, item === fill ? bottom : null, false);
+    traceHistory(ctx, visible, item.key, x, y, item === fill || momentary ? bottom : null, false);
     ctx.stroke();
   }
   ctx.setLineDash([]);
@@ -1726,8 +1732,9 @@ const Overview = React.memo(function Overview({ points, active, fill, from, to, 
     }
     for (const item of active) {
       if (item === fill) continue;
-      ctx.strokeStyle = item.key === 'lufsMomentary' ? palette.momentary : palette.curves[item.key];
-      traceHistory(ctx, visible, item.key, x, y);
+      const momentary = item.key === 'lufsMomentary';
+      ctx.strokeStyle = momentary ? palette.momentary : palette.curves[item.key];
+      traceHistory(ctx, visible, item.key, x, y, momentary ? bottom : null, false);
       ctx.stroke();
     }
     ctx.restore();
@@ -1920,7 +1927,7 @@ const DEFAULT_PREFERENCES = {
   profileId: 'ebu',
   customTarget: '-23',
   enabled: ['lufsMomentary', 'lufsShortTerm'],
-  showStereoPeak: false,
+  showStereoPeak: true,
   scaleTop: CEILING,
 };
 
@@ -1936,9 +1943,9 @@ function loadPreferences() {
       seconds: finite(saved.seconds) ? normalizeHistoryDuration(saved.seconds) : DEFAULT_PREFERENCES.seconds,
       short: saved.short === true,
       profileId: saved.profileId === 'custom' || Object.hasOwn(PROFILES, saved.profileId) ? saved.profileId : DEFAULT_PREFERENCES.profileId,
-      customTarget: finite(target) ? String(clamp(Math.round(target * 10) / 10, FLOOR, 0)) : DEFAULT_PREFERENCES.customTarget,
+      customTarget: finite(target) ? String(clamp(Math.round(target * 10) / 10, MIN_CUSTOM_TARGET, CEILING)) : DEFAULT_PREFERENCES.customTarget,
       enabled: Array.isArray(saved.enabled) ? SERIES.map(item => item.key).filter(key => saved.enabled.includes(key)) : DEFAULT_PREFERENCES.enabled,
-      showStereoPeak: saved.showStereoPeak === true,
+      showStereoPeak: typeof saved.showStereoPeak === 'boolean' ? saved.showStereoPeak : DEFAULT_PREFERENCES.showStereoPeak,
       scaleTop: finite(saved.scaleTop) ? snapScaleTop(saved.scaleTop) : CEILING,
     };
   } catch {
@@ -1972,7 +1979,7 @@ function App() {
   useEffect(() => { hold(null); }, [layout]);
   const targetValue = Number.parseFloat(customTarget);
   const profile = profileId === 'custom'
-    ? { ...PROFILES.ebu, lufs: finite(targetValue) ? clamp(Math.round(targetValue * 10) / 10, FLOOR, 0) : PROFILES.ebu.lufs }
+    ? { ...PROFILES.ebu, lufs: finite(targetValue) ? clamp(Math.round(targetValue * 10) / 10, MIN_CUSTOM_TARGET, CEILING) : PROFILES.ebu.lufs }
     : PROFILES[profileId];
   const points = held ?? history.current;
   const timeWindow = useHistoryWindow(points, seconds);
@@ -2032,7 +2039,7 @@ function App() {
           onChange: event => setPreference('profileId', event.target.value) },
           Object.entries(PROFILES).map(([id, item]) => h('option', { key: id, value: id }, item.label)),
           h('option', { value: 'custom' }, 'Custom')),
-        profileId === 'custom' && h('input', { className: 'custom-target', type: 'number', min: FLOOR, max: 0, step: .1,
+        profileId === 'custom' && h('input', { className: 'custom-target', type: 'number', min: MIN_CUSTOM_TARGET, max: CEILING, step: .1,
           value: customTarget, 'aria-label': 'Custom LUFS target', title: 'Custom LUFS target',
           onChange: event => setPreference('customTarget', event.target.value), onBlur: () => setPreference('customTarget', String(profile.lufs)) }),
         h('button', { title: 'Restore default window size and display settings', onClick: restoreDefaults }, 'Reset UI')),
