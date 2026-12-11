@@ -745,6 +745,7 @@ function useLiveMeter() {
   useEffect(() => {
     let ended = false, host, capabilities, stream, opening, editorResize, stopTransport, stopParams, generation = 0, drawing = 0;
     let viewState = { ...EMPTY }, shortRun, distributionTick = 0, resetting = false;
+    let monitorTransport;
     const pendingPeakResets = new Map();
     const patch = changes => {
       Object.assign(viewState, changes);
@@ -908,6 +909,45 @@ function useLiveMeter() {
         if (!ended && host.active) operation = await host.operations.get(operation.operationId);
       }
       if (operation.error) throw operation.error;
+      return operation.result;
+    }
+
+    function stopMonitorTransport() {
+      clearTimeout(monitorTransport?.timer);
+      monitorTransport = undefined;
+    }
+
+    function startMonitorTransport(next) {
+      if (ended || !host.active || next.status !== 'ready' || monitorTransport?.session === next.sessionId
+          || !next.commands?.some(command => command.id === 'monitor-transport')) return;
+      stopMonitorTransport();
+      const transport = monitorTransport = { session: next.sessionId };
+      const current = () => !ended && host.active && monitorTransport === transport
+        && capabilities?.sessionId === transport.session;
+      async function poll() {
+        if (!current()) return;
+        try {
+          if (!transport.monitoring) {
+            transport.monitoring = await invokeMeterCommand('monitor-transport', -1);
+            if (!current() || !transport.monitoring) return;
+          }
+          // The bridge passes the current project for 0, so the SDK call excludes it.
+          const playing = await reaper.native.run('return ((GetPlayState() | GetAllProjectPlayStates(0)) & 1) !== 0;');
+          if (!current()) return;
+          if (playing !== transport.playing) {
+            await invokeMeterCommand('monitor-transport', Number(playing));
+            if (current()) transport.playing = playing;
+          }
+        } catch (error) {
+          if (!current()) return;
+          if (!['PROJECT_CHANGED', 'STALE_SESSION', 'FX_STALE', 'DSP_UNAVAILABLE', 'QUEUE_LIMIT', 'UNDO_BUSY'].includes(error.code)) {
+            report(error);
+            return;
+          }
+        }
+        if (current()) transport.timer = setTimeout(poll, 50);
+      }
+      poll();
     }
 
     resetPeak.current = async index => {
@@ -998,12 +1038,14 @@ function useLiveMeter() {
           capabilities = next;
           patch({ peakResetAvailable: !!next.commands?.some(command => command.id === 'reset-peak') });
           if (next.status === 'ready') open();
+          startMonitorTransport(next);
         };
         await host.onCapabilitiesChange(onCapabilities);
         await host.onVisibilityChange(active => {
           editorResize.setActive(active);
           if (active) host.getCapabilities().then(onCapabilities, report);
           else {
+            stopMonitorTransport();
             patch({ connected: false });
             detach().catch(report);
           }
@@ -1022,6 +1064,7 @@ function useLiveMeter() {
     return () => {
       ended = true;
       cancelAnimationFrame(drawing);
+      stopMonitorTransport();
       resetPeak.current = () => {};
       selectLayout.current = () => {};
       restoreEditorSize.current = () => {};

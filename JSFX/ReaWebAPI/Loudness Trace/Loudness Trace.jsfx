@@ -1,7 +1,7 @@
 desc:Loudness Trace
-version: 0.1.2
+version: 0.1.3
 tags:analysis loudness meter
-changelog: Keep Monitoring FX metering the hardware mix across project tabs. Reset queued PCM when the sample rate changes.
+changelog: Keep Monitoring FX measuring while any project plays. Freeze readings and history when all projects stop or pause.
 provides:
   Loudness Trace.json
   .webui/index.html
@@ -582,7 +582,7 @@ peak_eco_kernel[23]=-155/8192;
 eco_tap=0;
 loop(24,peak_eco_kernel[24+eco_tap]=peak_eco_kernel[23-eco_tap]; eco_tap+=1;);
 collected=0; pending=0; head=0; tail=0;
-epoch=-1; capture=0;
+epoch=-1; capture=0; monitor_playing=0;
 
 @slider
 slider1=reaweb_jsfx_handshake(slider1);
@@ -591,7 +591,7 @@ slider1=reaweb_jsfx_handshake(slider1);
 slider1=reaweb_jsfx_handshake(slider1);
 monitoring_fx=get_host_placement()==-2;
 reaweb_jsfx_service()==1 ? (
-  command_ok=1;
+  command_ok=1; command_result=1;
   reaweb_jsfx_id==0 ? (
     histogram_reset();
     collected=0; pending=0; head=0; tail=0;
@@ -611,20 +611,26 @@ reaweb_jsfx_service()==1 ? (
       peak_reset_tokens[peak_reset_kind]=reaweb_jsfx_value(1);
       peak_readout_dirty=1;
     );
+  ) : reaweb_jsfx_id==3 ? (
+    command_result=monitoring_fx;
+    // -1 queries placement without changing the current transport state.
+    monitor_state=reaweb_jsfx_value(0);
+    monitoring_fx && monitor_state>=0 ? monitor_playing=monitor_state;
   );
-  short_packet[0]=1; reaweb_jsfx_reply(command_ok ? 0 : 3,short_packet,command_ok);
+  short_packet[0]=command_result; reaweb_jsfx_reply(command_ok ? 0 : 3,short_packet,command_ok);
 );
-// Monitoring FX receive the hardware mix independently of the foreground transport.
+// The hardware mix follows any playing project. The editor supplies that state.
 was_capturing=capture;
+was_meter_active=meter_active;
 pcm_active=reaweb_jsfx_stream_active(0);
 measurements_active=reaweb_jsfx_stream_active(1);
 meter_active=pcm_active || measurements_active;
-capture=meter_active && (monitoring_fx || (play_state&1));
+capture=meter_active && (monitoring_fx ? monitor_playing : (play_state&1));
 transport_changed=!monitoring_fx && epoch!=reaweb_jsfx_clock_epoch;
 rate_changed=measured_rate!=srate;
-new_segment=capture && (!was_capturing || transport_changed);
+new_segment=capture && (monitoring_fx ? !was_meter_active : (!was_capturing || transport_changed));
 block_seconds=samplesblock/max(1,srate);
-meter_active ? (
+meter_active && (!monitoring_fx || capture) ? (
   short_run==0 || applied_layout!=channel_layout || rate_changed ? histogram_reset()
   : new_segment ? (
     // REAPER can replay audio that was processed ahead of the audible pause point.
