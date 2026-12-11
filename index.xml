@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="58e4dda967fe88ff08171f20ba5b6beb7eb49277">
+<index version="1" name="zaibuyidao Scripts" commit="7a1b576c1e7c9a780bb86b6ab6a1e50b506d98bc">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -2098,6 +2098,20 @@ Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></chan
         <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/2691cdc21432d6361c4d23d21687471c8744ec9c/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
         <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/2691cdc21432d6361c4d23d21687471c8744ec9c/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
         <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/2691cdc21432d6361c4d23d21687471c8744ec9c/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.3" time="2026-12-11T18:29:31Z">
+        <changelog><![CDATA[Keep Monitoring FX measuring while any project plays. Freeze readings and history when all projects stop or pause.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/ee372052e43430d05066b9a64734b4d9cafaa35c/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/ee372052e43430d05066b9a64734b4d9cafaa35c/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/ee372052e43430d05066b9a64734b4d9cafaa35c/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/ee372052e43430d05066b9a64734b4d9cafaa35c/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.4" time="2026-12-11T18:48:08Z">
+        <changelog><![CDATA[Keep the arrow cursor while dragging the loudness scale. Extend the scale down to -72 LUFS and complete the Momentary trace when Short-term is shown. Show the True Peak meters by default.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/7a1b576c1e7c9a780bb86b6ab6a1e50b506d98bc/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/7a1b576c1e7c9a780bb86b6ab6a1e50b506d98bc/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/7a1b576c1e7c9a780bb86b6ab6a1e50b506d98bc/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/7a1b576c1e7c9a780bb86b6ab6a1e50b506d98bc/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
       </version>
     </reapack>
   </category>
