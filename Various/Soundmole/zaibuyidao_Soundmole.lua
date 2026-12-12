@@ -2778,27 +2778,162 @@ do
     end
   end
 
+  -- Check file type on selection. Only run custom paths on explicit install.
+  local python_check = {}
+  local function python_path_error(path)
+    if path == "" then return "No compatible Python found. Install Python 3.12 or browse to an existing interpreter." end
+    local name = (path:match("[^/\\]+$") or ""):lower()
+    if sep == "\\" then
+      if path:find('[%c"]') or not (path:match("^%a:\\") or path:match("^\\\\[^\\]+\\[^\\]+\\")) then
+        return "Enter the full path to python.exe or select it with Browse."
+      end
+      if path:lower():match("\\microsoft\\windowsapps\\python[%d.]*%.exe$") then
+        return "This is a Windows app alias. Choose Auto-detect or browse to the installed python.exe."
+      end
+      if not name:match("^python[%d.]*%.exe$") then
+        return "Select python.exe inside the Python installation folder. You can also use Auto-detect."
+      end
+      local file = io.open(path, "rb")
+      if not file then return "Cannot open python.exe. Check the path and permissions or choose Auto-detect." end
+      local signature = file:read(2)
+      file:close()
+      if signature ~= "MZ" then return "This file is not a Windows executable. Choose Auto-detect or another python.exe." end
+      return
+    end
+    if path:sub(1, 1) ~= "/" or path:find('[%c"]') then
+      if IsLinux() then return "Enter the full path to Python, for example /usr/bin/python3.12." end
+      return "Enter the full path to Python, for example /usr/local/bin/python3.12."
+    end
+    if not reaper.file_exists(path) then return "Python was not found at this path. Choose Auto-detect or Browse." end
+    local function test(flag)
+      return (reaper.ExecProcess('/bin/test ' .. flag .. ' "' .. path .. '"', 1000) or ""):match("^0%s")
+    end
+    if not test("-f") then
+      if IsLinux() then return "Select the Python executable inside the folder, for example /usr/bin/python3.12." end
+      return "Python Launcher.app, IDLE.app and folders cannot run CLAP setup. Click Auto-detect to find Python."
+    end
+    if not test("-x") then return "This file has no execute permission. Choose Auto-detect or another Python executable." end
+    if not name:match("^python[%d.]*$") and not name:match("^python[%d.]+%-intel64$") then
+      return "Select a Python executable such as python3 or python3.12."
+    end
+  end
+
+  local function python_version(path)
+    local probe = "import sys,importlib.util as u; print(sys.version.split()[0],sys.maxsize>2**32," ..
+      "all(u.find_spec(m) for m in ('venv','ensurepip')))"
+    local output = reaper.ExecProcess('"' .. path .. '" -I -S -c "' .. probe .. '"', 2500) or ""
+    local version, bits64, has_venv = output:match("^0%s+(%d+%.%d+%.%d+)%s+(%a+)%s+(%a+)")
+    if not version then return nil, "Could not run Python. Choose Auto-detect or another Python executable." end
+    if bits64 ~= "True" or not version:match("^3%.1[012]%.") then
+      return nil, "Python %s is incompatible. Select 64-bit Python 3.10, 3.11 or 3.12.", version
+    end
+    if has_venv ~= "True" then
+      if IsLinux() then
+        return nil, "Python %s needs venv and ensurepip. On Debian or Ubuntu, install the matching python3-venv package, then try Auto-detect again.", version
+      end
+      return nil, "Python %s needs venv and ensurepip. Install a full Python distribution or choose another interpreter.", version
+    end
+    return version
+  end
+
+  local function select_python(path)
+    similarity_base_python = normalize_path(path, false)
+    SM_SetState(EXT_SECTION, "similarity_base_python", similarity_base_python, true)
+    python_check = {}
+  end
+
+  local function detect_python()
+    local first_error, first_version
+    local function try(path)
+      if python_path_error(path) then return end
+      local version, err, found = python_version(path)
+      if not version then
+        if found and not first_error then first_error, first_version = err, found end
+        return
+      end
+      select_python(path)
+      python_check = { path = path, version = version, automatic = true }
+      return true
+    end
+    -- Prefer versioned paths. Avoid executing arbitrary PATH entries and Windows Store aliases.
+    for _, v in ipairs({"3.12", "3.11", "3.10"}) do
+      if sep == "\\" then
+        local folder = "\\Python" .. v:gsub("%.", "") .. "\\python.exe"
+        local app = os.getenv("LOCALAPPDATA")
+        local programs = os.getenv("ProgramW6432") or os.getenv("ProgramFiles")
+        if (app and try(app .. "\\Programs\\Python" .. folder))
+          or (app and try(app .. "\\Python\\pythoncore-" .. v .. "-64\\python.exe"))
+          or (programs and try(programs .. folder))
+          or try((os.getenv("SystemDrive") or "C:") .. folder) then return end
+      elseif IsLinux() then
+        local home = os.getenv("HOME")
+        if try("/usr/local/bin/python" .. v) or try("/usr/bin/python" .. v)
+          or (home and try(home .. "/.local/bin/python" .. v)) then return end
+      elseif try("/usr/local/bin/python" .. v)
+        or try("/Library/Frameworks/Python.framework/Versions/" .. v .. "/bin/python" .. v)
+        or try("/opt/homebrew/bin/python" .. v)
+        or try("/opt/homebrew/opt/python@" .. v .. "/bin/python" .. v)
+        or try("/usr/local/opt/python@" .. v .. "/bin/python" .. v) then return end
+    end
+    if IsMacOS() and (try("/opt/homebrew/bin/python3") or try("/usr/local/bin/python3")) then return end
+    if IsLinux() and (try("/usr/local/bin/python3") or try("/usr/bin/python3")) then return end
+    python_check.no_match = first_error or "No compatible Python found. Install Python 3.12 or browse to an existing interpreter."
+    python_check.detected_version = first_version
+  end
+
+  -- Cache the checks between frames. Always recheck before starting the worker.
+  function SM_SIM_CheckPython(install)
+    if install or python_check.path ~= similarity_base_python then
+      local path = similarity_base_python
+      python_check.path, python_check.error = path, python_path_error(path)
+      if install then python_check.no_match, python_check.automatic = nil, nil end
+      if install and not python_check.error then
+        python_check.version, python_check.error, python_check.incompatible = python_version(path)
+      end
+    end
+    if python_check.error then return T(python_check.error, python_check.incompatible) end
+  end
+
+  function SM_SIM_SetupErrorMessage(err)
+    if IsMacOS() and (err or ""):lower():match("^posix_spawnp failed:%s*13%s*$") then
+      return T("macOS denied access to Python or the setup folder. Check permissions or choose Auto-detect.")
+    end
+    if sep == "\\" and (err or ""):match("^CreateProcessW failed: 5$") then
+      return T("Windows denied access to Python or the setup folder. Check permissions or choose Auto-detect.")
+    end
+    return err
+  end
+
   function Section_SimilaritySetup()
 
+    if not python_check.path and similarity_base_python == "" then detect_python() end
     reaper.ImGui_TextWrapped(ctx, T("Select a 64-bit Python 3.10, 3.11, or 3.12 executable. Soundmole will create its own managed environment and install CLAP without changing your selected Python installation."))
     reaper.ImGui_Spacing(ctx)
     reaper.ImGui_Text(ctx, T("Compatible Python executable:"))
+    reaper.ImGui_BeginDisabled(ctx, similarity_state.setup_active)
     reaper.ImGui_PushItemWidth(ctx, UIScale(600))
     local changed_python, new_python = reaper.ImGui_InputText(ctx, "##similarity_base_python", similarity_base_python or "") -- , 1024
     reaper.ImGui_PopItemWidth(ctx)
-    if changed_python then
-      similarity_base_python = normalize_path(new_python, false)
-      SM_SetState(EXT_SECTION, "similarity_base_python", similarity_base_python, true)
-    end
+    if changed_python then select_python(new_python) end
     reaper.ImGui_SameLine(ctx, nil, UIScale(8))
     if reaper.ImGui_Button(ctx, T("Browse").."##SelectSimilarityPython", UIScale(70)) then
       local init_dir = (similarity_base_python or ""):match("^(.*)[/\\]") or reaper.GetResourcePath()
       local rv, out = reaper.JS_Dialog_BrowseForOpenFiles(T("Select Python executable"), init_dir, "", "", false)
-      if rv == 1 and out and out ~= "" then
-        similarity_base_python = normalize_path(out, false)
-        SM_SetState(EXT_SECTION, "similarity_base_python", similarity_base_python, true)
-      end
+      if rv == 1 and out and out ~= "" then select_python(out) end
     end
+    reaper.ImGui_SameLine(ctx, nil, UIScale(8))
+    if reaper.ImGui_Button(ctx, T("Auto-detect"), UIScale(130)) then detect_python() end
+    reaper.ImGui_EndDisabled(ctx)
+    local python_error = SM_SIM_CheckPython(false)
+    reaper.ImGui_PushTextWrapPos(ctx, 0)
+    if python_check.no_match then
+      reaper.ImGui_TextColored(ctx, 0xE0A050FF, T(python_check.no_match, python_check.detected_version))
+    elseif python_error then
+      reaper.ImGui_TextColored(ctx, 0xE06060FF, python_error)
+    elseif python_check.version then
+      reaper.ImGui_TextColored(ctx, 0x66CC88FF, T(python_check.automatic and "Auto-detected Python %s (64-bit)" or "Python %s (64-bit)", python_check.version))
+    end
+    reaper.ImGui_PopTextWrapPos(ctx)
 
     local similarity_paths_locked = similarity_state.setup_active or similarity_state.builder_active
     reaper.ImGui_Text(ctx, T("Soundmole data folder:"))
@@ -2862,7 +2997,7 @@ do
           .. (setup_status.accelerator == "gpu" and T("GPU acceleration") or T("CPU (recommended)")))
       end
       if setup_status.current and setup_status.current ~= "" then
-        reaper.ImGui_TextWrapped(ctx, setup_status.current)
+        reaper.ImGui_TextWrapped(ctx, T(setup_status.current))
       end
       if setup_status.model_path and setup_status.model_path ~= "" then
         reaper.ImGui_TextWrapped(ctx, T("Model:") .. " " .. setup_status.model_path)
@@ -2871,11 +3006,12 @@ do
         reaper.ImGui_TextWrapped(ctx, T("Active device:") .. " " .. setup_status.device)
       end
       if setup_status.error and setup_status.error ~= "" then
-        reaper.ImGui_TextColored(ctx, 0xE06060FF, setup_status.error)
+        reaper.ImGui_TextColored(ctx, 0xE06060FF, SM_SIM_SetupErrorMessage(setup_status.error))
       end
     end
 
     local can_install = not similarity_state.setup_active
+      and not python_error
       and similarity_base_python ~= ""
       and reaper.file_exists(similarity_base_python)
     reaper.ImGui_BeginDisabled(ctx, not can_install)
@@ -2894,6 +3030,7 @@ do
     end
     reaper.ImGui_EndDisabled(ctx)
 
+    if python_error then return end
     if similarity_base_python == "" or not reaper.file_exists(similarity_base_python) then
       reaper.ImGui_TextWrapped(ctx, T("Install a compatible 64-bit Python version, then select its executable above."))
     else
@@ -4537,8 +4674,9 @@ end
 
 function SM_SIM_StartSetup()
   if similarity_state.setup_active then return false end
-  if similarity_base_python == "" or not reaper.file_exists(similarity_base_python) then
-    reaper.ShowMessageBox(T("Install a compatible 64-bit Python version, then select its executable above."), "Soundmole", 0)
+  local err = SM_SIM_CheckPython(true)
+  if err then
+    reaper.ShowMessageBox(err, "Soundmole", 0)
     return false
   end
 
@@ -4585,7 +4723,9 @@ function SM_SIM_ProcessSetupLoop()
     reaper.ImGui_Text(ctx, string.format("%s: %d / %d", T("Steps"), status.processed or 0, status.total or 4))
     local elapsed = math.max(status.elapsed or 0, reaper.time_precise() - similarity_state.setup_started)
     reaper.ImGui_Text(ctx, string.format("%s: %.1f s", T("Time"), elapsed))
-    if status.current and status.current ~= "" then reaper.ImGui_TextWrapped(ctx, status.current) end
+    if status.current and status.current ~= "" then
+      reaper.ImGui_TextWrapped(ctx, T(status.current))
+    end
     local fraction = (status.total and status.total > 0) and math.min(1, (status.processed or 0) / status.total) or 0
     reaper.ImGui_ProgressBar(ctx, fraction, UIScale(420), 0)
     if reaper.ImGui_Button(ctx, T("Cancel"), UIScale(90), 0) then
@@ -4606,7 +4746,7 @@ function SM_SIM_ProcessSetupLoop()
     if result == 0 then
       reaper.ShowMessageBox(T("Soundmole CLAP installation is complete and ready."), "Soundmole", 0)
     else
-      reaper.ShowMessageBox(status.error ~= "" and status.error or T("Soundmole CLAP installation failed. Open the setup log for details."), "Soundmole", 0)
+      reaper.ShowMessageBox(status.error ~= "" and SM_SIM_SetupErrorMessage(status.error) or T("Soundmole CLAP installation failed. Open the setup log for details."), "Soundmole", 0)
     end
   end
 end

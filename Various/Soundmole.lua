@@ -1,8 +1,9 @@
 -- @description Soundmole
 -- @author zaibuyidao
--- @version 1.0.279
+-- @version 1.0.280
 -- @changelog
---   Fixed browsing of Google Drive shared folder shortcuts, including subfolders and audio files.
+--   Fixed CLAP setup failures caused by invalid Python paths on macOS, Windows and Linux.
+--   Added automatic Python detection and checks for version, permissions and virtual environment support, with guidance in English and Chinese.
 -- @reference
 --   https://forum.cockos.com/showthread.php?t=300916
 -- @links
