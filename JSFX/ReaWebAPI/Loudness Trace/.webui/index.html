@@ -706,7 +706,8 @@
     .compact .control-bar .measurement-banks button { min-width: 27px; }
     .compact .history-settings { gap: 5px; }
     .compact .control-bar :is(.mini-switch,.tools-open,.reset) { padding-inline: 6px; }
-    .compact .meter-units { height:auto; }
+    /* Absolute readout and M/S labels need their own row below the bar. */
+    .compact .meter-units { height: 85px; }
 
 
     /* Fixed footprint for full and compact editors. */
@@ -3978,7 +3979,7 @@ function historyImage() {
 }
 function reportText(data,{ t, layoutName, meterNumber, fixed, number }) {
   const {profile,stats,dynamics,layout,name,sampleRate,points,banks}=data;
-  const lines=['Loudness Trace  ·  v0.1.6',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
+  const lines=['Loudness Trace  ·  v0.1.7',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
     t('target')+' '+number(profile.lufs)+' LUFS  ·  '+number(profile.peak)+' dBTP',
     t('measuredTo',{time:timecode(points.at(-1)?.elapsed??points.at(-1)?.time)}),''];
   for (const [label,key,unit] of MEASURES)lines.push(t(label).padEnd(20)+meterNumber(metric(dynamics,key))+' '+unit);

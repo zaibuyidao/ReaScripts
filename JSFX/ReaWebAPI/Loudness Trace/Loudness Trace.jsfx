@@ -1,7 +1,7 @@
 desc:Loudness Trace
-version: 0.1.6
+version: 0.1.7
 tags:analysis loudness meter
-changelog: Add English, Simplified and Traditional Chinese, Japanese, Korean, French and Ukrainian interfaces and localized text reports. Remember the display language.
+changelog: Keep the level bar clear of the live readout and unit labels in Mini mode.
 provides:
   Loudness Trace.json
   .webui/index.html
