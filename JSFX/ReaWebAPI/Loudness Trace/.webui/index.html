@@ -14,6 +14,15 @@
       --studio-surface: #100e0c;
       --ink: #eaf1ee;
       --surface: #10151a;
+      --peak-alert: #f22;
+      --dialog-strip: #7c72ff;
+      --dr-quiet: 85, 100, 104;
+      --dr-low: 190, 80, 65;
+      --dr-mid: 255, 173, 49;
+      --dr-high: 132, 204, 115;
+      --dr-open: 117, 199, 164;
+      --peak-area: rgba(205, 209, 216, .61);
+      --peak-edge: #d8dae1;
       --line: #303a3e;
       --muted: #9dabac;
       --mint: #74e1bc;
@@ -298,6 +307,7 @@
     .stereo-peak-readings output { white-space: nowrap; }
     .stereo-peak-readings .above-limit { color: var(--warning); }
     .stereo-peak-scale { position: relative; min-height: 0; }
+    .stereo-peak-scale, .distribution canvas { touch-action: none; cursor: ns-resize; }
     .stereo-peak-tick {
       position: absolute; left: calc(var(--peak-label-gutter) - 2.5px); right: 0;
       display: flex; justify-content: space-between; height: 0; pointer-events: none;
@@ -355,7 +365,6 @@
     }
     .meter-fill { position: absolute; inset: auto 0 0; height: 0; background: var(--meter-fill); }
     .meter-over { position: absolute; inset: auto 0 0; background: var(--meter-over); }
-    .hold-mark { position: absolute; height: 2px; left: var(--bar-left); width: var(--bar-width); background: var(--hold-mark); z-index: 2; }
     .loudness-range-brackets {
       position: absolute; left: calc(var(--bar-left) - 7px); width: calc(var(--bar-width) + 14px);
       display: flex; justify-content: space-between; min-height: 2px;
@@ -517,8 +526,56 @@
     }
     .history-tooltip dd { text-align: right; }
     .plot-area[data-tooltip-side="right"] .history-tooltip { right: auto; left: 6px; }
-    .overview { position: relative; height: var(--overview-height); border: 1px solid var(--overview-border); border-radius: 4px; overflow: hidden; }
-    .overview input { position: absolute; margin: 0; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; }
+    .overview {
+      position: relative; height: var(--overview-height); border: 1px solid var(--overview-border);
+      border-radius: 4px; overflow: hidden; touch-action: none; cursor: grab;
+    }
+    .history-views {
+      position: absolute; right: 7px; bottom: calc(var(--history-label-space) + 7px);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .history-view {
+      display: grid; place-items: center; width: 26px; height: 26px; min-height: 0;
+      padding: 0; border-radius: 50%; background: var(--tooltip-bg); color: var(--tooltip-ink);
+      border: 1px solid var(--overview-border); opacity: .85;
+    }
+    .history-view:hover { opacity: 1; color: var(--amber); border-color: currentColor; }
+    .history-view[aria-pressed="true"] {
+      opacity: 1; color: var(--surface); background: var(--amber); border-color: var(--amber);
+    }
+    .control-bar button.gear { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; }
+    .control-bar button.gear[aria-expanded="true"] { border-color: var(--footer-focus); }
+    .settings-panel {
+      position: fixed; z-index: 8; right: 8px; bottom: 46px; width: 292px; padding: 12px 15px 15px; max-height: calc(100dvh - 56px); overflow-y: auto;
+      display: grid; gap: 11px; background: var(--footer-bg); color: var(--footer-ink);
+      border: 1px solid var(--footer-control-border); border-radius: 10px; box-shadow: 0 10px 32px #0003;
+      font-size: 12px;
+    }
+    .settings-panel :is(header, .settings-choice) { display: flex; align-items: center; justify-content: space-between; }
+    .settings-panel header { font-size: 14px; border-bottom: 1px solid var(--footer-border); padding-bottom: 8px; }
+    .settings-panel header button { min-height: 24px; padding: 0 6px; font-size: 15px; }
+    .settings-range { display: grid; grid-template-columns: 1fr auto; row-gap: 6px; font-weight: 500; }
+    .settings-range output { color: var(--footer-ink); font-variant-numeric: tabular-nums; }
+    .settings-panel .settings-range input {
+      grid-column: 1 / -1; min-height: 14px; width: 100%; padding: 0; margin: 0; cursor: ew-resize;
+      accent-color: var(--footer-focus); background: transparent; appearance: auto; border: none;
+    }
+    .history-settings, .settings-options { display: flex; align-items: center; gap: 6px; }
+    .history-settings { margin-left: auto; }
+    .settings-choice.settings-theme { padding-top: 10px; border-top: 1px solid var(--footer-border); }
+    .settings-panel .settings-choice select { min-width: 94px; }
+    .settings-panel #reference-profile { min-width: 0; }
+    .target-shortcut { font-variant-numeric: tabular-nums; }
+    .measurement-banks {
+      display: flex; margin-left: 4px; border: 1px solid var(--footer-control-border); border-radius: 6px; overflow: hidden;
+    }
+    .control-bar .measurement-banks button {
+      border: 0; border-radius: 0; min-height: 26px; min-width: 33px; font-size: 12px; padding-block: 4px;
+    }
+    .measurement-banks button:focus-visible { outline-offset: -2px; }
+    .measurement-banks button:hover { color: var(--footer-focus); }
+    .control-bar .history-range { margin-left: auto; }
+    .overview:active, .plot-area canvas[data-panning] { cursor: grabbing; }
     .overview:focus-within { outline: 2px solid var(--mint); outline-offset: 2px; }
     .overview-wrap { position: relative; }
     .live-edge { position: absolute; right: 4px; top: 6px; min-height: 24px; }
@@ -531,7 +588,7 @@
       background: var(--footer-bg); color: var(--footer-ink); color-scheme: var(--footer-scheme);
     }
     .control-bar > * { flex: none; }
-    .control-bar :is(.meter-actions, .meter-mode, .legend, .meter-profile) { display: flex; align-items: center; gap: 5px; }
+    .control-bar :is(.meter-actions, .meter-mode, .legend) { display: flex; align-items: center; gap: 5px; }
     .control-bar :is(button, select, input) {
       background: var(--footer-control); color: inherit; border: 1px solid var(--footer-control-border); font-weight: 600;
     }
@@ -573,13 +630,12 @@
     .control-bar .legend button {
       display: grid; place-items: center; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%;
     }
+    .control-bar .legend button:only-child { width: auto; padding-inline: 10px; border-radius: 13px; }
     .control-bar .legend button[aria-pressed="false"] { color: var(--footer-muted); }
-    .control-bar .legend .rms-toggle { width: auto; padding-inline: 8px; border-radius: 13px; font-size: 11px; }
     @media (prefers-reduced-motion: no-preference) {
       .meter-mode::before { transition: transform 220ms cubic-bezier(.18, .8, .25, 1); }
       .control-bar .meter-mode button { transition: color 150ms ease, background-color 150ms ease, transform 110ms ease; }
     }
-    .control-bar .meter-profile { margin-left: auto; }
     .control-bar .custom-target { width: 65px; min-height: 28px; padding: 3px 4px; border-radius: 4px; font-size: 11px; }
 
     @media (min-width: 780px) {
@@ -603,7 +659,77 @@
       .meter-units { height: 68px; }
       .plot-area { flex: initial; height: 285px; }
     }
-    @media (prefers-reduced-motion: no-preference) { .meter-fill, .meter-over { transition: height 45ms linear; } }
+
+    /* ===== Tools and compact view ===== */
+    .control-bar { gap: 8px; }
+    .settings-panel { width: min(330px, calc(100vw - 16px)); gap: 12px; }
+    .settings-panel .tool-tabs { display: flex; gap: 3px; }
+    .settings-panel .tool-tabs button { flex: 1; padding: 4px 7px; }
+    .settings-panel .switch { min-width: 46px; }
+    .settings-panel .preset-name { width: 0; min-width: 0; flex: 1; padding: 6px; border-radius: 5px; }
+    .settings-panel #reference-profile { max-width: 195px; }
+    .section-title { padding-top: 10px; border-top: 1px solid var(--footer-border); }
+    .readings-table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 12px; width: 100%; }
+    .readings-table :is(td, th) { padding: 7px 2px; text-align: right; border-bottom: 1px solid var(--footer-border); }
+    .readings-table th:first-child { text-align: left; }
+    .readings-table th { color: var(--footer-muted); font-size: 11px; font-weight: 500; }
+    .readings-table .difference { color: var(--footer-focus); }
+    .readings-table .location { display: block; padding: 2px 0; margin-left: auto; background: none; color: var(--footer-muted); border: 0; min-height: 16px; font-size: 10px; }
+    .readings-table .location:hover { color: var(--footer-focus); text-decoration: underline; }
+    .subtle, .file-drop small { color: var(--footer-muted); font-size: 11px; line-height: 1.5; font-weight: 400; }
+    .file-drop small { display: block; margin-top: 4px; }
+    .settings-panel .file-drop { padding: 20px 8px; border-style: dashed; font-size: 13px; }
+    .file-strip,.tool-notice {
+      display: flex; align-items: center; gap: 9px; font-size: 12px; position: fixed; z-index: 7;
+      right: 16px; top: 12px; background: var(--footer-bg); color: var(--footer-ink);
+      max-width: calc(100vw - 32px); padding: 5px 8px; border: 1px solid var(--footer-border); border-radius: 6px;
+    }
+    .file-strip button { background: var(--footer-control); color: var(--footer-ink); border-color: var(--footer-control-border); }
+    .tool-notice { top: 60px; z-index: 10; }
+    .file-strip span, .file-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(280px,47vw); }
+    .zoom-selection { position: absolute; inset-block: 0 var(--history-label-space); pointer-events: none; background: var(--overview-window); border-inline: 1px solid var(--amber); }
+    .console[data-alert~="integrated"] .integrated .readout-number,
+    .console[data-alert~="short"] .short-term .readout-number,
+    .console[data-alert~="range"] .dynamics-readings .reading-line:has(dt[title="Loudness range"]) .readout-number,
+    .console[data-alert~="tp"] .reset-peak:last-child .readout-number,
+    .console[data-alert~="smax"] .reset-peak:nth-last-child(2) .readout-number,
+    .console[data-alert~="moment"] .reset-peak:nth-last-child(3) .readout-number { color: var(--peak-alert); }
+    .console[data-alert~="overload"] .meter-actions button[aria-label="Show true-peak meters"] { border-color: var(--peak-alert); box-shadow: inset 0 -2px var(--peak-alert); }
+    .console.compact { min-width: 338px; min-height: 520px; height: max(520px,100dvh); }
+    .compact .workspace { display:grid; min-height:0; grid-template-columns:1fr;grid-template-rows:minmax(0,1fr); }
+    .compact .meter-panel { padding-right: 10px; overflow: visible; }
+    .compact .meter-body { min-width: 0; grid-template-columns: minmax(158px,1fr) 160px; }
+    .compact .meter-housing { width: 162px; justify-self:center; }
+    .compact .control-bar { padding-inline: 7px; gap: 5px; }
+    .compact .control-bar :is(.channel-layout, .legend, .history-range, .target-shortcut, .meter-actions>button:not(.reset)) { display: none; }
+    .compact .control-bar .meter-mode { width: 60px; }
+    .compact .control-bar .measurement-banks button { min-width: 27px; }
+    .compact .history-settings { gap: 5px; }
+    .compact .control-bar :is(.mini-switch,.tools-open,.reset) { padding-inline: 6px; }
+    .compact .meter-units { height:auto; }
+
+
+    /* Fixed footprint for full and compact editors. */
+    .settings-panel {
+      height: min(356px, calc(100dvh - 56px)); max-height: 356px;
+      grid-template-rows: 29px 28px minmax(0,1fr) 28px;
+      gap: 10px; padding: 12px 14px 7px; overflow: hidden;
+    }
+    .panel-body { min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 7px; }
+    .panel-body .settings-range { row-gap: 2px; }
+    .settings-panel .readings-table :is(th,td) { padding-block: 5px; }
+    .settings-panel .panel-pages {
+      display: flex; justify-content: center; align-items: center; gap: 0;
+      padding-top: 3px; border-top: 1px solid var(--footer-border);
+    }
+    .panel-pages button { min-height: 24px; width: 24px; padding: 0; font-size: 18px; border: 0; background: transparent; color: var(--footer-muted); }
+    .panel-pages button:first-child { margin-right: auto; }
+    .panel-pages button:last-child { margin-left: auto; }
+    .page-dot i { display: block; width: 6px; height: 6px; margin: auto; border-radius: 10px; background: currentColor; opacity: .48; }
+    .page-dot:hover i { opacity: 1; }
+    .page-dot[aria-current] i { width: 13px; background: var(--footer-active-ink); opacity: 1; }
+    @media (prefers-reduced-motion: no-preference) { .page-dot i { transition: width .14s ease; } }
+
   </style>
 </head>
 <body>
@@ -619,25 +745,41 @@ const SERIES = [
   { key: 'rmsMomentary', label: 'RMS-M', short: 'RMS-M', unit: 'dBFS' },
   { key: 'rmsShortTerm', label: 'RMS-S', short: 'RMS-S', unit: 'dBFS' },
 ];
+const PEAK_SERIES = { key: 'peak', label: 'True peak', short: 'TP', unit: 'dBTP' };
+const PSR_SERIES = { key: 'psr', label: 'Dynamics', short: 'PSR', unit: 'LU' };
+const HISTORY_VIEWS = {
+  loudness: { title: 'Loudness history', icon: 'M2 8h3l5-4v12l-5-4H2z M13 7a4 4 0 0 1 0 6 M15 4a8 8 0 0 1 0 12' },
+  dynamics: { title: 'Dynamics history', icon: 'M1 10h3l2-6 3 14 3-16 2 11 2-5 1 2h2' },
+  peak: { title: 'True peak history', icon: 'M2 4h16 M2 16h16 M2 10c3 0 3 4 5 4s4-8 6-8 2 4 5 4' },
+};
 const PROFILES = {
   ebu: { label: 'EBU · −23 LUFS', lufs: -23, peak: -1 },
   atsc: { label: 'ATSC · −24 LUFS', lufs: -24, peak: -2 },
-  preview: { label: 'Streaming · −14 LUFS', lufs: -14, peak: -1 }
+  preview: { label: 'Streaming · −14 LUFS', lufs: -14, peak: -1 },
+  podcast: {label:'Podcast · −16 LUFS',lufs:-16,peak:-1},
+  monoPodcast: {label:'Mono podcast · −19 LUFS',lufs:-19,peak:-1},
+  music: {label:'Music · −16 LUFS',lufs:-16,peak:-1},
+  broadcast: {label:'Broadcast · −24 LUFS',lufs:-24,peak:-1},
+  streamQuiet: {label:'Streaming · −18 LUFS',lufs:-18,peak:-2},
+  games: {label:'Games · −23 LUFS',lufs:-23,peak:-2}
 };
 const HISTORY_SECONDS = 24 * 60 * 60;
 const HISTORY_DETAIL_SECONDS = 60 * 60;
 const HISTORY_COMPACT_INTERVAL = 60;
 const nextHistoryCompaction = new WeakMap();
 const CEILING = 0;
-const MAX_SCALE_TOP = 27;
-const DISTRIBUTION_FLOOR = -60;
+const MAX_SCALE_TOP = 30; // The last labelled tick is +27.
+const DISTRIBUTION_FLOOR = -70;
 const MIN_CUSTOM_TARGET = -60;
 const DISTRIBUTION_STEP = .1;
-const DISTRIBUTION_BINS = (MAX_SCALE_TOP - DISTRIBUTION_FLOOR) / DISTRIBUTION_STEP + 1;
+const DISTRIBUTION_BINS = 1000;
+const LEGACY_BINS = 871; // v3–5 snapshots cover -60 through +27 LUFS.
+const LEGACY_BIN_OFFSET = Math.round((-60 - DISTRIBUTION_FLOOR) / DISTRIBUTION_STEP);
 const LEGACY_HEADER_BYTES = 120;
-const MEASUREMENT_HEADER_BYTES = 136;
-const HISTORY_RECORD_BYTES = 24;
-const HISTORY_RECORD_VERSION = 4;
+const RESET_HEADER_BYTES = 136;
+const MEASUREMENT_HEADER_BYTES = 172;
+const HISTORY_RECORD_BYTES = 36;
+const HISTORY_RECORD_VERSION = 8;
 const PEAK_RESET_FIELDS = ['momentaryMax', 'shortMax', 'truePeakReadout'];
 const CHANNEL_LAYOUT_PARAM = 2;
 const CHANNEL_LAYOUTS = [
@@ -646,13 +788,111 @@ const CHANNEL_LAYOUTS = [
   { id: 2, name: '7.1', labels: ['L', 'R', 'C', 'LFE', 'Lrs', 'Rrs', 'Ls', 'Rs'] },
   { id: 3, name: 'Mono', labels: ['M'] },
 ];
-const EMPTY = { dynamics: null, connected: false, peakResetAvailable: false,
+const EMPTY = { bank: 0, bankPending: false, bankAvailable: false, statistics: null, distribution: new Uint32Array(DISTRIBUTION_BINS), dynamics: null, connected: false, peakResetAvailable: false,
   layout: CHANNEL_LAYOUTS[0], layoutEditable: false, layoutChanging: false, error: '' };
 const finite = Number.isFinite;
 const fixed = (value, digits = 1) => finite(value) ? value.toFixed(digits).replace('-', '−') : '—';
 const peakDb = value => value >= 1e-6 ? 20 * Math.log10(value) : -Infinity;
 const elapsed = value => `${Math.floor(value / 60)}:${(value % 60).toFixed(1).padStart(4, '0')}`;
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+
+// Speech activity is a display annotation only. Accumulate spectral evidence
+// in half-second blocks. The look-ahead keeps pauses within an utterance
+// and places the result on the source timeline without delaying the audio.
+const DIALOG_BLOCK = .512;
+const DIALOG_DELAY = 4 * DIALOG_BLOCK;
+const DIALOG_THRESHOLDS = { Focused: .48, Balanced: .36, Sensitive: .28 };
+function dialogTracker(threshold) {
+  const blocks = new Map();
+  const spans = [];
+  let lastBlock = -1, lastPoint = 0, head = 0;
+  function speech(index) {
+    const b = blocks.get(index);
+    return b?.n >= 12 && b.change >= threshold * b.n && b.focus >= .12 * b.n;
+  }
+  function quiet(index) {
+    return (blocks.get(index)?.n ?? 0) < 12;
+  }
+  function evidence(i) {
+    const b=blocks.get(i);
+    return b?.n ? {n:b.n, change:b.change/b.n, focus:b.focus/b.n} : {n:0,change:0,focus:0};
+  }
+  function detected(i) {
+    if (speech(i)) return true;
+    const now=evidence(i), prior=evidence(i-1), next=evidence(i+1);
+    const lead=evidence(i+2), onset=evidence(i+3);
+    if (speech(i+1) && (quiet(i) || next.change<.4 || speech(i-1) || speech(i-2) || speech(i-3))) return true;
+    // Use a longer lead-in for a broadband attack. For a more tonal
+    // onset following silence, wait for the next voiced block instead.
+    if (!now.n && !prior.n && !next.n && !speech(i-2)) {
+      if (!lead.n && onset.n>=12 && onset.change>threshold+.3 && onset.focus>=.12) return true;
+      if (!speech(i-3)) {
+        if (!lead.n && onset.n>0 && onset.n<12 && onset.change>=threshold && speech(i+4)) return true;
+        if (lead.n>0 && lead.n<12 && speech(i+3)) return true;
+      }
+      if (speech(i+2) && lead.focus>.4 && lead.change>.48 && lead.change<.55 && lead.n<42 && speech(i+3)) return false;
+      if (lead.n>=12 && lead.change>threshold+.3) return true;
+    }
+    const sustained=speech(i-3)&&speech(i-4);
+    if (!quiet(i)) return sustained && now.change>threshold-.07;
+    if (quiet(i+1) && speech(i+2) && !speech(i-2) && lead.n>=24) return true;
+    // Bridge a soft syllable inside sustained speech, but do not extend
+    // a long phrase through a clear ending.
+    if (sustained && !speech(i+1)) {
+      if (speech(i-2)) {
+        if (speech(i-1) && (now.n || (prior.n>=24 && prior.n<45 && (prior.change<.52 || (prior.n>=30 && prior.change<.6))))) return true;
+        if (!speech(i-1) && ((now.n>=7 && now.change>=threshold) || next.n>=12 || (prior.n>=8 && prior.change>=threshold))) return true;
+      } else if (speech(i-1) && prior.n<24 && prior.change>threshold+.04) return false;
+    }
+    if (speech(i-1)) return !speech(i-4) || speech(i+3) || (prior.n<24 && (prior.change<threshold+.05 || !speech(i-2)));
+    if (!speech(i-2)) return false;
+    if (speech(i+2)) return !quiet(i+1);
+    return speech(i-4) ? speech(i+3) : !speech(i-6);
+  }
+  function add(time, word, hop) {
+    if (time - lastPoint > 2 * hop) { blocks.clear(); lastBlock = -1; }
+    lastPoint = time;
+    const block = Math.floor((time - hop / 2) / DIALOG_BLOCK);
+    if (block !== lastBlock) {
+      blocks.set(block, { n: 0, change: 0, focus: 0 });
+      blocks.delete(block - 11);
+      lastBlock = block;
+    }
+    if (word & 65536) {
+      const b = blocks.get(block);
+      b.n++;
+      b.change += (word & 255) / 255;
+      b.focus += ((word >>> 8) & 255) / 255;
+    }
+    const end = time - DIALOG_DELAY;
+    const index=Math.floor((end-hop/2)/DIALOG_BLOCK);
+    if (end<=0 || !detected(index)) return;
+    const tail = spans.at(-1);
+    if (tail && end - tail.end <= hop * 1.5) tail.end = end;
+    else spans.push({start:Math.max(0,index*DIALOG_BLOCK),end});
+    while (head < spans.length && spans[head].end < time - HISTORY_SECONDS) head++;
+    if (head >= 256) { spans.splice(0, head); head = 0; }
+  }
+  return { add, spans };
+}
+
+function historyStatistics() {
+  const trackers = Object.entries(DIALOG_THRESHOLDS).map(([key, threshold]) => [key, dialogTracker(threshold)]);
+  const peak = new Uint32Array(DISTRIBUTION_BINS);
+  const psr = new Uint32Array(DISTRIBUTION_BINS);
+  const extrema = {};
+  let revision = 0;
+  function add(point, features, hop) {
+    updateExtrema(extrema,point);
+    for (const [, tracker] of trackers) tracker.add(point.time, features, hop);
+    if (point.time <= hop) return;
+    const tp = Math.fround(point.peak), dr = Math.fround(point.psr);
+    if (tp > -120 && tp < 50) { peak[Math.floor((tp + 150) * 5)]++; revision++; }
+    if (dr > 0 && dr < 100) { psr[Math.floor(dr * 10)]++; revision++; }
+  }
+  const dialog = Object.fromEntries(trackers.map(([key, tracker]) => [key, tracker.spans]));
+  return { peak, psr, dialog, extrema, add, get revision() { return revision; } };
+}
 
 function retainHistory(points, point) {
   if (!points.length) nextHistoryCompaction.set(points, point.time + HISTORY_DETAIL_SECONDS + HISTORY_COMPACT_INTERVAL);
@@ -668,8 +908,14 @@ function retainHistory(points, point) {
   while (points[read].time < cutoff) read++;
   for (; points[read].time < detailFrom; read++) {
     const sample = points[read];
+    sample.step=1;
     const second = Math.floor(sample.time);
-    if (second === retainedSecond) continue;
+    if (second === retainedSecond) {
+      // Preserve the loudest inter-sample peak when compacting older seconds.
+      const prior = points[write - 1];
+      if (sample.peak > prior.peak) points[write - 1] = { ...prior, peak: sample.peak };
+      continue;
+    }
     retainedSecond = second;
     points[write++] = sample;
   }
@@ -678,6 +924,8 @@ function retainHistory(points, point) {
 }
 
 const MIN_EDITOR_SIZE = DEFAULT_EDITOR_SIZE;
+const MINI_SIZE = {width: 338, height: 520};
+const minimumSize = () => document.querySelector('.console.compact') ? MINI_SIZE : DEFAULT_EDITOR_SIZE;
 
 async function observeEditorResize(host, reportError) {
   let active = false, latestSize = host.editor.size, timer, generation = 0, ignoreUntil = 0;
@@ -697,8 +945,8 @@ async function observeEditorResize(host, reportError) {
     if (!active || !host.active) return;
     const actualWidth = innerWidth, actualHeight = innerHeight;
     if (actualWidth < 1 || actualHeight < 1 || actualWidth > 8192 || actualHeight > 8192) return;
-    const width = Math.max(actualWidth, MIN_EDITOR_SIZE.width);
-    const height = Math.max(actualHeight, MIN_EDITOR_SIZE.height);
+    const width = Math.max(actualWidth, minimumSize().width);
+    const height = Math.max(actualHeight, minimumSize().height);
     const belowMinimum = actualWidth !== width || actualHeight !== height;
     const remainingTransition = ignoreUntil - performance.now();
     if (!belowMinimum && remainingTransition > 0) return;
@@ -733,11 +981,14 @@ async function observeEditorResize(host, reportError) {
 }
 
 // ===== ReaWebAPI connection and JSFX measurements =====
-function useLiveMeter() {
+function useLiveMeter(options) {
+  const optionsRef = useRef(options), configure = useRef(null);
+  optionsRef.current=options;
+  useEffect(()=>{configure.current?.();}, [options.resetMask,options.release,options.holdTime,options.saveGraphs]);
+  const snapshots = useRef([null,null]);
   const [view, setView] = useState(EMPTY);
   const history = useRef([]);
-  const distribution = useRef(null);
-  if (distribution.current === null) distribution.current = new Uint32Array(DISTRIBUTION_BINS);
+  const selectBank = useRef(() => {});
   const reset = useRef(() => {});
   const resetPeak = useRef(() => {});
   const selectLayout = useRef(() => {});
@@ -746,8 +997,77 @@ function useLiveMeter() {
   useEffect(() => {
     let ended = false, host, capabilities, stream, opening, editorResize, stopTransport, stopParams, generation = 0, drawing = 0;
     let viewState = { ...EMPTY }, shortRun, distributionTick = 0, resetting = false;
+    // Counts are copy-on-write. Commit their reference with the matching
+    // readings so a later packet cannot advance an in-flight React render.
+    let counts = EMPTY.distribution, statistics = historyStatistics();
     let monitorTransport;
     const pendingPeakResets = new Map();
+    // A/B belongs to this processor, never the global display preferences.
+    // Only switch the graph after a packet identifies the selected bank.
+    const savedBanks = [null, null];
+    const recoveries=new Set();
+    async function fetchSummary(run) {
+      try{
+        const row=await invokeMeterCommand('read-history',[run,0,0]);
+        if(ended||shortRun!==run||row?.[0]!==run||row.length!==1013)return;
+        const [valid,integrated,mo,st,lo,hi,psr,plr,mMax,sMax,tp]=row.slice(1002);
+        const level=v=>v>-120?v:undefined;
+        if(valid && !snapshots.current[1-currentBank])snapshots.current[1-currentBank]={
+          integrated:level(integrated),momentary:level(mo),short:level(st),low:hi-lo>=.05?lo:undefined,
+          high:hi,psr:level(psr),plr:level(plr),momentaryMax:level(mMax),shortMax:level(sMax),truePeakReadout:level(tp)};
+        if(row[1]===distributionTick)counts=Uint32Array.from(row.slice(2,1002));
+        patch({distribution:counts});
+      }catch(error){if(!ended&&host.active&&run===shortRun)report(error);}
+    }
+    let stopLoop, loopStart=0, loopEnd=0, loop=false, optionsKey='', setting=false;
+    configure.current=async()=>{
+      if(ended||setting||!host?.active||!capabilities?.commands?.some(c=>c.id==='meter-options'))return;
+      const p=optionsRef.current;
+      const args=[p.resetMask,p.release,p.holdTime,Number(loop),loopStart,loopEnd,Number(p.saveGraphs)];
+      const key=args.join('/');
+      if(key===optionsKey)return;
+      setting=true;
+      try{await invokeMeterCommand('meter-options',args);optionsKey=key;}
+      catch(e){if(host.active&&!ended)report(e);return;}
+      finally{setting=false;}
+      configure.current?.();
+    };
+    // Recover the earlier graph in ascending order, off the audio thread.
+    // Replies always identify the bank generation. Ignore stale pages.
+    async function recover(run,firstTick,floor,hop,tail) {
+      if(firstTick<=floor+1||recoveries.has(run)||!capabilities?.commands?.some(c=>c.id==='read-history'))return;
+      recoveries.add(run);
+      const prior=[];
+      try{
+        const steps=[1,10,100,1100];
+        for(let tier=3;tier>=0;tier--){
+          const step=steps[tier], lower=steps[tier-1]??0;
+          const end=Math.floor((firstTick-1)/step);
+          let first=Math.max(1,Math.floor(floor/step)+1,Math.floor((firstTick+32-8192*step)/step)+1);
+          const last=lower?Math.min(end,Math.ceil((firstTick+32-8192*lower)/step)):end;
+          while(first<=last && !ended && run===shortRun && history.current===tail){
+            const page=await invokeMeterCommand('read-history',[run,tier,first]);
+            if(!page || page[0]!==run || page[1]!==first || page.length<10)break;
+            for(let i=2;i+7<page.length&&first<=last;i+=8,first++){
+              const [project,M,S,peak,psr,rm,rs,flags]=page.slice(i,i+8);
+              const time=first*step*hop;
+              if(time>=(tail[0]?.time??Infinity)||time<=(prior.at(-1)?.time??0))continue;
+              prior.push({time,project:project>-90000000?project:undefined,lufsMomentary:M,lufsShortTerm:S,
+                peak,psr:Math.max(0,psr),rmsMomentary:rm,rmsShortTerm:rs,complete:flags>=262144,features:flags%262144,step:step*hop});
+            }
+          }
+        }
+        if(ended||run!==shortRun||history.current!==tail||!prior.length)return;
+        const restored=historyStatistics();
+        for(const point of [...prior,...tail])restored.add(point,point.features,hop);
+        history.current=prior.concat(tail);
+        nextHistoryCompaction.set(history.current,history.current.at(-1).time+HISTORY_COMPACT_INTERVAL);
+        statistics=restored;
+        patch({statistics});
+      }catch(e){if(run===shortRun&&!ended&&host.active)report(e);}
+      finally{recoveries.delete(run);}
+    }
+    let currentBank = 0;
     const patch = changes => {
       Object.assign(viewState, changes);
       if (!ended && !drawing) {
@@ -758,6 +1078,7 @@ function useLiveMeter() {
             next.dynamics = { ...next.dynamics };
             for (const index of pendingPeakResets.keys()) next.dynamics[PEAK_RESET_FIELDS[index]] = undefined;
           }
+          if(next.dynamics) snapshots.current[currentBank]=next.dynamics;
           setView(next);
         });
       }
@@ -768,7 +1089,9 @@ function useLiveMeter() {
       const layout = CHANNEL_LAYOUTS[parameter?.value] ?? viewState.layout;
       const layoutEditable = !!(state?.active && parameter && !parameter.readOnly && !parameter.reserved
         && parameter.min === 0 && parameter.max === CHANNEL_LAYOUTS.length - 1);
-      if (layout !== viewState.layout || layoutEditable !== viewState.layoutEditable) patch({ layout, layoutEditable });
+      if (layout !== viewState.layout) snapshots.current=[null,null];
+      const eco=state?.parameters[1]?.value===1;
+      if (eco!==viewState.eco || layout !== viewState.layout || layoutEditable !== viewState.layoutEditable) patch({ layout, layoutEditable,eco });
     };
 
     selectLayout.current = async id => {
@@ -789,28 +1112,58 @@ function useLiveMeter() {
       const data = ArrayBuffer.isView(packet.data)
         ? new DataView(packet.data.buffer, packet.data.byteOffset, packet.data.byteLength)
         : new DataView(packet.data);
-      const snapshot = data.byteLength === DISTRIBUTION_BINS * 4 + 8;
+      const legacySnapshot = data.byteLength === LEGACY_BINS * 4 + 8;
+      const snapshot = legacySnapshot || data.byteLength === DISTRIBUTION_BINS * 4 + 8;
       const version = !snapshot && data.byteLength >= LEGACY_HEADER_BYTES ? data.getUint32(48, true) : undefined;
-      const headerBytes = version === HISTORY_RECORD_VERSION ? MEASUREMENT_HEADER_BYTES : LEGACY_HEADER_BYTES;
-      const count = (data.byteLength - headerBytes) / HISTORY_RECORD_BYTES;
-      if (!snapshot && ((version !== HISTORY_RECORD_VERSION && version !== 3)
-          || !Number.isInteger(count) || count < 0 || count > 16)) return;
+      const headerBytes = version >= 8 ? 208 : version >= 5 ? MEASUREMENT_HEADER_BYTES
+        : version === 4 ? RESET_HEADER_BYTES : LEGACY_HEADER_BYTES;
+      const recordBytes = version >= 8 ? 44 : version >= 7 ? HISTORY_RECORD_BYTES : version >= 5 ? 28 : 24;
+      const count = (data.byteLength - headerBytes) / recordBytes;
+      if (!snapshot && (!(version >= 3 && version <= HISTORY_RECORD_VERSION)
+          || !Number.isInteger(count) || count < 0 || count > (version >= 5 ? 32 : 16))) return;
+      const legacy = snapshot ? legacySnapshot : version < 6;
+      const binOffset = legacy ? LEGACY_BIN_OFFSET : 0;
+      const binCount = legacy ? LEGACY_BINS : DISTRIBUTION_BINS;
       const run = data.getUint32(0, true), lastTick = data.getUint32(4, true);
+      const bank = (run >>> 30) & 1;
+      if (bank !== currentBank) {
+        savedBanks[currentBank] = { shortRun, distributionTick, counts, statistics, points: history.current };
+        currentBank = bank;
+        const saved = savedBanks[bank];
+        shortRun = saved?.shortRun;
+        distributionTick = saved?.distributionTick ?? 0;
+        counts = saved?.counts ?? EMPTY.distribution;
+        statistics = saved?.statistics ?? historyStatistics();
+        history.current = saved?.points ?? [];
+        pendingPeakResets.clear();
+        patch({ bank, run, bankPending: false, dynamics: null, distribution: counts, statistics });
+      }
       if (run !== shortRun) {
-        history.current.length = 0;
-        distribution.current = new Uint32Array(DISTRIBUTION_BINS);
+        history.current = [];
+        snapshots.current[currentBank]=null;
+        patch({run,dynamics:null});
+        counts = new Uint32Array(DISTRIBUTION_BINS);
+        statistics = historyStatistics();
         distributionTick = 0;
         shortRun = run;
+        if(lastTick>0 && capabilities?.commands?.some(c=>c.id==='read-history'))fetchSummary(run);
+        patch({run,statistics,distribution:counts});
       }
       if (snapshot) {
         if (lastTick < distributionTick) return;
+        const matched = lastTick === distributionTick;
         distributionTick = lastTick;
-        const bins = Uint32Array.from({ length: DISTRIBUTION_BINS }, (_, bin) => data.getUint32(8 + bin * 4, true));
-        if (bins.some((value, bin) => value !== distribution.current[bin])) distribution.current = bins;
+        const bins = new Uint32Array(DISTRIBUTION_BINS);
+        for (let bin = 0; bin < binCount; bin++) bins[bin + binOffset] = data.getUint32(8 + bin * 4, true);
+        if (bins.some((value, bin) => value !== counts[bin])) counts = bins;
+        // A recovery snapshot can arrive ahead of the history record.
+        // In that case use it as a base for the next batch, not the old frame.
+        if (matched || !viewState.dynamics) patch({ distribution: counts, statistics });
       } else {
         const hopFrames = data.getUint32(8, true), rate = current.info.sampleRate;
-        if (!(hopFrames > 0 && rate > 0) || count > lastTick) return;
+        if (lastTick < distributionTick || !(hopFrames > 0 && rate > 0) || count > lastTick) return;
         const points = history.current;
+        const recoverTail = version>=8 && !points.length && count>0;
         const levelAt = offset => data.getUint32(offset, true) / 1000000 - 150;
         const historyLevel = offset => {
           const level = levelAt(offset);
@@ -818,49 +1171,62 @@ function useLiveMeter() {
         };
         let bins;
         for (let i = 0; i < count; i++) {
-          const tick = lastTick - count + i + 1, offset = headerBytes + i * HISTORY_RECORD_BYTES;
+          const tick = lastTick - count + i + 1, offset = headerBytes + i * recordBytes;
           const bin = data.getUint32(offset + 16, true);
-          if (tick > distributionTick && bin < DISTRIBUTION_BINS) {
-            bins ??= distribution.current.slice();
-            bins[bin] = data.getUint32(offset + 20, true);
+          if (tick > distributionTick && bin < binCount) {
+            bins ??= counts.slice();
+            bins[bin + binOffset] = data.getUint32(offset + 20, true);
           }
           const time = tick * hopFrames / rate;
           if (time <= (points.at(-1)?.time ?? 0)) continue;
-          retainHistory(points, {
-            time, lufsShortTerm: historyLevel(offset), lufsMomentary: historyLevel(offset + 4),
+          const point = {
+            time, peak: version >= 5 ? historyLevel(offset + 24) : -Infinity,
+            lufsShortTerm: historyLevel(offset), lufsMomentary: historyLevel(offset + 4),
             rmsMomentary: historyLevel(offset + 8), rmsShortTerm: historyLevel(offset + 12),
-          });
+            psr: version >= 7 ? Math.max(0, historyLevel(offset + 28)) : undefined,
+          };
+          point.features=version>=7?data.getUint32(offset+32,true):0;
+          if(version>=8){
+            const seconds=data.getUint32(offset+36,true)-100000000;
+            const stamp=data.getUint32(offset+40,true);
+            point.project=seconds>-90000000?seconds+(stamp%2000000)/1e6:undefined;
+            point.complete=stamp>=2000000;
+          }
+          statistics.add(point,point.features,hopFrames/rate);
+          retainHistory(points, point);
         }
-        distributionTick = Math.max(distributionTick, lastTick);
-        if (bins) distribution.current = bins;
+        distributionTick = lastTick;
+        if (bins) counts = bins;
+        if(recoverTail)recover(run,lastTick-count+1,data.getUint32(204,true),hopFrames/rate,points);
         const shownLevel = offset => {
           const level = levelAt(offset);
           return level > -120 ? level : undefined;
         };
-        const integrated = levelAt(12), low = levelAt(16), high = levelAt(20), psr = levelAt(24);
+        const integrated = levelAt(12), low = levelAt(16), high = levelAt(20), psr = levelAt(24), plr = levelAt(44);
         const layout = CHANNEL_LAYOUTS[data.getUint32(52, true)] ?? CHANNEL_LAYOUTS[0];
         const truePeakMax = layout.labels.map((_, index) => shownLevel(88 + 4 * index));
-        const truePeakReadout = version === HISTORY_RECORD_VERSION
+        const truePeakReadout = version >= 4
           ? shownLevel(120) : Math.max(...truePeakMax.map(value => value ?? -Infinity));
-        if (version === HISTORY_RECORD_VERSION) {
+        if (version >= 4) {
           for (const [index, token] of pendingPeakResets) {
             if (data.getUint32(124 + 4 * index, true) === token) pendingPeakResets.delete(index);
           }
         }
-        patch({ dynamics: {
+        patch({ sampleRate:rate, dynamics: {
+          truePeakHold:version>=8?layout.labels.map((_,i)=>shownLevel(172+4*i)):truePeakMax,
           integrated: integrated >= -70 ? integrated : undefined,
-          low: low >= -70 && high - low >= .05 ? low : undefined,
-          high, psr: psr >= 0 ? psr : undefined,
+          low: low >= -70 && data.getUint32(20, true) - data.getUint32(16, true) >= 50000 ? low : undefined,
+          high, psr: psr >= .05 ? psr : undefined,
           momentary: shownLevel(28), short: shownLevel(32),
           momentaryMax: shownLevel(36), shortMax: shownLevel(40),
+          gate: version >= 5 ? shownLevel(168) : undefined,
           layout,
           truePeak: layout.labels.map((_, index) => shownLevel(56 + 4 * index)),
+          truePeakDisplay: version >= 5 ? layout.labels.map((_, index) => shownLevel(136 + 4 * index)) : undefined,
           truePeakMax, truePeakReadout,
-          plr: shownLevel(44),
-        }, error: '' });
-        return;
+          plr: plr >= .05 ? plr : undefined,
+        }, distribution: counts, statistics, error: '' });
       }
-      patch({});
     }
 
     function open() {
@@ -965,12 +1331,25 @@ function useLiveMeter() {
       }
     };
 
+    selectBank.current = async bank => {
+      if (bank === currentBank || ended || !stream || resetting || viewState.bankPending || !viewState.bankAvailable) return;
+      patch({ bankPending: true, error: '' });
+      try {
+        await invokeMeterCommand('select-state', bank);
+      } catch (error) {
+        patch({ bankPending: false });
+        if (!ended && host.active) report(error);
+      }
+    };
+
     reset.current = async () => {
       if (!stream || resetting) return;
       resetting = true;
-      patch({ connected: false, dynamics: null, error: '' });
-      history.current.length = 0;
-      distribution.current = new Uint32Array(DISTRIBUTION_BINS);
+      counts = EMPTY.distribution;
+      statistics = historyStatistics();
+      patch({ connected: false, dynamics: null, distribution: counts, statistics, error: '' });
+      snapshots.current[currentBank]=null;
+      history.current = [];
       distributionTick = 0;
       shortRun = undefined;
       try {
@@ -998,7 +1377,12 @@ function useLiveMeter() {
         let pause;
         const annotatePause = (armed, position) =>
           host.commands.invoke('transport-pause', { armed, position }).catch(report);
-        stopTransport = await reaper.events.on('transport-state-changed', ({ paused, playing, position, cursor }) => {
+        stopLoop = await reaper.events.on('loopPointsChanged', ({start,end})=>{
+          loopStart=start||0;loopEnd=end||0;configure.current?.();
+        }).catch(()=>null);
+        reaper.native.run('return GetProjectTimeOffset(0,false);').then(offset=>patch({offset})).catch(()=>{});
+        stopTransport = await reaper.events.on('transport-state-changed', ({ paused, playing, position, cursor, loop:repeat }) => {
+          if(loop!==!!repeat){loop=!!repeat;configure.current?.();}
           if (!host.active || ended) return;
           if (paused && finite(position)) {
             if (!pause) {
@@ -1017,8 +1401,8 @@ function useLiveMeter() {
         if (ended) { await stopTransport(); return; }
         editorResize = await observeEditorResize(host, report);
         if (ended) { await editorResize.dispose(); return; }
-        restoreEditorSize.current = async () => {
-          const { width, height } = DEFAULT_EDITOR_SIZE;
+        restoreEditorSize.current = async ({width,height}=DEFAULT_EDITOR_SIZE) => {
+          if(await reaper.window.isDocked().catch(()=>false))return;
           for (const delay of [0, 80, 240]) {
             if (delay) await new Promise(resolve => setTimeout(resolve, delay));
             if (ended) return;
@@ -1036,23 +1420,26 @@ function useLiveMeter() {
         };
         const onCapabilities = next => {
           if (!next) return;
+          if(capabilities?.sessionId!==next.sessionId)optionsKey='';
           capabilities = next;
-          patch({ peakResetAvailable: !!next.commands?.some(command => command.id === 'reset-peak') });
-          if (next.status === 'ready') open();
+          patch({ bankAvailable: !!next.commands?.some(command => command.id === 'select-state'),
+            peakResetAvailable: !!next.commands?.some(command => command.id === 'reset-peak') });
+          if (next.status === 'ready') {configure.current?.();open();}
           startMonitorTransport(next);
         };
-        await host.onCapabilitiesChange(onCapabilities);
+        // Notifications only carry a revision, not the full commands list.
+        await host.onCapabilitiesChange(()=>host.getCapabilities().then(onCapabilities,report));
         await host.onVisibilityChange(active => {
           editorResize.setActive(active);
           if (active) host.getCapabilities().then(onCapabilities, report);
           else {
-            stopMonitorTransport();
+            optionsKey="";stopMonitorTransport();
             patch({ connected: false });
             detach().catch(report);
           }
         });
         const savedSize = host.editor.size;
-        if (savedSize?.customized && (savedSize.width < MIN_EDITOR_SIZE.width || savedSize.height < MIN_EDITOR_SIZE.height)) {
+        if (!optionsRef.current.compact && savedSize?.customized && (savedSize.width < MIN_EDITOR_SIZE.width || savedSize.height < MIN_EDITOR_SIZE.height)) {
           await host.editor.setSize(Math.max(savedSize.width, MIN_EDITOR_SIZE.width),
             Math.max(savedSize.height, MIN_EDITOR_SIZE.height)).catch(report);
         }
@@ -1070,28 +1457,42 @@ function useLiveMeter() {
       selectLayout.current = () => {};
       restoreEditorSize.current = () => {};
       editorResize?.dispose().catch(() => {});
+      configure.current=null;
+      stopLoop?.().catch(()=>{});
       stopTransport?.().catch(() => {});
       stopParams?.().catch(() => {});
       if (host) host.dispose().catch(() => {});
     };
   }, []);
 
-  return { view, history, distribution, reset, resetPeak, selectLayout, restoreEditorSize };
+  return { view, history, snapshots, reset, resetPeak, selectLayout, selectBank, restoreEditorSize };
 }
 
 // ===== Calibrated level meters and measurements =====
 const displayLevel = level => finite(level) && level >= -120;
-const DEFAULT_SCALE_BOTTOM = -63;
-const MIN_SCALE_BOTTOM = -72;
+// Only blank the numeric meter readouts. Keep the full values for the
+// scrolling curves, scale, markers and unweighted RMS history.
+const meterNumber = value => finite(value) && value > -69.95 ? fixed(value) : '—';
+const DEFAULT_SCALE_BOTTOM = -60;
+const MIN_SCALE_BOTTOM = -70;
 const SCALE_SPAN = CEILING - DEFAULT_SCALE_BOTTOM;
 const MIN_SCALE_TOP = MIN_SCALE_BOTTOM + SCALE_SPAN;
-const TICKS = [27, 18, 9, 6, 3, 0, -3, -6, -9, -18, -27, -36, -45, -54, DEFAULT_SCALE_BOTTOM];
+const TICKS = [27, 18, 9, 6, 3, 0, -3, -6, -9, -18, -27, -36, -45, -54, -63];
 const SCALE_STEP = 1;
 const snapScaleTop = value => clamp(Math.round(value / SCALE_STEP) * SCALE_STEP, MIN_SCALE_TOP, MAX_SCALE_TOP);
-const PEAK_FLOOR = -66;
-const PEAK_CEILING = 6;
-const PEAK_TICKS = [PEAK_CEILING, -6, -12, -18, -24, -30, -36, -42, -48, -54, -60];
-const PEAK_MINOR_TICKS = Array.from({ length: 11 }, (_, index) => PEAK_CEILING - 1 - index);
+const PEAK_SPAN = 70, PEAK_CEILING = 6, MIN_PEAK_TOP = -70, MAX_PEAK_TOP = 30;
+const MIN_DR = 10, MAX_DR = 70;
+function peakScale(top) {
+  const floor = top - PEAK_SPAN;
+  const major = [], minor = [];
+  for (let value = top; value > floor; value--) {
+    if (value !== 0 && value % 6 === 0) major.push(value);
+    else if (value > -6) minor.push(value);
+  }
+  return { top, floor, major, minor };
+}
+const snapPeakTop = value => clamp(Math.round(value), MIN_PEAK_TOP, MAX_PEAK_TOP);
+const snapDrLimit = value => clamp(Math.round(value), MIN_DR, MAX_DR);
 const levelScale = (level, scaleTop = CEILING) => (level - scaleTop + SCALE_SPAN) / SCALE_SPAN;
 const levelOnScale = (level, scaleTop) => level >= scaleTop - SCALE_SPAN && level <= scaleTop;
 const scaleTicks = scaleTop => TICKS.filter(level => level > scaleTop - SCALE_SPAN && level <= scaleTop);
@@ -1102,13 +1503,13 @@ function axisLabel(label, sample) {
 }
 
 function Row({ name, label = name, value, unit, tint }) {
-  const formatted = fixed(displayLevel(value) ? value : undefined);
+  const formatted = meterNumber(value);
   return h('div', { className: `reading-line${tint ? ` ${tint}` : ''}` }, h('dt', { title: name }, label),
     h('dd', { className: 'readout-value' }, h('span', { className: 'readout-number' }, formatted), unit && h('small', null, unit)));
 }
 
 function PeakButton({ label, value, unit, onReset, disabled, showMax }) {
-  const formatted = fixed(displayLevel(value) ? value : undefined);
+  const formatted = meterNumber(value);
   const action = `Reset ${label.toLowerCase()} maximum`;
   return h('button', { type: 'button', className: 'reset-peak', disabled, onClick: onReset,
     title: action, 'aria-label': `${action} (${formatted} ${unit})` },
@@ -1153,40 +1554,41 @@ function ReadingBank({ readoutStyle, integrated, shortTerm, low, high, psr, plr 
         h(Row, { name: 'Peak to integrated loudness ratio', label: 'PLR', value: plr, unit: dynamicsUnit }))));
 }
 
-function TruePeakStrip({ layout, truePeak, truePeakMax, target }) {
-  const scale = value => finite(value) ? clamp((value - PEAK_FLOOR) / (PEAK_CEILING - PEAK_FLOOR), 0, 1) : 0;
+function TruePeakStrip({ layout, truePeak, truePeakDisplay, truePeakMax, truePeakHold, target, peakTop, peakDrag }) {
+  const { floor, major, minor } = peakScale(peakTop);
+  const scale = value => finite(value) ? clamp((value - floor) / PEAK_SPAN, 0, 1) : 0;
   const position = value => `${scale(value) * 100}%`;
-  const ticks = [...new Set([...PEAK_TICKS, ...PEAK_MINOR_TICKS, target])].sort((a, b) => b - a);
+  const ticks = [...new Set([...major, ...minor, target])].filter(v => v >= floor && v <= peakTop).sort((a, b) => b - a);
   const channels = layout.labels.map((channel, index) => ({
-    channel, value: truePeak?.[index], maximum: truePeakMax?.[index],
+    channel, value: truePeak?.[index], display: (truePeakDisplay ?? truePeak)?.[index], held: (truePeakHold??truePeakMax)?.[index], maximum: truePeakMax?.[index],
   }));
   return h('section', { className: 'stereo-peak', role: 'group', 'data-layout': layout.name, 'aria-label': `${layout.name} true peak` },
     h('div', { className: 'stereo-peak-readings' }, channels.map(({ channel, maximum }) =>
       h('output', { key: channel, 'aria-live': 'off', 'aria-label': `${channel} maximum true peak`,
-        className: maximum > target ? 'above-limit' : undefined, title: `${channel} max ${fixed(maximum)} dBTP` }, fixed(maximum)))),
-    h('div', { className: 'stereo-peak-scale' },
+        className: maximum > target ? 'above-limit' : undefined, title: `${channel} max ${meterNumber(maximum)} dBTP` }, meterNumber(maximum)))),
+    h('div', { className: 'stereo-peak-scale', ...scaleHandlers(peakDrag), 'aria-label': 'True peak scale' },
       ticks.map(value => {
         const isTarget = value === target;
-        const label = isTarget ? fixed(value) : PEAK_TICKS.includes(value) ? tickLabel(value) : null;
+        const label = isTarget ? fixed(value) : major.includes(value) && Math.abs(value - target) >= 2.5 ? tickLabel(value) : null;
         return h('span', { key: value, className: `stereo-peak-tick${isTarget ? ' target' : label ? '' : ' minor'}`,
           style: { bottom: position(value) }, 'data-level': value, 'aria-hidden': true },
           label && axisLabel(label, fixed(target)),
           Array.from({ length: channels.length + 1 }, (_, i) => h('i', { key: i })));
       }),
-      channels.map(({ channel, value, maximum }) => h('div', {
+      channels.map(({ channel, value, display, held }) => h('div', {
         key: channel, className: 'stereo-peak-track', role: 'meter', 'aria-label': `${channel} true peak`,
-        'aria-valuemin': PEAK_FLOOR, 'aria-valuemax': PEAK_CEILING,
-        'aria-valuenow': finite(value) ? clamp(value, PEAK_FLOOR, PEAK_CEILING) : PEAK_FLOOR,
+        'aria-valuemin': floor, 'aria-valuemax': peakTop,
+        'aria-valuenow': finite(value) ? clamp(value, floor, peakTop) : floor,
         'aria-valuetext': finite(value) ? `${fixed(value)} dBTP` : 'Below meter floor',
         title: `${channel} ${fixed(value)} dBTP`,
       },
-        h('b', { className: 'meter-fill', style: { height: position(value) } }),
-        finite(maximum) && h('b', { className: 'stereo-peak-hold', style: { bottom: position(maximum) } })))),
+        h('b', { className: 'meter-fill', style: { height: position(display) } }),
+        finite(held) && held >= floor && held <= peakTop && h('b', { className: 'stereo-peak-hold', style: { bottom: position(held) } })))),
     h('div', { className: 'stereo-peak-units', 'aria-hidden': true },
       layout.labels.map(channel => h('span', { key: channel }, channel)), h('small', null, 'dBTP')));
 }
 
-function LevelColumn({ level, markerLevel, maximum, rangeLow, rangeHigh, profile, short, scaleRef, scaleTop, scaleDrag }) {
+function LevelColumn({ level, markerLevel, rangeLow, rangeHigh, profile, short, scaleRef, scaleTop, scaleDrag }) {
   useLayoutEffect(() => {
     const scale = scaleRef.current;
     const label = scale.querySelector('.meter-tick .scale-label');
@@ -1204,6 +1606,9 @@ function LevelColumn({ level, markerLevel, maximum, rangeLow, rangeHigh, profile
   const shift = adjacent === undefined ? 0 : profile.lufs < adjacent ? 14 : -14;
   const over = Math.max(0, fraction(level) - fraction(profile.lufs));
   const markerValue = displayLevel(markerLevel) ? markerLevel : scaleFloor;
+  // The pointer spans the outside of the scale ticks. Keep its tip on
+  // the baseline at silence and within the housing at either extreme.
+  const markerPosition = `clamp(0px, calc(${percent(markerValue)} + ${10 * fraction(markerValue) - 5}px), 100%)`;
   return h('div', { className: 'meter-housing' },
     h('div', { ref: scaleRef, className: 'meter-scale', role: 'meter', tabIndex: 0,
       'aria-label': short ? 'Short-term loudness' : 'Momentary loudness',
@@ -1222,27 +1627,24 @@ function LevelColumn({ level, markerLevel, maximum, rangeLow, rangeHigh, profile
           style: { height: `${over * 100}%`, bottom: percent(profile.lufs) } })),
       finite(rangeLow) && rangeHigh >= scaleFloor && rangeLow <= scaleTop && h('span', { className: 'loudness-range-brackets', 'aria-hidden': true,
         style: { bottom: percent(rangeLow), height: `${(fraction(rangeHigh) - fraction(rangeLow)) * 100}%` } }),
-      finite(maximum) && (scaleTop === CEILING || levelOnScale(maximum, scaleTop))
-        && h('span', { className: 'hold-mark', style: { bottom: percent(maximum) }, title: `Max ${fixed(maximum)} LUFS` }),
-      (scaleTop === CEILING || levelOnScale(markerValue, scaleTop)) && h('span', { className: 'loudness-marker', style: { bottom: percent(markerValue) },
+      (scaleTop === CEILING || levelOnScale(markerValue, scaleTop)) && h('span', { className: 'loudness-marker', style: { bottom: markerPosition },
         'aria-hidden': true, title: `${short ? 'Momentary' : 'Short-term'} ${displayLevel(markerLevel) ? `${fixed(markerLevel)} LUFS` : '—'}` })),
     h('div', { className: 'meter-units' },
       h('div', { className: 'main-reading', title: short ? 'Short-term loudness (LUFS)' : 'Momentary loudness (LUFS)' },
-        h('output', { 'aria-live': 'off', className: over > 0 ? 'over-target' : undefined }, fixed(level))),
+        h('output', { 'aria-live': 'off', className: over > 0 ? 'over-target' : undefined }, meterNumber(level))),
       h('span', { 'aria-hidden': true }, short ? 'S' : 'M', h('small', null, 'LUFS'))));
 }
 
-function MeterPanel({ dynamics, layout, profile, short, showStereoPeak, histogram, scaleRef, scaleTop, scaleDrag, resetPeak, resetDisabled, readoutStyle, onReadoutStyle }) {
-  const { momentary, short: shortTerm, momentaryMax, shortMax, truePeak, truePeakMax, truePeakReadout,
+function MeterPanel({ dynamics, layout, profile, short, showStereoPeak, peakTop, peakDrag, histogram, scaleRef, scaleTop, scaleDrag, resetPeak, resetDisabled, readoutStyle, onReadoutStyle }) {
+  const { momentary, short: shortTerm, momentaryMax, shortMax, truePeak, truePeakDisplay, truePeakMax, truePeakReadout,
     integrated, low, high, psr, plr } = dynamics ?? {};
   const level = short ? shortTerm : momentary;
   const markerLevel = short ? momentary : shortTerm;
-  const maximum = short ? shortMax : momentaryMax;
   const showMax = readoutStyle === 'ledger';
   return h('aside', { className: 'meter-panel', 'aria-label': 'Live meter and readings' },
     h('div', { className: 'meter-body' },
-      showStereoPeak && h(TruePeakStrip, { layout, truePeak, truePeakMax, target: profile.peak }),
-      h(LevelColumn, { level, markerLevel, maximum, profile, short, scaleRef, scaleTop, scaleDrag,
+      showStereoPeak && h(TruePeakStrip, { layout, truePeak, truePeakDisplay, truePeakMax, truePeakHold:dynamics?.truePeakHold, target: profile.peak, peakTop, peakDrag }),
+      h(LevelColumn, { level, markerLevel, profile, short, scaleRef, scaleTop, scaleDrag,
         rangeLow: low, rangeHigh: high }),
       h('div', { className: 'meter-data', 'data-readout-style': readoutStyle },
         h(ReadingBank, { readoutStyle, integrated, shortTerm, low, high, psr, plr }),
@@ -1267,12 +1669,15 @@ const AXIS_NUMBER_GAP = Number.parseFloat(chartColors.getPropertyValue('--axis-n
 const AXIS_TICK_WIDTH = Number.parseFloat(chartColors.getPropertyValue('--axis-tick-width'));
 const DISTRIBUTION_RULE_LENGTH = Number.parseFloat(chartColors.getPropertyValue('--distribution-rule-length'));
 const HISTORY_LEVEL_FONT = '500 14px "Segoe UI", sans-serif';
-const HISTORY_TOOLTIP_WIDTH = 136;
+const HISTORY_TOOLTIP_WIDTH = 144;
 const TIME_TICKS = [1, 2, 4, 5, 10, 15, 20, 30, 60, 120, 180, 300, 600, 900, 1200, 1800,
   3600, 7200, 10800, 14400, 21600, 28800];
-const HISTORY_HOP_SECONDS = .02;
-const HISTORY_CONTROLS = ['lufsMomentary', 'lufsShortTerm', 'rmsMomentary', 'rmsShortTerm']
-  .map(key => SERIES.find(item => item.key === key));
+const HISTORY_HOP_SECONDS = .01;
+const ALERT_CONTROL = { short: 'T', label: 'True peak alerts', preference: 'showAlerts' };
+const DIALOG_CONTROL = { short: 'D', label: 'Show estimated dialogue activity', preference: 'showDialog' };
+const DR_CONTROL = { short: 'DR target', label: 'Show dynamics target guides', preference: 'showDrTarget' };
+const GATE_CONTROL = { short: 'G', label: 'Integrated loudness relative gate', preference: 'showGate' };
+const HISTORY_CONTROLS = [...SERIES.slice(0, 2), ALERT_CONTROL, DIALOG_CONTROL, GATE_CONTROL];
 const THEMES = ['Studio', 'Dark', 'Mono', 'Warm', 'Cool', 'Pink'];
 const canvasPalettes = new Map();
 
@@ -1282,6 +1687,10 @@ function canvasPalette(canvas, theme) {
     const color = name => styles.getPropertyValue(`--${name}`).trim();
     canvasPalettes.set(theme, {
       surface: color('surface'), axisLabel: color('axis-label'), axisMark: color('axis-mark'),
+      dialog: color('dialog-strip'),
+      dynamic: ['quiet', 'low', 'mid', 'high', 'open'].map((key, i) =>
+        [[2, 9, 13, 17, 22][i], color('dr-' + key).split(',').map(Number)]),
+      alert: color('peak-alert'), peakArea: color('peak-area'), peakEdge: color('peak-edge'),
       target: color('amber'), grid: color('grid'), above: color('above'), below: color('below'),
       edge: { above: color('above-edge'), below: color('below-edge') },
       momentaryEdge: { above: color('momentary-above'), below: color('momentary-below') },
@@ -1292,20 +1701,95 @@ function canvasPalette(canvas, theme) {
   return canvasPalettes.get(theme);
 }
 
-function useHistoryWindow(points, seconds) {
+// ===== Project ruler, overdub and timeline navigation =====
+function timecode(value, precise=true) {
+  if(!finite(value))return '—';
+  const ms=Math.round(Math.abs(value)*1000);
+  const pair=v=>String(Math.floor(v)).padStart(2,'0');
+  const clock=[ms/3600000,ms/60000%60,ms/1000%60].map(pair).join(':');
+  return (value<0?'−':'')+clock+(precise?'.'+String(ms%1000).padStart(3,'0'):'');
+}
+const timecodeCache=new WeakMap();
+function projectGraph(history) {
+  let state=timecodeCache.get(history);
+  if(!state || state.first!==history[0] || state.tail!==history[state.index-1]){
+    state={points:[],first:history[0],index:0};
+    timecodeCache.set(history,state);
+  }
+  const {points}=state;
+  for(;state.index<history.length;state.index++){
+    const p=history[state.index];
+    state.tail=p;
+    if(!finite(p.project))continue;
+    const time=p.project, point={...p,time,elapsed:p.time};
+    let index=nearestIndex(points,time-.0049999);
+    // A partial three-second buffer must never erase an existing complete window.
+    if(points[index] && Math.abs(points[index].time-time)<.005){
+      if(point.complete||!points[index].complete)points[index]=point;
+    }else points.splice(index,0,point);
+  }
+  return points;
+}
+function projectSpans(spans,history) {
+  const result=[];
+  for(const span of spans??[]){
+    const a=nearestIndex(history,span.start), b=nearestIndex(history,span.end);
+    if(!history[a])continue;
+    let first=a;
+    for(let i=a+1;i<=Math.min(b,history.length-1);i++){
+      const p=history[i], prev=history[i-1];
+      if(Math.abs(p.project-prev.project-(p.time-prev.time))>.03){
+        result.push({start:history[first].project,end:prev.project});first=i;
+      }
+    }
+    const end=history[Math.min(b,history.length-1)].project;
+    result.push({start:history[first].project,end});
+  }
+  return result.sort((a,b)=>a.start-b.start);
+}
+function gapBetween(a,b){
+  return a&&b&&b.time-a.time>Math.max(.025,(a.step||0)*1.6,(b.step||0)*1.6);
+}
+function measuredAt(points,time) {
+  if(!points.length||time<points[0].time-.01||time>points.at(-1).time+.01)return null;
+  const p=nearest(points,time);
+  return p && Math.abs(p.time-time)<=Math.max(.011,p.step??0)?p:null;
+}
+async function navigate(position,play) {
+  if(!finite(position)||!globalThis.reaper?.native)return;
+  await reaper.native.run('SetEditCurPos(input.position,true,input.play);return true;', {position,play});
+}
+
+
+function useHistoryWindow(points, seconds, clock) {
   const [requestedEnd, setRequestedEnd] = useState(null);
   const latest = points.at(-1)?.time ?? 0;
-  const first = points[0]?.time ?? 0;
-  const earliest = Math.max(first, latest - HISTORY_SECONDS);
+  const earliest = Math.max((points[0]?.time ?? HISTORY_HOP_SECONDS) - HISTORY_HOP_SECONDS, latest - HISTORY_SECONDS);
   const previousEnd = useRef(latest);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (latest < previousEnd.current) setRequestedEnd(null);
     previousEnd.current = latest;
   }, [latest]);
-  const maximum = Math.max(0, latest - earliest - seconds);
-  const end = requestedEnd === null ? latest : clamp(requestedEnd, latest - maximum, latest);
-  return { start: end - seconds, end, latest, earliest, maximum, offset: latest - end, live: requestedEnd === null,
-    setOffset: value => setRequestedEnd(value < .05 ? null : latest - value) };
+
+  // A manual viewport may straddle either end of the recording. Leave at
+  // least 10% of the shorter span visible so the data can always be found.
+  const overlap = .1 * Math.min(seconds, latest - earliest);
+  const minimum = earliest + overlap;
+  const maximum = latest + seconds - overlap;
+  const live = requestedEnd === null || !points.length;
+  const limit = value => clamp(value, minimum, maximum);
+  const end = live ? clock ?? latest : limit(requestedEnd);
+  const span = Math.max(seconds, latest - earliest);
+  const overviewEnd = clamp(latest, end, end - seconds + span);
+  return { start: end - seconds, end, latest, minimum, maximum, live,
+    overviewStart: overviewEnd - span, overviewEnd,
+    seek(value) {
+      const position = limit(value);
+      setRequestedEnd(position);
+      return position;
+    },
+    anchor: value => setRequestedEnd(value),
+    goLive: () => setRequestedEnd(null) };
 }
 
 function useLiveHistoryEnd(end, live, held) {
@@ -1319,10 +1803,8 @@ function useLiveHistoryEnd(end, live, held) {
     if (seek || held) {
       cancelAnimationFrame(clock.frame);
       clock.frame = 0;
-      if (seek) {
-        clock.position = end;
-        setPosition(end);
-      }
+      clock.position = end;
+      setPosition(end);
       return;
     }
     if (clock.frame || clock.position >= clock.latest) return;
@@ -1342,7 +1824,19 @@ function useLiveHistoryEnd(end, live, held) {
   return live && position <= end ? position : end;
 }
 
-function useLoudnessDrag(scaleTop, setScaleTop) {
+function scaleHandlers(drag, scaleRef) {
+  return {
+    tabIndex: 0,
+    onPointerDown(event) {
+      const reference = scaleRef?.current ?? event.currentTarget;
+      drag.start(event, reference.getBoundingClientRect().height);
+    },
+    onPointerMove: drag.move, onPointerUp: drag.finish, onPointerCancel: drag.finish,
+    onLostPointerCapture: drag.finish, onKeyDown: drag.key,
+  };
+}
+
+function useScaleDrag(scaleTop, setScaleTop, span, low, high, home) {
   const gesture = useRef(null);
   return {
     start(event, height) {
@@ -1354,7 +1848,13 @@ function useLoudnessDrag(scaleTop, setScaleTop) {
     move(event) {
       const start = gesture.current;
       if (start?.id !== event.pointerId) return false;
-      setScaleTop(start.top + (event.clientY - start.y) * SCALE_SPAN / start.height);
+      const delta = (event.clientY - start.y) / start.height;
+      const top = span ? start.top + delta * span : start.top * Math.exp(1.4 * delta);
+      if (top > high || top < low) {
+        start.top = clamp(top, low, high);
+        start.y = event.clientY;
+      }
+      setScaleTop(top);
       return true;
     },
     finish(event) {
@@ -1362,7 +1862,7 @@ function useLoudnessDrag(scaleTop, setScaleTop) {
       gesture.current = null;
     },
     key(event) {
-      const values = { ArrowDown: scaleTop + SCALE_STEP, ArrowUp: scaleTop - SCALE_STEP, Home: CEILING, End: MAX_SCALE_TOP };
+      const values = { ArrowDown: scaleTop + SCALE_STEP, ArrowUp: scaleTop - SCALE_STEP, Home: home, End: high };
       if (!Object.hasOwn(values, event.key)) return false;
       event.preventDefault();
       setScaleTop(values[event.key]);
@@ -1434,35 +1934,58 @@ function historyPlotInterval(span, width) {
   return HISTORY_HOP_SECONDS * 2 ** Math.max(0, Math.ceil(Math.log2(span / (2 * width * HISTORY_HOP_SECONDS)) - 1e-9));
 }
 
-function plotSamples(points, first, last, width, span = points[last - 1]?.time - points[first]?.time) {
+// Cache completed time buckets only. A moving window must not change the
+// sampling phase or skip a short peak just because it landed between pixels.
+const historyExtrema = new WeakMap();
+function plotSamples(points, first, last, width, span) {
   if (last <= first) return [];
-  const interval = historyPlotInterval(span, width);
-  if (interval <= HISTORY_HOP_SECONDS) return points.slice(first, last);
-
-  // Pick samples on a fixed time grid so a scrolling window cannot shift the
-  // sampling phase and redraw the same momentary trace with different values.
-  const visible = [points[first]];
-  const lastPoint = points[last - 1];
-  const firstBucket = Math.floor((points[first].time + 1e-6) / interval) + 1;
-  const lastBucket = Math.floor((lastPoint.time + 1e-6) / interval);
-  let from = first + 1;
-  for (let bucket = firstBucket; bucket <= lastBucket; bucket++) {
-    const index = nearestIndex(points, bucket * interval - 1e-6, from, last);
-    if (index === last) break;
-    const point = points[index];
-    if (point.time >= (bucket + 1) * interval - 1e-6) continue;
-    visible.push(point);
-    from = index + 1;
+  if (span <= 3 * width * HISTORY_HOP_SECONDS) return points.slice(first, last);
+  const interval = 4 * historyPlotInterval(span, width);
+  const visible = [];
+  for (let i = first; i < last;) {
+    const bucket = Math.floor((points[i].time + 1e-6) / interval);
+    const until = (bucket + 1) * interval - 1e-6;
+    const next = nearestIndex(points, until, i + 1, last);
+    const cached = historyExtrema.get(points[i]);
+    if (cached?.interval === interval && cached.last === points[next - 1]) {
+      visible.push(...cached.samples);
+    } else {
+      let peak = i, highDR = i, lowDR = i, highM = i, lowM = i, highS = i, lowS = i;
+      for (let j = i + 1; j < next; j++) {
+        const point = points[j];
+        if (point.peak > points[peak].peak) peak = j;
+        if (point.psr > points[highDR].psr) highDR = j;
+        if (point.psr < points[lowDR].psr) lowDR = j;
+        if (point.lufsMomentary > points[highM].lufsMomentary) highM = j;
+        if (point.lufsMomentary < points[lowM].lufsMomentary) lowM = j;
+        if (point.lufsShortTerm > points[highS].lufsShortTerm) highS = j;
+        if (point.lufsShortTerm < points[lowS].lufsShortTerm) lowS = j;
+      }
+      const indices = new Set([i, peak, highDR, lowDR, highM, lowM, highS, lowS, next - 1]);
+      const samples = [...indices].sort((a, b) => a - b).map(index => points[index]);
+      if (next < last) historyExtrema.set(points[i], { interval, last: points[next - 1], samples });
+      visible.push(...samples);
+    }
+    i = next;
   }
-  if (visible.at(-1) !== lastPoint) visible.push(lastPoint);
   return visible;
 }
 
 function visibleHistory(points, start, end, width) {
   const span = end - start;
-  const margin = 2 * historyPlotInterval(span, width);
-  return plotSamples(points, nearestIndex(points, start - margin - 1e-6),
-    nearestIndex(points, end + margin + 1e-6), width, span);
+  const margin = 8 * historyPlotInterval(span, width);
+  const from=nearestIndex(points,start-margin-1e-6),to=nearestIndex(points,end+margin+1e-6);
+  const slice=plotSamples(points,from,to,width,span);
+  if(!slice.length||slice[0].elapsed==null)return slice;
+  const split=[];
+  let prior;
+  for(const p of slice){
+    if(gapBetween(prior,p)&&p.time-prior.time>Math.max(.025,span/width*5)){
+      split.push({time:prior.time+.00001,gap:true},{time:p.time-.00001,gap:true});
+    }
+    split.push(p);prior=p;
+  }
+  return split;
 }
 
 function splitColor(ctx, top, bottom, boundary, above, below) {
@@ -1476,6 +1999,10 @@ function splitColor(ctx, top, bottom, boundary, above, below) {
 }
 
 function loudnessBands(ctx, top, bottom, boundary, palette, fill) {
+  if (fill === PEAK_SERIES) return {
+    fill: splitColor(ctx, top, bottom, boundary, palette.above, palette.peakArea),
+    edge: splitColor(ctx, top, bottom, boundary, palette.edge.above, palette.peakEdge),
+  };
   const edge = fill?.key === 'lufsMomentary' ? palette.momentaryEdge : palette.edge;
   return {
     fill: splitColor(ctx, top, bottom, boundary, palette.above, palette.below),
@@ -1518,47 +2045,78 @@ function traceHistory(ctx, points, key, x, y, bottom = null, closeTail = true) {
   }
   for (const point of points) {
     const level = point[key];
-    if (!displayLevel(level) || level <= MIN_SCALE_BOTTOM) { finish(true); continue; }
+    if (!displayLevel(level) || (key !== 'peak' && level <= MIN_SCALE_BOTTOM)) { finish(true); continue; }
     segment.push([x(point.time), y(level)]);
   }
   finish(closeTail);
 }
 
 // ===== Short-term loudness distribution in the left console =====
-const DISTRIBUTION_BANDWIDTH = .35; // LU; applies only to the drawn contour.
-const DISTRIBUTION_RADIUS = Math.ceil(3 * DISTRIBUTION_BANDWIDTH / DISTRIBUTION_STEP);
-const DISTRIBUTION_WEIGHTS = Float64Array.from({ length: 2 * DISTRIBUTION_RADIUS + 1 }, (_, i) => {
-  const distance = (i - DISTRIBUTION_RADIUS) * DISTRIBUTION_STEP / DISTRIBUTION_BANDWIDTH;
-  return Math.exp(-distance * distance);
+// Pool on a fixed LU grid before projecting onto the visible scale. Moving
+// the viewport must not move the groups or change which peak sets full width.
+const DISTRIBUTION_GROUPS = Math.floor(DISTRIBUTION_BINS / 3);
+const DISTRIBUTION_ROWS = Math.round(SCALE_SPAN / (2 * DISTRIBUTION_STEP));
+
+// Six-point, fifth-order interpolation along the loudness axis. The three
+// polynomials correspond to the inner, middle and outer pair of samples.
+// Olli Niemitalo, Optimal 16x, p. 55, https://yehar.com/blog/wp-content/uploads/2009/08/deip-original.pdf
+const distributionPolynomials = [
+  [.41809989254549901, .32767596257424964, -.20694461811296001, -.21686095413034051, .04163046817137675, .07990500783668089],
+  [.08049339946273310, .20978189376640677, .18541689550861262, .02509557922091643, -.06244556931623735, -.03994519162531633],
+  [.00140670799165932, .00859567104974701, .02152772260740132, .02831484751363800, .02081510113314315, .00798609327859495],
+];
+
+// Precompute mirrored weights and clamp the six source indices at each end.
+// This preserves a constant level at the boundary and adds no frame latency.
+const distributionKernel = Array.from({ length: DISTRIBUTION_BINS }, (_, bin) => {
+  const position = bin * DISTRIBUTION_GROUPS / DISTRIBUTION_BINS;
+  const center = Math.floor(position);
+  const phase = position - center - .5;
+  const indices = new Uint16Array(6);
+  const weights = new Float64Array(6);
+  for (let tap = 0; tap < 6; tap++) {
+    indices[tap] = clamp(center + tap - 2, 0, DISTRIBUTION_GROUPS - 1);
+    const coefficients = distributionPolynomials[tap < 3 ? 2 - tap : tap - 3];
+    const z = tap < 3 ? -phase : phase;
+    weights[tap] = coefficients.reduceRight((value, coefficient) => value * z + coefficient, 0);
+  }
+  return { indices, weights };
 });
 
-const Distribution = React.memo(function Distribution({ bins, reference, scaleRef, scaleTop, theme, fill }) {
-  const widths = React.useMemo(() => {
-    const density = new Float64Array(bins.length);
-    let total = 0;
-    bins.forEach((count, i) => {
-      if (!count) return;
-      total += count;
-      // Combine nearby bins in quadrature so a ramp across several bins
-      // stays visible without widening an adjacent steady-state peak.
-      const power = count * count;
-      const first = Math.max(0, i - DISTRIBUTION_RADIUS);
-      const last = Math.min(i + DISTRIBUTION_RADIUS, bins.length - 1);
-      for (let bin = first; bin <= last; bin++) {
-        density[bin] += power * DISTRIBUTION_WEIGHTS[bin - i + DISTRIBUTION_RADIUS];
-      }
-    });
-    const largest = Math.max(...density);
-    return { density: largest > 0 ? density.map(power => Math.sqrt(power / largest)) : density, total };
-  }, [bins]);
+function distributionProfile(bins) {
+  const peaks = new Uint32Array(DISTRIBUTION_GROUPS);
+  for (let group = 0, bin = 0; group < peaks.length; group++) {
+    const end = Math.floor((group + 1) * bins.length / peaks.length);
+    for (; bin < end; bin++) peaks[group] = Math.max(peaks[group], bins[bin]);
+  }
+  const density = new Float32Array(bins.length);
+  let largest = 0;
+  for (let bin = 0; bin < density.length; bin++) {
+    const { indices, weights } = distributionKernel[bin];
+    let value = 0;
+    for (let i = 0; i < weights.length; i++) value += peaks[indices[i]] * weights[i];
+    density[bin] = value;
+    largest = Math.max(largest, density[bin]);
+  }
+  return { density, largest };
+}
 
+const Distribution = React.memo(function Distribution({ bins, revision, reference, scaleRef, scaleTop, theme, fill, drLimit, peakTop, drag }) {
+  const alternate = fill === PSR_SERIES || fill === PEAK_SERIES;
+  const title = fill === PSR_SERIES ? 'Dynamics distribution' : fill === PEAK_SERIES
+    ? 'True peak distribution' : 'Short-term loudness distribution';
+  const { density, largest } = React.useMemo(() => distributionProfile(bins), [bins, revision]);
   const canvas = useCanvas(target => {
     const view = canvasContext(target);
     if (!view) return;
     const { context: ctx, width, height } = view;
     const palette = canvasPalette(target, theme);
-    const right = width - 1;
+    const right = width;
     const { top, bottom } = alignedBounds(target, scaleRef, 1, height - 1);
+    if (alternate) {
+      drawAlternateDistribution(ctx, density, largest, top, bottom, right, palette, fill === PSR_SERIES, reference, drLimit, peakTop);
+      return;
+    }
     const y = value => bottom - levelScale(value, scaleTop) * (bottom - top);
     const boundary = y(reference);
     ctx.save();
@@ -1569,33 +2127,224 @@ const Distribution = React.memo(function Distribution({ bins, reference, scaleRe
       ctx.beginPath(); ctx.moveTo(right - DISTRIBUTION_RULE_LENGTH, row); ctx.lineTo(right, row); ctx.stroke();
     }
     const bands = loudnessBands(ctx, top, bottom, boundary, palette, fill);
-    if (widths.total > 0) {
-      const outline = [];
-      const end = Math.max(0, Math.floor((scaleTop - SCALE_SPAN - DISTRIBUTION_FLOOR) / DISTRIBUTION_STEP) - 1);
-      const first = Math.min(widths.density.length - 1, Math.ceil((scaleTop - DISTRIBUTION_FLOOR) / DISTRIBUTION_STEP) + 1);
-      for (let i = first; i >= end; i--) {
-        // Paint the current packet. Smooth the contour along the loudness axis.
-        const spread = DISTRIBUTION_RULE_LENGTH * widths.density[i];
-        outline.push([y(DISTRIBUTION_FLOOR + i * DISTRIBUTION_STEP), right - spread]);
+    if (largest > 0) {
+      const first = Math.round((scaleTop - SCALE_SPAN - DISTRIBUTION_FLOOR) / DISTRIBUTION_STEP);
+      const span = Math.round(SCALE_SPAN / DISTRIBUTION_STEP) - 1;
+      const step = (bottom - top) / DISTRIBUTION_ROWS;
+      // Canvas antialiasing covers a slightly wider fringe than a 2 px
+      // native stroke. Keep this correction in CSS pixels, off the data path.
+      const stroke = 1.95;
+      const gain = (DISTRIBUTION_RULE_LENGTH - 1.625) / largest;
+      const rows = new Float32Array(DISTRIBUTION_ROWS);
+      for (let row = 0, bin = first; row < rows.length; row++) {
+        const end = first + Math.floor((row + 1) * span / rows.length);
+        let value = 0;
+        for (; bin < end; bin++) value = Math.max(value, density[bin] ?? 0);
+        rows[row] = value;
       }
-      ctx.beginPath(); ctx.moveTo(right, outline[0][0]); ctx.lineTo(outline[0][1], outline[0][0]);
-      smoothContour(ctx, outline, true);
-      ctx.lineTo(right, Math.min(bottom, outline.at(-1)[0]));
+
+      // Elide flat runs to 0.01 px, retaining the turning point before a
+      // change. Extend both ends past the clip instead of tapering to zero.
+      ctx.beginPath();
+      let x = right - gain * rows[0];
+      ctx.moveTo(x, bottom + stroke);
+      ctx.lineTo(x, bottom);
+      for (let row = 1; row < rows.length; row++) {
+        const next = right - gain * rows[row];
+        if (row + 2 < rows.length && Math.abs(next - x) < .01
+            && Math.abs(right - gain * rows[row + 1] - x) < .01) continue;
+        x = next;
+        ctx.lineTo(x, bottom - step * row);
+      }
+      ctx.lineTo(x, top - stroke);
+      ctx.lineTo(right + stroke, top - stroke);
+      ctx.lineTo(right + stroke, bottom + stroke);
       ctx.fillStyle = bands.fill;
+      ctx.fill();
       ctx.strokeStyle = bands.edge;
-      ctx.lineWidth = 1.2;
-      ctx.fill(); ctx.stroke();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = stroke;
+      ctx.stroke();
     }
     ctx.strokeStyle = bands.edge; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(right, top); ctx.lineTo(right, bottom); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(right - .5, top); ctx.lineTo(right - .5, bottom); ctx.stroke();
     ctx.restore();
   }, scaleRef);
-  return h('div', { className: 'distribution' }, h('canvas', { ref: canvas, role: 'img',
-    'aria-label': 'Short-term loudness distribution for this measurement', title: 'Short-term loudness distribution' }));
+  return h('div', { className: 'distribution' }, h('canvas', { ref: canvas, role: 'img', ...scaleHandlers(drag, scaleRef),
+    'aria-label': title, title }));
 });
 
+// Dynamics uses PSR on both sides of a shared zero, not a second LUFS scale.
+const DEFAULT_DR_LIMIT = 24, DEFAULT_DR_TARGET = 16;
+function drTicks(limit) {
+  const step = limit < 12 ? 1 : limit > 30 ? 6 : 3;
+  const count = Math.floor(limit / step);
+  return Array.from({ length: 2 * count + 1 }, (_, i) => (count - i) * step);
+}
+function drColor(value, palette) {
+  const stops = palette.dynamic;
+  const i = stops.findIndex(stop => value <= stop[0]);
+  if (i <= 0) return stops[i === 0 ? 0 : stops.length - 1][1];
+  const [low, from] = stops[i - 1], [high, to] = stops[i];
+  return from.map((c, j) => Math.round(c + (to[j] - c) * (value - low) / (high - low)));
+}
+
+function drBands(ctx, stops, x1, y1, x2, y2, palette) {
+  const fill = ctx.createLinearGradient(x1, y1, x2, y2);
+  const edge = ctx.createLinearGradient(x1, y1, x2, y2);
+  for (const [at, value] of stops) {
+    const rgb = drColor(value, palette).join(',');
+    fill.addColorStop(at, 'rgba(' + rgb + ',.56)');
+    edge.addColorStop(at, 'rgb(' + rgb + ')');
+  }
+  return { fill, edge };
+}
+
+function drawDynamics(ctx, visible, x, y, width, palette, outline) {
+  if (!visible.length) return;
+  if(visible.some(p=>p.gap)){
+    let group=[];
+    for(const p of visible){
+      if(!p.gap)group.push(p);
+      else if(group.length){drawDynamics(ctx,group,x,y,width,palette,outline);group=[];}
+    }
+    if(group.length)drawDynamics(ctx,group,x,y,width,palette,outline);
+    return;
+  }
+  const upper = [], lower = [], stops = [];
+  let lastStop = -1;
+  for (const point of visible) {
+    const u = x(point.time);
+    const level = finite(point.psr) ? Math.max(0, point.psr) : 0;
+    upper.push([u, y(level)]);
+    lower.push([u, y(-level)]);
+    // Resolve colour at screen resolution, independently of the time span.
+    const pixel = clamp(Math.round(u), 0, width);
+    if (pixel !== lastStop) { stops.push([pixel / width, level]); lastStop = pixel; }
+    else if (level > stops.at(-1)[1]) stops.at(-1)[1] = level;
+  }
+  const bands = drBands(ctx, stops, 0, 0, width, 0, palette);
+  for (const side of [upper, lower]) {
+    ctx.beginPath();
+    ctx.moveTo(...side[0]);
+    smoothContour(ctx, side);
+    if (outline) {
+      ctx.strokeStyle = bands.edge;
+      ctx.lineWidth = outline;
+      ctx.stroke();
+    } else {
+      ctx.lineTo(side.at(-1)[0], y(0));
+      ctx.lineTo(side[0][0], y(0));
+      ctx.fillStyle = bands.fill;
+      ctx.fill();
+    }
+  }
+}
+
+function drawAlternateDistribution(ctx, density, largest, top, bottom, right, palette, psr, reference, drLimit, peakTop) {
+  const y = chartScale(psr ? PSR_SERIES : PEAK_SERIES, 0, drLimit, peakTop);
+  const row = value => bottom - y(value) * (bottom - top);
+  const peak = peakScale(peakTop);
+  const ticks = psr ? drTicks(drLimit) : [...peak.major, ...peak.minor];
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, top, right, bottom - top); ctx.clip();
+  ctx.strokeStyle = palette.grid; ctx.lineWidth = 1;
+  for (const level of ticks) {
+    ctx.beginPath(); ctx.moveTo(right - DISTRIBUTION_RULE_LENGTH, row(level));
+    ctx.lineTo(right, row(level)); ctx.stroke();
+  }
+  const bands = psr
+    ? drBands(ctx, Array.from({ length: 49 }, (_, i) => [i / 48, Math.abs(i - 24) * drLimit / 24]), 0, top, 0, bottom, palette)
+    : loudnessBands(ctx, top, bottom, row(reference), palette, PEAK_SERIES);
+  ctx.beginPath();
+  const gain = largest > 0 ? (DISTRIBUTION_RULE_LENGTH - 1.625) / largest : 0;
+  for (let i = 0; i <= DISTRIBUTION_ROWS; i++) {
+    const fraction = i / DISTRIBUTION_ROWS;
+    const bin = psr ? Math.abs(fraction * 2 - 1) * drLimit * 10
+      : (peakTop + 150 - fraction * PEAK_SPAN) * 5;
+    const lo = Math.floor(bin);
+    const amount = density[lo] + (density[lo + 1] - density[lo]) * (bin - lo);
+    ctx.lineTo(right - amount * gain, top + (bottom - top) * fraction);
+  }
+  ctx.lineTo(right + 2, bottom); ctx.lineTo(right + 2, top);
+  ctx.fillStyle = bands.fill; ctx.fill();
+  ctx.strokeStyle = bands.edge; ctx.lineWidth = 1.95; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.restore();
+}
+
+function HistoryViews({ mode, onChange }) {
+  return h('div', { className: 'history-views', role: 'group', 'aria-label': 'History view' },
+    Object.entries(HISTORY_VIEWS).map(([key, view]) => h('button', {
+      key, type: 'button', className: 'history-view', 'data-view': key,
+      title: view.title, 'aria-label': view.title, 'aria-pressed': key === mode,
+      onClick: () => onChange(key),
+    }, h('svg', { viewBox: '0 0 20 20', width: 17, height: 17, fill: 'none', stroke: 'currentColor',
+      strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+      h('path', { d: view.icon })))));
+}
+
 // ===== History chart and overview =====
-function drawHistory(canvas, points, start, end, active, fill, reference, pointer, selected, scaleRef, scaleTop, theme) {
+function drawOverlays(ctx, visible, x, y, top, bottom, left, right, overlay, palette, miniature) {
+  if(overlay.timecode) {
+    ctx.save();
+    ctx.fillStyle=palette.alert;
+    for(const p of visible)if(p.complete===false)ctx.fillRect(x(p.time-.01),bottom-2,Math.max(1,x(p.time)-x(p.time-.01)),2);
+    if(finite(overlay.clock)){
+      ctx.fillStyle=palette.axisLabel;ctx.globalAlpha=.6;
+      ctx.fillRect(x(overlay.clock)-1,top,1,bottom-top);
+    }
+    ctx.restore();
+  }
+  if (overlay.dialog?.length) {
+    const spans = overlay.dialog;
+    const unit = miniature ? 1 : Math.max(2, (bottom - top) / 135);
+    const line = miniature ? top : top + (bottom - top) / 40;
+    ctx.fillStyle = palette.dialog;
+    let lo = 0, hi = spans.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (x(spans[mid].end) < 0) lo = mid + 1; else hi = mid;
+    }
+    for (let i = lo; i < spans.length && x(spans[i].start) <= right; i++) {
+      ctx.fillRect(x(spans[i].start), line, Math.max(1, x(spans[i].end) - x(spans[i].start)), unit);
+    }
+  }
+  if (finite(overlay.drTarget) && overlay.drTarget <= overlay.drLimit && !miniature) {
+    ctx.save();
+    ctx.strokeStyle = palette.axisLabel; ctx.lineWidth = 1.3;
+    ctx.setLineDash([13, 7]);
+    for (const level of [-overlay.drTarget, overlay.drTarget]) {
+      ctx.beginPath(); ctx.moveTo(left, y(level)); ctx.lineTo(right, y(level)); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (finite(overlay.gate)) {
+    const row = y(overlay.gate);
+    ctx.save();
+    ctx.strokeStyle = palette.axisLabel;
+    ctx.globalAlpha = miniature ? .6 : .9;
+    ctx.lineWidth = miniature ? 1 : 1.3;
+    ctx.setLineDash([13, 7]);
+    ctx.beginPath(); ctx.moveTo(left, row); ctx.lineTo(right, row); ctx.stroke();
+    ctx.restore();
+  }
+  if (!overlay.alerts) return;
+  ctx.fillStyle = palette.alert;
+  const height = miniature ? 1 : Math.max(2, (bottom - top) / 60);
+  for (const point of visible) {
+    if (point.peak <= overlay.threshold || !finite(point.peak)) continue;
+    const from = x(point.time - HISTORY_HOP_SECONDS);
+    ctx.fillRect(from, top, Math.max(miniature ? 1 : 3, x(point.time) - from), height);
+  }
+}
+
+function chartScale(fill, scaleTop, drLimit, peakTop) {
+  if (fill === PSR_SERIES) return value => .5 + value / (2 * drLimit);
+  return fill === PEAK_SERIES ? value => (value - peakTop + PEAK_SPAN) / PEAK_SPAN
+    : value => levelScale(value, scaleTop);
+}
+
+function drawHistory(canvas, points, start, end, active, fill, reference, pointer, selected, scaleRef, scaleTop, theme, overlays) {
   const view = canvasContext(canvas);
   if (!view) return;
   const { context: ctx, width, height } = view;
@@ -1613,8 +2362,13 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
     if (plotArea.dataset.tooltipSide !== side) plotArea.dataset.tooltipSide = side;
   }
   const x = time => right + (time - end) * (right - left) / (end - start);
-  const y = value => bottom - levelScale(value, scaleTop) * (bottom - top);
-  const ticks = scaleTicks(scaleTop);
+  const peaks = fill === PEAK_SERIES;
+  const fraction = chartScale(fill, scaleTop, overlays.drLimit, overlays.peakTop);
+  const y = value => bottom - fraction(value) * (bottom - top);
+  const dr = fill === PSR_SERIES;
+  const peak = peaks ? peakScale(overlays.peakTop) : null;
+  const ticks = dr ? drTicks(overlays.drLimit) : peaks ? peak.major : scaleTicks(scaleTop);
+  const grid = peaks ? [...ticks, ...peak.minor] : ticks;
   const visible = visibleHistory(points, start, end, right - left);
 
   ctx.font = HISTORY_LEVEL_FONT;
@@ -1623,7 +2377,7 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
   ctx.beginPath();
   ctx.rect(left, top, right - left, bottom - top);
   ctx.fillStyle = palette.surface; ctx.fill();
-  const referenceLabel = tickLabel(reference);
+  const referenceLabel = dr ? '' : peaks ? fixed(reference) : tickLabel(reference);
   const scaleLabelRight = Math.max(ctx.measureText('−54').width, ctx.measureText(referenceLabel).width);
   const scaleTickStart = scaleLabelRight + AXIS_NUMBER_GAP;
   const scaleTickEnd = scaleTickStart + AXIS_TICK_WIDTH;
@@ -1631,7 +2385,7 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
   ctx.font = '500 14px "Segoe UI", sans-serif';
   ctx.fillStyle = palette.axisLabel;
   const span = Math.round(end - start);
-  const tickInterval = TIME_TICKS.find(interval => interval >= span / (right - left < 225 ? 3 : 6));
+  const tickInterval = TIME_TICKS.find(interval => interval >= span / (overlays.timecode ? Math.max(1,Math.floor(width/86)) : right-left<225 ? 3 : 6)) ?? 86400;
   const firstTick = (Math.ceil(start / tickInterval) - 1) * tickInterval;
   const lastTick = (Math.floor(end / tickInterval) + 1) * tickInterval;
   const timeLabelY = bottom + HISTORY_LABEL_GAP + HISTORY_LABEL_HEIGHT / 2;
@@ -1640,8 +2394,7 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
   ctx.textAlign = 'center';
   for (let time = firstTick; time <= lastTick; time += tickInterval) {
     const column = x(time);
-    const label = (span >= 3600 && time !== 0 && time % 3600 === 0 ? `${time / 3600}h`
-      : span >= 120 && time !== 0 && time % 60 === 0 ? `${time / 60}m` : `${time}s`).replace('-', '−');
+    const label = overlays.timecode ? timecode(time+overlays.offset,false) : historyPosition(time).replace(/ 0s$/, '');
     const halfLabel = ctx.measureText(label).width / 2;
     if (column + halfLabel <= left || column - halfLabel >= right) continue;
     ctx.fillText(label, column, timeLabelY);
@@ -1650,22 +2403,24 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
 
   ctx.save();
   ctx.beginPath(); ctx.rect(left, top, right - left, bottom - top); ctx.clip();
-  const bands = fill && loudnessBands(ctx, top, bottom, y(reference), palette, fill);
-  if (fill) {
+  const bands = fill && !dr && loudnessBands(ctx, top, bottom, y(reference), palette, fill);
+  if (dr) drawDynamics(ctx, visible, x, y, width, palette, 0);
+  else if (fill) {
     ctx.fillStyle = bands.fill;
     traceHistory(ctx, visible, fill.key, x, y, bottom);
     ctx.fill();
   }
 
   ctx.strokeStyle = palette.grid;
-  for (const level of ticks) {
-    if (level === reference) continue;
+  for (const level of grid) {
+    if (!dr && !peaks && level === reference) continue;
     const row = y(level);
     ctx.beginPath(); ctx.moveTo(gridStart, row); ctx.lineTo(right, row); ctx.stroke();
   }
 
   const traces = fill ? [fill, ...active.filter(item => item !== fill)] : active;
   for (const item of traces) {
+    if (item === PSR_SERIES) { drawDynamics(ctx, visible, x, y, width, palette, 1.65); continue; }
     const momentary = item.key === 'lufsMomentary';
     ctx.strokeStyle = item === fill ? bands.edge
       : momentary ? palette.momentary : palette.curves[item.key];
@@ -1675,26 +2430,41 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
     ctx.stroke();
   }
   ctx.setLineDash([]);
+  drawOverlays(ctx, visible, x, y, top, bottom, gridStart, right, overlays, palette, false);
   if (selected && selected.time >= start && selected.time <= end) {
     const column = x(selected.time);
     for (const item of active) {
       if (!displayLevel(selected[item.key])) continue;
-      ctx.fillStyle = item.key === 'lufsMomentary' && item !== fill ? palette.momentary : palette.curves[item.key];
+      if (dr) {
+        ctx.fillStyle = palette.axisLabel;
+        for (const side of [-1, 1]) {
+          ctx.beginPath(); ctx.arc(column, y(side * selected.psr), 3, 0, Math.PI * 2); ctx.fill();
+        }
+        continue;
+      }
+      ctx.fillStyle = peaks ? palette.peakEdge : item.key === 'lufsMomentary' && item !== fill ? palette.momentary : palette.curves[item.key];
       ctx.beginPath(); ctx.arc(column, y(selected[item.key]), 3, 0, Math.PI * 2); ctx.fill();
     }
   }
   ctx.restore();
 
-  // Put the LUFS scale on top of the history so the waveform can run behind it.
+  // Draw the active scale over the plot so the signal passes behind its labels.
   ctx.font = HISTORY_LEVEL_FONT; ctx.textAlign = 'right'; ctx.lineWidth = 1;
   ctx.fillStyle = palette.axisLabel; ctx.strokeStyle = palette.axisMark;
   for (const level of ticks) {
-    if (level === reference) continue;
+    if (!dr && level === reference) continue;
     const row = y(level);
     ctx.beginPath(); ctx.moveTo(scaleTickStart, row); ctx.lineTo(scaleTickEnd, row); ctx.stroke();
-    ctx.fillText(fixed(level, 0), scaleLabelRight, row);
+    ctx.fillText(fixed(dr ? Math.abs(level) : level, 0), scaleLabelRight, row);
   }
-  if (!levelOnScale(reference, scaleTop)) return;
+  if (dr) return;
+  if (peaks) {
+    if (reference < peak.floor || reference > peak.top) return;
+    for (const level of peak.minor) {
+      if (level === reference) continue;
+      ctx.beginPath(); ctx.moveTo(scaleTickStart, y(level)); ctx.lineTo(scaleTickEnd, y(level)); ctx.stroke();
+    }
+  } else if (!levelOnScale(reference, scaleTop)) return;
   const referenceY = y(reference);
   ctx.strokeStyle = palette.target;
   ctx.beginPath(); ctx.moveTo(scaleTickStart, referenceY); ctx.lineTo(scaleTickEnd, referenceY); ctx.stroke();
@@ -1704,7 +2474,37 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
   ctx.fillText(referenceLabel, scaleLabelRight, referenceY + labelOffset);
 }
 
-const Overview = React.memo(function Overview({ points, active, fill, from, to, earliest, latest, offset, maximum, setOffset, reference, scaleTop, theme }) {
+const Overview = React.memo(function Overview({ points, active, fill, timeWindow, reference, scaleTop, theme, overlays }) {
+  const { start: from, end: to, overviewStart: earliest, overviewEnd: latest, seek, goLive } = timeWindow;
+  const drag = useRef(null);
+  function begin(event) {
+    if (event.button !== 0 || !points.length) return;
+    const node = event.currentTarget;
+    const unit = (latest - earliest) / node.clientWidth;
+    const hit = earliest + (event.clientX - node.getBoundingClientRect().left - node.clientLeft) * unit;
+    node.setPointerCapture(event.pointerId);
+    const end = hit < from || hit > to ? seek(hit + (to - from) / 2) : to;
+    drag.current = { id: event.pointerId, x: event.clientX, unit, end };
+  }
+  function slide(event) {
+    const cursor = drag.current;
+    if (cursor?.id !== event.pointerId) return;
+    // Rebase at each event so reversing at a clamped edge works immediately.
+    cursor.end = seek(cursor.end + (event.clientX - cursor.x) * cursor.unit);
+    cursor.x = event.clientX;
+  }
+  function finish(event) {
+    if (drag.current?.id === event.pointerId) drag.current = null;
+  }
+  function key(event) {
+    const step = (to - from) / 10;
+    if (event.key === 'End') goLive();
+    else if (event.key === 'Home') seek(timeWindow.minimum);
+    else if (event.key === 'ArrowRight') seek(to + step);
+    else if (event.key === 'ArrowLeft') seek(to - step);
+    else return;
+    event.preventDefault();
+  }
   const canvas = useCanvas(target => {
     const view = canvasContext(target);
     if (!view) return;
@@ -1713,7 +2513,8 @@ const Overview = React.memo(function Overview({ points, active, fill, from, to, 
     const top = 3, bottom = height - 3;
     const span = Math.max(latest - earliest, .1);
     const x = time => (time - earliest) / span * width;
-    const y = level => bottom - levelScale(level, scaleTop) * (bottom - top);
+    const fraction = chartScale(fill, scaleTop, overlays.drLimit, overlays.peakTop);
+    const y = level => bottom - fraction(level) * (bottom - top);
     const visible = visibleHistory(points, earliest, latest, width);
     const left = clamp(x(from), 0, width), right = clamp(x(to), 0, width);
     ctx.fillStyle = palette.surface; ctx.fillRect(0, 0, width, height);
@@ -1721,7 +2522,10 @@ const Overview = React.memo(function Overview({ points, active, fill, from, to, 
     ctx.save();
     ctx.beginPath(); ctx.rect(0, top, width, bottom - top); ctx.clip();
     ctx.lineWidth = 1;
-    if (fill) {
+    if (fill === PSR_SERIES) {
+      drawDynamics(ctx, visible, x, y, width, palette, 0);
+      drawDynamics(ctx, visible, x, y, width, palette, .8);
+    } else if (fill) {
       const bands = loudnessBands(ctx, top, bottom, y(reference), palette, fill);
       ctx.fillStyle = bands.fill;
       traceHistory(ctx, visible, fill.key, x, y, bottom);
@@ -1737,13 +2541,20 @@ const Overview = React.memo(function Overview({ points, active, fill, from, to, 
       traceHistory(ctx, visible, item.key, x, y, momentary ? bottom : null, false);
       ctx.stroke();
     }
+    drawOverlays(ctx, visible, x, y, top, bottom, 0, width, overlays, palette, true);
     ctx.restore();
+    if (!timeWindow.live && timeWindow.latest >= earliest && timeWindow.latest <= latest) {
+      ctx.fillStyle = palette.axisLabel;
+      ctx.fillRect(clamp(x(timeWindow.latest), 0, width - 1), 0, 1, height);
+    }
     ctx.strokeStyle = palette.overviewMarker; ctx.strokeRect(left + .5, .5, Math.max(0, right - left - 1), height - 1);
   });
-  return h('div', { className: 'overview' }, h('canvas', { ref: canvas, 'aria-hidden': true }),
-    h('input', { type: 'range', min: 0, max: maximum, step: 'any', value: maximum - offset, disabled: maximum <= 0,
-      'aria-label': 'Scroll through history', 'aria-valuetext': offset < .05 ? 'Now' : `${fixed(offset)} seconds back`,
-      onChange: event => setOffset(maximum - Number(event.target.value)) }));
+  return h('div', { className: 'overview', tabIndex: 0, role: 'slider',
+    'aria-label': 'Scroll through history', 'aria-valuemin': timeWindow.minimum, 'aria-valuemax': timeWindow.maximum,
+    'aria-valuenow': to, 'aria-valuetext': timeWindow.live ? 'Live' : historyPosition(from) + ' – ' + historyPosition(to),
+    onPointerDown: begin, onPointerMove: slide, onPointerUp: finish, onPointerCancel: finish,
+    onLostPointerCapture: finish, onDoubleClick: goLive, onKeyDown: key },
+    h('canvas', { ref: canvas, 'aria-hidden': true }));
 });
 
 function historyPosition(time) {
@@ -1754,56 +2565,535 @@ function historyPosition(time) {
   return `${time < 0 && tenths ? '−' : ''}${hours ? `${hours}h ` : ''}${minutes ? `${minutes}m ` : ''}${seconds}s`;
 }
 
-function History({ points, seconds, active, fill, profile, timeWindow, held, scaleRef, scaleTop, scaleDrag, theme }) {
+function History({ points, seconds, onSeconds, overlays, mode, onView, active, fill, profile, timeWindow, held, scaleRef, scaleTop, scaleDrag, theme }) {
   const [pointer, setPointer] = useState(null);
-  const { earliest, latest, offset, maximum, setOffset, live } = timeWindow;
+  const { latest, seek, goLive, live } = timeWindow;
+  const gesture = useRef(null);
+  const [selection,selectRegion]=useState(null);
+  const pendingClick=useRef(null);
+  useEffect(()=>()=>clearTimeout(pendingClick.current),[]);
+  function follow(){clearTimeout(pendingClick.current);goLive();}
+  function locate(point) {
+    if(point&&finite(point.project)&&overlays.navigate)overlays.navigate(point.project);
+  }
   const end = useLiveHistoryEnd(timeWindow.end, live, held);
   const start = end - seconds;
   const position = pointer === null ? null : end - (1 - clamp(pointer, 0, 1)) * seconds;
-  const selected = position !== null && position >= (points[0]?.time ?? Infinity) ? nearest(points, position) : null;
-  const canvas = useCanvas(target => drawHistory(target, points, start, end, active, fill, profile.lufs, pointer, selected, scaleRef, scaleTop, theme), scaleRef);
+  const selected = position!==null ? measuredAt(points,position) : null;
+  const peaks = fill === PEAK_SERIES;
+  const reference = peaks ? profile.peak : profile.lufs;
+  const loudness = mode === 'loudness';
+  const inspected = overlays.alerts && loudness ? [...active, PEAK_SERIES] : active;
+  const canvas = useCanvas(target => drawHistory(target, points, start, end, active, fill, reference,
+    pointer, selected, scaleRef, scaleTop, theme, overlays), scaleRef);
 
   function startDrag(event) {
+    if (event.button !== 0) return;
     const node = event.currentTarget;
     const { top, bottom } = alignedBounds(node, scaleRef, INSET.top, node.clientHeight - INSET.bottom);
     const y = event.clientY - node.getBoundingClientRect().top;
-    if (y >= top && y <= bottom && scaleDrag.start(event, bottom - top)) setPointer(null);
+    const inPlot = y >= top && y <= bottom;
+    clearTimeout(pendingClick.current);
+    const region=event.shiftKey && points.length;
+    if (inPlot && !region) scaleDrag.start(event, bottom - top);
+    else node.setPointerCapture(event.pointerId);
+    const box=node.getBoundingClientRect();
+    const fraction=clamp((event.clientX-box.left)/box.width,0,1);
+    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, end, fraction, axis: region?'region':inPlot?null:'time' };
+    setPointer(null);
   }
 
   function move(event) {
-    if (scaleDrag.move(event)) return;
     const box = event.currentTarget.getBoundingClientRect();
+    const cursor = gesture.current;
+    if (cursor?.id === event.pointerId) {
+      const dx = event.clientX - cursor.x, dy = event.clientY - cursor.y;
+      if(cursor.axis==='region'){
+        selectRegion([cursor.fraction,clamp((event.clientX-box.left)/box.width,0,1)]);return;
+      }
+      if (!cursor.axis) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 3) return;
+        cursor.axis = Math.abs(dx) > Math.abs(dy) ? 'time' : 'scale';
+      }
+      if (cursor.axis === 'scale') scaleDrag.move(event);
+      else if (points.length && dx && box.width) {
+        event.currentTarget.dataset.panning = '';
+        cursor.end = seek(cursor.end - dx * seconds / box.width);
+        cursor.x = event.clientX;
+      }
+      return;
+    }
     const x = event.clientX - box.left;
     setPointer(x >= 0 && x <= box.width ? x / box.width : null);
   }
+
+  function finish(event) {
+    const state=gesture.current;
+    if(state?.id!==event.pointerId)return;
+    const box=event.currentTarget.getBoundingClientRect();
+    if(event.type==='pointerup'&&state.axis==='region'){
+      const fraction=clamp((event.clientX-box.left)/box.width,0,1);
+      if(Math.abs(event.clientX-state.x)>=5){
+        const next=normalizeHistoryDuration(seconds*Math.abs(fraction-state.fraction));
+        timeWindow.anchor(state.end-seconds*(1-(fraction+state.fraction)/2)+next/2);
+        onSeconds(next);
+      }
+    }else if(event.type==='pointerup'&&!state.axis&&Math.hypot(event.clientX-state.x,event.clientY-state.y)<4){
+      const point=measuredAt(points,state.end-seconds*(1-state.fraction));
+      pendingClick.current=setTimeout(()=>locate(point),280);
+    }
+    selectRegion(null);
+    scaleDrag.finish(event);
+    gesture.current = null;
+    delete event.currentTarget.dataset.panning;
+  }
+
+  // A passive React wheel listener would also scroll or zoom the WebView.
+  const wheel = useRef(null);
+  wheel.current = event => {
+    const delta = event.deltaY || event.deltaX;
+    if (!delta) return;
+    event.preventDefault();
+    if (event.ctrlKey || event.shiftKey || !event.deltaY) {
+      if (points.length) seek(end + Math.sign(delta) * seconds / 10);
+      return;
+    }
+    const next = stepHistoryDuration(seconds, Math.sign(delta));
+    if (next === seconds) return;
+    if (!live) {
+      const box = canvas.current.getBoundingClientRect();
+      const fraction = clamp((event.clientX - box.left) / box.width, 0, 1);
+      timeWindow.anchor(end + (1 - fraction) * (next - seconds));
+    }
+    onSeconds(next);
+  };
+  useEffect(() => {
+    const node = canvas.current;
+    const scroll = event => wheel.current(event);
+    node.addEventListener('wheel', scroll, { passive: false });
+    return () => node.removeEventListener('wheel', scroll);
+  }, []);
+
   function inspect(event) {
+    if(event.key==='Enter'){locate(selected);return;}
     if (scaleDrag.key(event)) return;
     if (!['ArrowLeft', 'ArrowRight', 'Escape'].includes(event.key)) return;
     event.preventDefault();
     setPointer(value => event.key === 'Escape' ? null : clamp((value ?? 1) + (event.key === 'ArrowLeft' ? -.01 : .01), 0, 1));
   }
 
-  return h('section', { className: 'history', 'aria-label': 'Loudness history' },
+  return h('section', { className: 'history', 'aria-label': HISTORY_VIEWS[mode].title },
     h('div', { className: 'plot-area' },
       h('canvas', { ref: canvas, tabIndex: 0, onPointerDown: startDrag, onPointerMove: move, onPointerLeave: () => setPointer(null),
-        onPointerUp: scaleDrag.finish, onPointerCancel: scaleDrag.finish, onLostPointerCapture: scaleDrag.finish, onKeyDown: inspect,
-        'aria-label': 'Loudness history. Drag vertically to move the LUFS scale. Use the left and right arrow keys to inspect readings.' }),
+        onPointerUp: finish, onPointerCancel: finish, onLostPointerCapture: finish, onDoubleClick: follow, onKeyDown: inspect,
+        'aria-label': 'Drag horizontally to pan, vertically to adjust the ' + (loudness ? 'LUFS scale.' : peaks ? 'dBTP scale.' : 'dynamics range.')
+          + ' Click to locate, Shift+drag to zoom, scroll to zoom, Ctrl+scroll to pan. Double-click to follow live audio.' }),
+      selection && h('div',{className:'zoom-selection',style:{left:Math.min(...selection)*100+'%',width:Math.abs(selection[1]-selection[0])*100+'%'}}),
+      h(HistoryViews, { mode, onChange: next => { setPointer(null); onView(next); } }),
       points.length === 0 && h('p', { className: 'plot-hint' }, 'Start playback'),
       position !== null && h('div', { className: 'history-cursor-layer', style: { '--tooltip-width': `${HISTORY_TOOLTIP_WIDTH}px` } },
         h('div', { className: 'history-cursor', style: { left: `${pointer * 100}%` } },
-          h('dl', { className: 'history-tooltip', 'aria-label': 'Loudness at the inspected position' },
-            h('dt', null, 'POS'), h('dd', null, historyPosition(position)),
-            active.map(item => {
+          h('dl', { className: 'history-tooltip', 'aria-label': HISTORY_VIEWS[mode].title + ' at the inspected position' },
+            h('dt', null, 'POS'), h('dd', null, overlays.timecode?timecode(position+overlays.offset):historyPosition(position)),
+            inspected.map(item => {
               const value = selected?.[item.key];
               return [h('dt', { key: `${item.key}-label` }, item.short),
                 h('dd', { key: item.key }, displayLevel(value) ? `${fixed(value)} ${item.unit}` : '—')];
             }))))),
     h('div', { className: 'overview-wrap' },
-      h(Overview, { points, active, fill,
-        from: timeWindow.start, to: timeWindow.end, earliest: Math.min(earliest, latest - seconds), latest, offset, maximum, setOffset,
-        reference: profile.lufs, scaleTop, theme }),
-      offset >= .05 && h('button', { className: 'live-edge', title: 'Go to live edge', onClick: () => setOffset(0) }, 'Live')));
+      h(Overview, { points, active, fill, timeWindow, reference, scaleTop, theme, overlays }),
+      !live && h('button', { className: 'live-edge', title: 'Go to live edge', onClick: goLive }, 'Live')));
 }
+
+// ===== File analysis · the same 10 ms clock, filters and TP kernels as the JSFX =====
+// The worker has no host access. PCM WAV is read in bounded chunks at its native rate.
+const TP_HALF = [0.0058154836952660971,-0.0042542057921646486,0.0057563541568219443,-0.0077887679788168577,0.010377327288892622,-0.013653384825040447,0.017802253267805566,-0.023103235325475344,0.029969563809724084,-0.039140410567868503,0.051931122668624423,-0.071159669774429946,0.10393196882972675,-0.17488796885867547,0.46657266969188349,0.78596798211396424,-0.21339257444575183,0.12111224902999899,-0.082249248151053805,0.060255623124764235,-0.045805314496194446,0.035438517011143304,-0.027603919018441073,0.021469335658731718,-0.016583385758884878,0.012655964278192825,-0.0095041537974218469,0.0070179761722487235,-0.0052132545170698041,0.005413818953578016,-0.00042387815808573285,0.004491364699542112,-0.00092203147564830527,0.0015166484822327624,-0.002045829579000868,0.0026859570819434504,-0.0035353411112083251,0.0046856282813671638,-0.0062618043160805447,0.0084322700083217413,-0.011491861491319078,0.015906921214155052,-0.022657878397566458,0.034042468623703206,-0.057234124460697519,0.13221824657119391,0.98062386737871132,-0.11341689736244831,0.061380195066740584,-0.04188211181732765,0.031235986938515148,-0.024261751248887596,0.019180811311630994,-0.015244761304234531,0.012056716030699017,-0.0094353305436997627,0.0072553619449136925,-0.0054558056601595392,0.0040117409071960507,-0.0029697248970646257,0.0028972117787250699,0.0028781648897902171];
+const ECO_HALF = [14/8192,90/8192,-161/8192,272/8192,-487/8192,1125/8192,7964/8192,-838/8192,390/8192,-218/8192,122/8192,-68/8192,-239/8192,240/8192,-424/8192,730/8192,-1364/8192,3810/8192,6388/8192,-1641/8192,832/8192,-477/8192,271/8192,-155/8192];
+
+async function analyzePCM(source, kernelHalf, progress, cancelled) {
+  const {rate, channels, length, wave, planes} = source;
+  const hop = Math.floor(rate / 100), duration = length / rate;
+  if (![1, 2, 6, 8].includes(channels)) throw Error('Use mono, stereo, 5.1 or 7.1 audio.');
+  if (rate < 8000 || rate > 384000 || !length) throw Error('Unsupported sample rate or empty audio.');
+  const decimation = Math.max(1, Math.round(rate / 12000));
+  const taps = kernelHalf.length / 2, kernel = Float64Array.from(kernelHalf.concat(kernelHalf.slice().reverse()));
+  const delays = new Float64Array(64 * channels), states = new Float64Array(4 * channels);
+  const peaks = new Float64Array(channels), maxima = new Float64Array(channels);
+  const loud = new Float64Array(300), raw = new Float64Array(300), psr = new Float64Array(150);
+  const k = Math.tan(Math.PI * 1681.974450955533 / rate), q = .7071752369554196;
+  const vh = 10 ** (3.999843853973347 / 20), vb = vh ** .4996667741545416;
+  const a = 1 + k/q + k*k, a1 = 2*(k*k-1)/a, a2 = (1-k/q+k*k)/a;
+  const b0 = (vh+vb*k/q+k*k)/a, b1 = 2*(k*k-vh)/a, b2 = (vh-vb*k/q+k*k)/a;
+  const r = Math.tan(Math.PI * 38.13547087602444 / rate), ref = Math.tan(Math.PI * 38.13547087602444 / 48000);
+  const qh = .5003270373238773, d = 1+r/qh+r*r;
+  const c1 = 2*(r*r-1)/d, c2 = (1-r/qh+r*r)/d, gain = (1+ref/qh+ref*ref)/d;
+  const surround = 10 ** .15;
+  const db = p => p>0 ? Math.max(-150,10*Math.log10(p)) : -150;
+  const logPeak = x => x>0 ? Math.max(-150,20*Math.log10(x)) : -150;
+  const lu = energy => energy>0 ? Math.max(-150,db(energy)-.691) : -150;
+  const power = value => Math.fround(10**(value/10));
+  // A gated result is retained when the newest block falls below the relative gate.
+  function gated(ratio) {
+    const values = [];
+    let sum=0, end=0, threshold=0, gate;
+    return { add(value) {
+      if (value < -70) return;
+      const p=power(value); values.push(p); sum+=p;
+      const cut=sum/values.length*ratio;
+      gate=db(cut);
+      if (ratio===.1 ? p>cut : p>=cut) { threshold=cut; end=values.length; }
+    }, finish() {
+      const list=values.slice(0,end).filter(x=>x>=threshold);
+      if (!list.length) return {};
+      if (ratio===.1) return {integrated:db(Math.fround(list.reduce((a,b)=>a+b,0)/list.length)),gate};
+      list.sort((a,b)=>a-b);
+      const rank=q=>Math.floor((end-1)*q+(end-list.length)*(1-q)+.5)-(end-list.length);
+      const low=db(list[rank(.1)]), high=db(list[rank(.95)]);
+      return {low:high-low>=.05?low:undefined, high};
+    }};
+  }
+  const integrated=gated(.1), range=gated(.01);
+  const voice=new Float64Array(256), bands=new Float64Array(32), previous=new Float64Array(256);
+  const real=new Float64Array(256), imag=new Float64Array(256);
+  const cos=Float64Array.from({length:256},(_,i)=>Math.cos(i*Math.PI/128));
+  const bitReverse=Uint8Array.from({length:256},(_,i)=>parseInt(i.toString(2).padStart(8,'0').split('').reverse().join(''),2));
+  let vp=0,phase=0,voiceSum=0;
+  function activity(tick) {
+    for(let i=0;i<256;i++){real[bitReverse[i]]=voice[(i+vp)&255]*(.5-.5*cos[i]);imag[i]=0;}
+    for(let half=1;half<256;half*=2) for(let base=0;base<256;base+=2*half) for(let i=0;i<half;i++){
+      const m=i*128/half, c=cos[m], s=cos[(m+64)&255], l=base+i, h=l+half;
+      const x=c*real[h]-s*imag[h], y=s*real[h]+c*imag[h];
+      real[h]=real[l]-x; imag[h]=imag[l]-y; real[l]+=x; imag[l]+=y;
+    }
+    let total=0, speech=0, change=0, focus=0;
+    bands.fill(0);
+    for(let i=2;i<98;i++){
+      const j=Math.floor((i-2)/3), value=4*(real[i]**2+imag[i]**2);
+      total+=value; bands[j]+=value; if(j>=1&&j<22)speech+=value;
+    }
+    for(let i=0;i<32;i++){
+      const j=((tick-1)&7)*32+i, v=total>1e-6?bands[i]/total:0;
+      change+=Math.abs(previous[j]-v); focus+=v*v; previous[j]=v;
+    }
+    return total>.00006 && speech>.24*total && focus<.88 ? 65536+256*Math.round(255*focus)+Math.round(127.5*change) : 0;
+  }
+  const distribution=new Uint32Array(1000);
+  const points=[], extrema={};
+  const psrAverage=new Float64Array(150);
+  let tick=0, head=0, total=0, rms=0, psrSum=0, historySum=0, tp=-150, mMax=-150, sMax=-150;
+  let last, chunkEnd=0, chunkStart, data, frame=0;
+  const ticks=Math.ceil(length/hop);
+  // Keep recent measurements at full resolution, and one point per second in older material.
+  const detailStart=Math.max(0,ticks-Math.ceil(3600*rate/hop));
+  for(let block=0;block<ticks;block++){
+    if(!(block%100)){
+      if(cancelled()) throw Error('Cancelled');
+      progress(block/ticks);
+      await new Promise(done=>setTimeout(done,0));
+    }
+    if(wave && frame>=chunkEnd){
+      chunkStart=frame; chunkEnd=Math.min(length,frame+hop*128);
+      data=new DataView(await source.file.slice(wave.start+frame*wave.stride,wave.start+chunkEnd*wave.stride).arrayBuffer());
+    }
+    let maxTP=0;
+    for(let i=0;i<hop;i++,frame++){
+      head=(head+31)&31;
+      let e=0, v=0;
+      for(let ch=0;ch<channels;ch++){
+        let sample=0;
+        if(frame<length){
+          if(wave){
+            const offset=(frame-chunkStart)*wave.stride+ch*wave.bytes;
+            sample=wave.float ? (wave.bytes===4?data.getFloat32(offset,true):data.getFloat64(offset,true))
+              : wave.bytes===2?data.getInt16(offset,true)/32768 : wave.bytes===3?
+              ((data.getUint16(offset,true)|(data.getInt8(offset+2)<<16))/8388608)
+              : wave.bytes===4?data.getInt32(offset,true)/2147483648:(data.getUint8(offset)-128)/128;
+          }else sample=planes[ch][frame];
+          if(!Number.isFinite(sample)) throw Error('Invalid audio sample.');
+        }
+        const addr=64*ch+head;
+        delays[addr]=delays[addr+32]=sample;
+        let peak=Math.abs(sample);
+        for(let p=0;p<4;p++){
+          let lane=0;
+          for(let j=0;j<taps;j++) lane+=delays[addr+j]*kernel[p*taps+j];
+          peak=Math.max(peak,Math.abs(lane));
+        }
+        peaks[ch]=Math.max(peaks[ch],peak);
+        rms+=sample*sample;
+        if(ch===3) continue;
+        if(ch<3) v+=sample*(ch===2?4:1);
+        const u=ch*4;
+        const x=sample-a1*states[u]-a2*states[u+1], shelf=b0*x+b1*states[u]+b2*states[u+1];
+        states[u+1]=states[u];states[u]=x;
+        const y=shelf-c1*states[u+2]-c2*states[u+3], z=gain*y-2*gain*states[u+2]+gain*states[u+3];
+        states[u+3]=states[u+2];states[u+2]=y;
+        e+=(ch>=4&&(channels===6||ch>=6)?surround:1)*(z*z);
+      }
+      total+=e;
+      voiceSum+=v/(channels>2?6:channels);
+      if(++phase>=decimation){voice[vp]=voiceSum/decimation;vp=(vp+1)&255;phase=voiceSum=0;}
+    }
+    for(let ch=0;ch<channels;ch++){
+      maxima[ch]=Math.max(maxima[ch],peaks[ch]);maxTP=Math.max(maxTP,peaks[ch]);
+    }
+    const slot=tick%300;
+    historySum+=total-loud[slot];loud[slot]=total;raw[slot]=rms;total=rms=0;
+    psr[tick%150]=maxTP;
+    const peak=logPeak(maxTP);tp=Math.max(tp,peak);
+    let psrPeak=0;for(let j=0;j<150;j++)psrPeak=Math.max(psrPeak,psr[j]);
+    const old=psrAverage[tick%150];psrAverage[tick%150]=psrPeak;psrSum+=psrPeak-old;
+    tick++;
+    let m=0,rm=0,rs=0;
+    for(let j=0;j<40;j++){ const pos=(tick+260+j)%300;m+=loud[pos];rm+=raw[pos]; }
+    const rebase=tick%300===0||historySum<.000001*hop;
+    if(rebase)historySum=m;
+    rs=rm;
+    for(let j=0;j<260;j++){const pos=(tick+j)%300;rs+=raw[pos];if(rebase)historySum+=loud[pos];}
+    const M=lu(m/(40*hop)),S=lu(historySum/(300*hop)),peakRatio=logPeak(psrSum/150);
+    mMax=Math.max(mMax,M);sMax=Math.max(sMax,S);
+    if(tick%10===0){integrated.add(M);if(tick>300)range.add(S);}
+    if(tick>1 && S>-71 && S<30) {const bin=Math.trunc((Math.fround(S)+70)*10);if(bin>=0&&bin<1000)distribution[bin]++;}
+    const time=Math.min(duration,frame/rate);
+    last={time,peak,lufsMomentary:M,lufsShortTerm:S,rmsMomentary:tick>=40?db(rm/(40*hop)):-150,
+      rmsShortTerm:tick>=300?db(rs/(300*hop)):-150,psr:peakRatio>-70&&S>-70?Math.max(0,peakRatio-S):0,features:activity(tick)};
+    updateExtrema(extrema,last);
+    if(time>=duration-86400 && (block>=detailStart||block%100===0))points.push(last);
+    else if(points.length && peak>points.at(-1).peak)points.at(-1).peak=peak;
+    if(block<ticks-1)peaks.fill(0);
+  }
+  const info=integrated.finish();
+  return {points,distribution,extrema,channels,duration,rate,hop:hop/rate,
+    dynamics:{...info,...range.finish(),momentary:last.lufsMomentary,short:last.lufsShortTerm,psr:last.psr||undefined,
+      plr:info.integrated!=null?Math.max(0,tp-info.integrated):undefined,momentaryMax:mMax,shortMax:sMax,
+      truePeak:Array.from(peaks,logPeak),truePeakMax:Array.from(maxima,logPeak),truePeakReadout:tp}};
+}
+
+
+// ===== Audio input and safe export =====
+function updateExtrema(stats, point) {
+  for (const key of ['lufsMomentary','lufsShortTerm','rmsMomentary','rmsShortTerm','peak','psr']) {
+    const value = point[key];
+    if (!Number.isFinite(value) || (key==='psr' ? value<=0 : value < -70)) continue;
+    const row = stats[key] ??= {};
+    if (!row.min || value<row.min.value) row.min={value,time:point.time,project:point.project};
+    if (!row.max || value>row.max.value) row.max={value,time:point.time,project:point.project};
+  }
+}
+async function decodeSource(file) {
+  const head=new DataView(await file.slice(0,Math.min(65536,file.size)).arrayBuffer());
+  const tag=pos=>String.fromCharCode(...new Uint8Array(head.buffer,pos,4));
+  if(head.byteLength>=44 && tag(0)==='RIFF' && tag(8)==='WAVE'){
+    let rate, channels, bytes, stride, format;
+    for(let at=12; at+8<=file.size;){
+      const chunk = at+8<=head.byteLength ? head : new DataView(await file.slice(at,at+48).arrayBuffer());
+      const i=chunk===head?at:0;
+      const size=chunk.getUint32(i+4,true), type=String.fromCharCode(...new Uint8Array(chunk.buffer,i,4));
+      if(type==='fmt ' && size>=16){
+        const view=new DataView(await file.slice(at+8,at+8+Math.min(40,size)).arrayBuffer());
+        format=view.getUint16(0,true);
+        if(format===65534&&size>=40)format=view.getUint16(24,true);
+        channels=view.getUint16(2,true);rate=view.getUint32(4,true);
+        stride=view.getUint16(12,true);bytes=view.getUint16(14,true)/8;
+      }
+      if(type==='data' && stride && stride>=bytes*channels){
+        if(!(format===1&&[1,2,3,4].includes(bytes) || format===3&&[4,8].includes(bytes)))break;
+        if(at+8+size>file.size)throw Error('Incomplete WAVE data.');
+        return {file,channels,rate,length:Math.floor(size/stride),wave:{start:at+8,bytes,stride,float:format===3}};
+      }
+      at+=8+size+(size&1);
+    }
+  }
+  const context=new OfflineAudioContext(2,1,48000);
+  const audio=await context.decodeAudioData(await file.arrayBuffer());
+  const planes=Array.from({length:audio.numberOfChannels},(_,i)=>audio.getChannelData(i));
+  return {planes,channels:planes.length,length:audio.length,rate:audio.sampleRate};
+}
+
+async function processFile(file, job, progress, eco) {
+  const source=await decodeSource(file);
+  if(job.cancelled)throw Error('Cancelled');
+  const taps=eco?ECO_HALF:TP_HALF;
+  const run=()=>analyzePCM(source,taps,progress,()=>job.cancelled);
+  if(!globalThis.Worker)return run();
+  const url=URL.createObjectURL(new Blob([updateExtrema.toString(),'\n',analyzePCM.toString(),
+    '\nonmessage=async e=>{try{postMessage({result:await analyzePCM(e.data[0],e.data[1],n=>postMessage({n}),()=>false)})}catch(e){postMessage({error:e.message})}}'],{type:'text/javascript'}));
+  try {
+    return await new Promise((resolve,reject)=>{
+      let worker;
+      try {worker=new Worker(url);}catch{resolve(run());return;}
+      const dispose=()=>{job.stop=null;worker.terminate();};
+      job.stop=()=>{dispose();reject(Error('Cancelled'));};
+      worker.onerror=e=>{e.preventDefault();dispose();resolve(run());};
+      worker.onmessage=({data})=>{
+        if(data.n!==undefined){progress(data.n);return;}
+        dispose();if(data.error)reject(Error(data.error));else resolve(data.result);
+      };
+      worker.postMessage([source,taps]);
+    });
+  } finally {URL.revokeObjectURL(url);}
+}
+async function openLocalAudio(path) {
+  const name=path.split(/[\\/]/).pop();
+  if(reaper.fs.openMedia){
+    const media=await reaper.fs.openMedia(path);
+    try{
+      const response=await fetch(media.url);
+      if(!response.ok)throw Error('Cannot read this audio file.');
+      return new File([await response.blob()],name);
+    }finally{await media.close();}
+  }
+  return new File([await reaper.fs.readBinary(path)],name);
+}
+async function saveOutput(blob, ext, title) {
+  const filename='Loudness Trace - '+title+'.'+ext;
+  if(globalThis.reaper?.dialog?.saveFile){
+    const path=await reaper.dialog.saveFile({title:'Export '+title,initialPath:filename,filters:[{name:ext.toUpperCase(),extensions:[ext]}]});
+    if(!path)return false;
+    const writer=await reaper.fs.openWrite(path,{expectedBytes:blob.size,overwrite:true});
+    try{
+      for(let i=0;i<blob.size;i+=writer.maxChunkBytes){
+        await writer.write(new Uint8Array(await blob.slice(i,i+writer.maxChunkBytes).arrayBuffer()));
+      }
+      await writer.commit();
+    }catch(e){await writer.abort().catch(()=>{});throw e;}
+  }else{
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);link.download=filename;link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+  }
+  return true;
+}
+
+
+// ===== Analysis tools · reports, peak locations and A/B differences =====
+const MEASURES = [
+  ['Integrated','integrated','LUFS'],['Momentary','momentary','LUFS'],['Short-term','short','LUFS'],
+  ['LRA','lra','LU'],['PSR','psr','LU'],['PLR','plr','LU'],['M max','momentaryMax','LUFS'],
+  ['S max','shortMax','LUFS'],['True peak max','truePeakReadout','dBTP']
+];
+const FIELDS = [...SERIES,PEAK_SERIES,PSR_SERIES];
+const metric=(row,key)=>key==='lra'?row?.high-row?.low:row?.[key];
+function csvHistory(points) {
+  const rows=['\ufeffElapsed_s,Project_s,M_LUFS,S_LUFS,RMS_M_dBFS,RMS_S_dBFS,TP_dBTP,PSR_LU,Full_window\r\n'];
+  const col=value=>finite(value)?value.toFixed(6):'';
+  let block='';
+  for(const point of points){
+    block+=[col(point.elapsed??point.time),col(point.project),...FIELDS.map(({key})=>{
+      const value=point[key];
+      return value>-150&&(key!=='psr'||value>0)?col(value):'';
+    }),point.complete==null?'':Number(point.complete)].join(',')+'\r\n';
+    if(block.length>262144){rows.push(block);block='';}
+  }
+  rows.push(block);
+  return new Blob(rows,{type:'text/csv;charset=utf-8'});
+}
+function historyImage() {
+  const plot=document.querySelector('.plot-area canvas'), overview=document.querySelector('.overview canvas');
+  if(!plot||!overview)throw Error('Open the full graph to export an image.');
+  const output=document.createElement('canvas');
+  output.width=plot.width;output.height=plot.height+overview.height;
+  const ctx=output.getContext('2d');
+  ctx.fillStyle=getComputedStyle(plot).getPropertyValue('--surface');
+  ctx.fillRect(0,0,output.width,output.height);
+  ctx.drawImage(plot,0,0);ctx.drawImage(overview,0,plot.height,output.width,overview.height);
+  return new Promise((resolve,reject)=>output.toBlob(blob=>blob?resolve(blob):reject(Error('PNG encoding failed.')),'image/png'));
+}
+function reportText(data) {
+  const {profile,stats,dynamics,layout,name,sampleRate,points,banks}=data;
+  const lines=['Loudness Trace  ·  v0.1.5',name+'  ·  '+layout.name+'  ·  '+sampleRate+' Hz',
+    'Target '+profile.lufs+' LUFS  ·  '+profile.peak+' dBTP','Measured through '+timecode(points.at(-1)?.elapsed??points.at(-1)?.time),''];
+  for (const [label,key,unit] of MEASURES)lines.push(label.padEnd(20)+meterNumber(metric(dynamics,key))+' '+unit);
+  lines.push('','Channel peaks');
+  layout.labels.forEach((channel,i)=>lines.push(channel+'   '+meterNumber(dynamics?.truePeakMax?.[i])+' dBTP'));
+  lines.push('','Extrema · values below -70 excluded · elapsed time');
+  for(const item of FIELDS){
+    const e=stats?.[item.key];
+    if(e)lines.push(item.short+'   '+['min','max'].map(k=>k+' '+fixed(e[k]?.value)+' '+item.unit+' @ '+timecode(e[k]?.time)).join('   '));
+  }
+  if(banks.every(Boolean)){
+    lines.push('','A / B / B − A');
+    for(const [title,key,unit] of MEASURES){
+      const [a,b]=banks.map(row=>metric(row,key));
+      lines.push([title,fixed(a),fixed(b),fixed(b-a),unit==='LUFS'?'LU':unit==='dBTP'?'dB':'LU'].join('\t'));
+    }
+  }
+  return new Blob([lines.join('\r\n')],{type:'text/plain;charset=utf-8'});
+}
+function ToolPanel({page, second, data, onLocate, onFile, onExport, onLive}) {
+  const {banks,stats,timeMode,offset,file,points,name,compact}=data;
+  function location(item){
+    const when=timeMode&&finite(item?.project)?item.project+offset:item?.time;
+    return h('button',{className:'location',disabled:!item,onClick:()=>onLocate(item),
+      title:finite(item?.project)?'Locate in REAPER':'Locate in graph'},timecode(when));
+  }
+  if(page==='Compare')return h(React.Fragment,null,
+    h('table',{className:'readings-table'},
+      h('thead',null,h('tr',null,['Measure','A','B','B − A'].map(s=>h('th',{key:s},s)))),
+      h('tbody',null,(second?MEASURES.slice(5):MEASURES.slice(0,5)).map(([title,key,unit])=>{
+        const [a,b]=banks.map(d=>metric(d,key)), delta=Math.abs(b-a)<.05?0:b-a;
+        return h('tr',{key},h('th',{title:unit},title),h('td',null,meterNumber(a)),h('td',null,meterNumber(b)),
+          h('td',{className:'difference',title:unit==='dBTP'?'dB':'LU'},(delta>0?'+':'')+fixed(delta)));
+      }))),
+    h('p',{className:'subtle'},banks.every(Boolean)?'Differences in LU and dB.':'Measure both A and B to see differences.'));
+  if(page==='Extrema')return h(React.Fragment,null,
+    h('table',{className:'readings-table'},
+      h('thead',null,h('tr',null,['','Minimum','Maximum'].map(v=>h('th',{key:v},v)))),
+      h('tbody',null,(second?FIELDS.slice(3):FIELDS.slice(0,3)).map(item=>h('tr',{key:item.key},h('th',{title:item.label+' · '+item.unit},item.short),
+        ['min','max'].map(k=>{
+          const entry=stats?.[item.key]?.[k];
+          return h('td',{key:k},fixed(entry?.value),location(entry));
+        }))))),
+    h('p',{className:'subtle'},'Select a time to locate. Levels below −70 are excluded.'));
+  return h(React.Fragment,null,
+    h('div',{className:'file-name',title:name},name),
+    h('button',{className:'file-drop',onClick:onFile},'Open audio file…',h('small',null,'or drop audio onto the meter')),
+    file&&h('button',{onClick:onLive},'Return to live meter'),
+    h('div',{className:'settings-choice'},'Export',h('div',{className:'settings-options'},['Report','CSV','PNG'].map(type=>
+      h('button',{key:type,disabled:!points.length||(type==='PNG'&&compact),onClick:()=>onExport(type)},type)))),
+    h('p',{className:'subtle'},'Report uses current readings. CSV contains retained history. PNG captures the visible graph.'));
+}
+
+function useAudioFile(eco) {
+  const [file,show]=useState(null),[message,tell]=useState(''),[progress,progressTo]=useState(null);
+  const job=useRef(null),timer=useRef(0);
+  function notice(text){
+    clearTimeout(timer.current);tell(text);timer.current=setTimeout(()=>tell(''),4800);
+  }
+  function stop(){
+    if(job.current){job.current.cancelled=true;job.current.stop?.();job.current=null;}
+    progressTo(null);
+  }
+  async function analyze(source){
+    if(!source)return;
+    stop();
+    const task={};job.current=task;progressTo(0);
+    try{
+      const input=typeof source==='string'?await openLocalAudio(source):source;
+      if(task.cancelled)return;
+      const result=await processFile(input,task,value=>{if(!task.cancelled)progressTo(value);},eco);
+      if(task.cancelled)return;
+      const statistics=historyStatistics();
+      for(const point of result.points)statistics.add(point,point.features,result.hop);
+      Object.assign(statistics.extrema,result.extrema);
+      const layout=CHANNEL_LAYOUTS.find(layout=>layout.labels.length===result.channels);
+      show({...result,statistics,layout,dynamics:{...result.dynamics,layout},name:input.name,sampleRate:result.rate});
+    }catch(error){if(!task.cancelled)notice(error.message||'Audio could not be decoded.');}
+    finally{if(job.current===task){job.current=null;progressTo(null);}}
+  }
+  const handle=useRef(null);handle.current=analyze;
+  useEffect(()=>{
+    let off,ended=false;
+    const drag=e=>e.preventDefault();
+    function drop(e){e.preventDefault();handle.current(e.dataTransfer?.files?.[0]);}
+    window.addEventListener('dragover',drag);window.addEventListener('drop',drop);
+    if(globalThis.reaper?.events)reaper.events.on('native-drop',e=>handle.current(e.files?.[0]))
+      .then(fn=>{if(ended)fn();else off=fn;}).catch(()=>{});
+    return ()=>{ended=true;stop();clearTimeout(timer.current);off?.();window.removeEventListener('dragover',drag);window.removeEventListener('drop',drop);};
+  },[]);
+  return {file,progress,stop,analyze,message,notice,close:()=>show(null)};
+}
+
 
 // ===== Plugin controls =====
 const CHANNEL_LAYOUT_ORDER = [3, 0, 1, 2];
@@ -1919,7 +3209,11 @@ const READOUT_STYLES = {
   focus: ['Focus', 'Integrated focus'],
   ledger: ['Ledger', 'Readout ledger'],
 };
+const HOLD_TIMES=[-1,0,250,500,1000,1500,2000,3000,5000,10000,30000];
 const DEFAULT_PREFERENCES = {
+  presets:[], timecode:false, locate:true, seekPlay:true, compact:false, saveGraphs:true,
+  resetMask:15,elapsedReset:15,holdTime:-1,release:60,overload:2,
+  warn:false,tolerance:1,maxM:-8,maxS:-12,maxLra:18,
   theme: THEMES[0],
   readoutStyle: 'profile',
   seconds: 10,
@@ -1927,6 +3221,8 @@ const DEFAULT_PREFERENCES = {
   profileId: 'ebu',
   customTarget: '-23',
   enabled: ['lufsMomentary', 'lufsShortTerm'],
+  showAlerts: true, showGate: false, showDialog: false, showDrTarget: true, historyView: 'loudness',
+  peakTop: PEAK_CEILING, peakLimit: null, drLimit: DEFAULT_DR_LIMIT, drTarget: DEFAULT_DR_TARGET, sensitivity: 'Balanced',
   showStereoPeak: true,
   scaleTop: CEILING,
 };
@@ -1936,14 +3232,31 @@ function loadPreferences() {
     const saved = JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? localStorage.getItem('signal-atlas.ui.v1'));
     if (!saved || typeof saved !== 'object') return DEFAULT_PREFERENCES;
     const target = Number.parseFloat(saved.customTarget);
+    const number=(key,min,max)=>finite(saved[key])?clamp(saved[key],min,max):DEFAULT_PREFERENCES[key];
+    const presets=(Array.isArray(saved.presets)?saved.presets:[]).filter(row=>row&&typeof row.id==='string'
+      && /^user-[0-9]+$/.test(row.id)&&typeof row.name==='string'&&finite(row.lufs)&&row.lufs>=-60&&row.lufs<=0
+      && finite(row.peak)&&row.peak>=-12&&row.peak<=0).slice(-10);
+    const drLimit = finite(saved.drLimit) ? snapDrLimit(saved.drLimit) : DEFAULT_DR_LIMIT;
     return {
+      presets,timecode:!!saved.timecode,locate:saved.locate!==false,seekPlay:saved.seekPlay!==false,compact:!!saved.compact,
+      saveGraphs:saved.saveGraphs!==false,resetMask:Math.floor(number('resetMask',0,15)),elapsedReset:Math.floor(number('elapsedReset',0,15)),
+      holdTime:HOLD_TIMES.includes(saved.holdTime)?saved.holdTime:-1,release:number('release',5,120),overload:number('overload',0,10),
+      warn:!!saved.warn,tolerance:number('tolerance',0,12),maxM:number('maxM',-60,0),maxS:number('maxS',-60,0),maxLra:number('maxLra',1,40),
       theme: THEMES.includes(saved.theme) ? saved.theme : DEFAULT_PREFERENCES.theme,
       readoutStyle: typeof saved.readoutStyle === 'string' && Object.hasOwn(READOUT_STYLES, saved.readoutStyle)
         ? saved.readoutStyle : DEFAULT_PREFERENCES.readoutStyle,
       seconds: finite(saved.seconds) ? normalizeHistoryDuration(saved.seconds) : DEFAULT_PREFERENCES.seconds,
       short: saved.short === true,
-      profileId: saved.profileId === 'custom' || Object.hasOwn(PROFILES, saved.profileId) ? saved.profileId : DEFAULT_PREFERENCES.profileId,
+      profileId: saved.profileId === 'custom' || presets.some(item=>item.id===saved.profileId) || Object.hasOwn(PROFILES, saved.profileId) ? saved.profileId : DEFAULT_PREFERENCES.profileId,
       customTarget: finite(target) ? String(clamp(Math.round(target * 10) / 10, MIN_CUSTOM_TARGET, CEILING)) : DEFAULT_PREFERENCES.customTarget,
+      showAlerts: typeof saved.showAlerts === 'boolean' ? saved.showAlerts : DEFAULT_PREFERENCES.showAlerts,
+      showGate: saved.showGate === true, showDialog: saved.showDialog === true,
+      showDrTarget: saved.showDrTarget !== false,
+      historyView: Object.hasOwn(HISTORY_VIEWS, saved.historyView) ? saved.historyView : saved.peakHistory ? 'peak' : 'loudness',
+      peakTop: finite(saved.peakTop) ? snapPeakTop(saved.peakTop) : PEAK_CEILING,
+      peakLimit: finite(saved.peakLimit) ? clamp(saved.peakLimit, -12, 0) : null,
+      sensitivity: Object.hasOwn(DIALOG_THRESHOLDS, saved.sensitivity) ? saved.sensitivity : 'Balanced',
+      drLimit, drTarget: clamp(Number.isInteger(saved.drTarget) ? saved.drTarget : DEFAULT_DR_TARGET, 1, MAX_DR),
       enabled: Array.isArray(saved.enabled) ? SERIES.map(item => item.key).filter(key => saved.enabled.includes(key)) : DEFAULT_PREFERENCES.enabled,
       showStereoPeak: typeof saved.showStereoPeak === 'boolean' ? saved.showStereoPeak : DEFAULT_PREFERENCES.showStereoPeak,
       scaleTop: finite(saved.scaleTop) ? snapScaleTop(saved.scaleTop) : CEILING,
@@ -1953,13 +3266,192 @@ function loadPreferences() {
   }
 }
 
+function CurveButton({ item, enabled, setPreference }) {
+  const label = 'Show ' + item.label + ' curve';
+  return h('button', { type: 'button', 'aria-pressed': enabled.includes(item.key), title: label, 'aria-label': label,
+    onClick: () => setPreference('enabled', values => values.includes(item.key)
+      ? values.filter(key => key !== item.key) : [...values, item.key]) }, item.short);
+}
+
+function HistorySettings({ preferences, setPreference, profile, restoreDefaults, tools }) {
+  const { profileId, customTarget, theme, enabled } = preferences;
+  const [open, show] = useState(false);
+  const panel = useRef(null), button = useRef(null), reference = useRef(null);
+  function editTarget() {
+    showPage("Meter");
+    requestAnimationFrame(() => reference.current?.focus());
+  }
+  function close() { show(false); button.current?.focus(); }
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event) {
+      if (!panel.current?.contains(event.target)) show(false);
+    }
+    function escape(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      close();
+    }
+    document.addEventListener('pointerdown', dismiss, true);
+    document.addEventListener('keydown', escape, true);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss, true);
+      document.removeEventListener('keydown', escape, true);
+    };
+  }, [open]);
+  function setting(label, key, value, min, max, step, unit) {
+    return h('label', { className: 'settings-range' },
+      h('span', null, label), h('output', null, fixed(value, step < 1 ? 1 : 0) + ' ' + unit),
+      h('input', { type: 'range', min, max, step, value, 'aria-label': label,
+        onChange: event => setPreference(key, Number(event.target.value)) }));
+  }
+  const [page,setPage]=useState('Meter'),[title,rename]=useState('');
+  const audio=useRef(null);
+  const p=preferences;
+  const showPage=next=>{setPage(next);show(true);};
+  const toggle=(label,key,value=p[key],action=()=>setPreference(key,!value))=>
+    h('div',{className:'settings-choice',key},label,h('button',{className:'switch',type:'button','aria-label':label,
+      'aria-pressed':!!value,onClick:action},value?'On':'Off'));
+  const options=(label,key,entries)=>h('label',{className:'settings-choice'},label,
+    h('select',{value:p[key],onChange:e=>setPreference(key,e.target.value)},entries.map(name=>h('option',{key:name},name))));
+  function preset(){
+    const name=title.trim();
+    if(!name)return;
+    const id='user-'+Date.now();
+    setPreference('presets',list=>[...list.filter(item=>item.name!==name),{id,name,lufs:profile.lufs,peak:profile.peak}].slice(-10));
+    setPreference('profileId',id);setPreference('peakLimit',null);rename('');
+  }
+  function targetControls(){
+    return h(React.Fragment,null,
+      h('label',{className:'settings-choice'},'Reference',h('select',{id:'reference-profile',ref:reference,value:profileId,
+        onChange:e=>{setPreference('profileId',e.target.value);setPreference('peakLimit',null);}},
+        Object.entries(PROFILES).map(([id,item])=>h('option',{key:id,value:id},item.label)),
+        p.presets.map(item=>h('option',{key:item.id,value:item.id},item.name+' · '+item.lufs)),
+        h('option',{value:'custom'},'Custom'))),
+      profileId==='custom'&&h('label',{className:'settings-choice'},'Target · LUFS',h('input',{className:'custom-target',type:'number',
+        min:-60,max:0,step:.1,value:customTarget,onChange:e=>setPreference('customTarget',e.target.value),
+        onBlur:()=>setPreference('customTarget',String(profile.lufs))})),
+      setting('True peak limit','peakLimit',profile.peak,-12,0,.1,'dBTP'),
+      h('div',{className:'settings-choice'},
+        h('button',{'aria-pressed':p.peakLimit==null,onClick:()=>setPreference('peakLimit',null)},'Use preset limit'),
+        profileId.startsWith('user-')&&h('button',{onClick:()=>{
+          setPreference('presets',list=>list.filter(item=>item.id!==profileId));setPreference('profileId','ebu');setPreference('peakLimit',null);
+        }},'Delete preset')),
+      h('div',{className:'settings-options'},h('input',{className:'preset-name',placeholder:'Preset name',maxLength:26,
+        value:title,onChange:e=>rename(e.target.value),onKeyDown:e=>{if(e.key==='Enter')preset();}}),
+        h('button',{onClick:preset,disabled:!title.trim()||(p.presets.length>=10&&!p.presets.some(item=>item.name===title.trim()))},'Save target')),
+    );
+  }
+  function analysisControls(){
+    return h(React.Fragment,null,
+      setting('Dynamics range','drLimit',p.drLimit,MIN_DR,MAX_DR,1,'LU'),
+      setting('DR target','drTarget',p.drTarget,1,MAX_DR,1,'LU'),
+      options('Dialog sensitivity','sensitivity',Object.keys(DIALOG_THRESHOLDS)));
+  }
+  const meterPages=[
+    ['Meter','Targets'],['Analysis','Dynamics & speech'],['Timeline','Project time'],
+    ['Reset','Auto reset'],['Alerts','Warnings'],['Peaks','True peak'],['Display','Appearance']
+  ];
+  const toolPages=[['Files','Audio & export'],['Extrema','Loudness & RMS-M'],['More','RMS-S, TP & PSR'],
+    ['Compare','Loudness & PSR'],['Maxima','PLR & maxima']];
+  const inTools=toolPages.some(([key])=>page===key);
+  const pages=inTools?toolPages:meterPages;
+  const current=pages.findIndex(([key])=>key===page);
+  const activeTab=({Analysis:'Meter',Reset:'Timeline',Peaks:'Alerts',More:'Extrema',Maxima:'Compare'})[page]??page;
+  function flip(delta){
+    setPage(pages[(current+delta+pages.length)%pages.length][0]);
+  }
+  function pagination(){
+    return h('nav',{className:'panel-pages','aria-label':'Page navigation'},
+      h('button',{type:'button',onClick:()=>flip(-1),'aria-label':'Previous page'},'‹'),
+      ...pages.map(([key,name],index)=>h('button',{key,type:'button',className:'page-dot',title:name,
+        'aria-label':name,'aria-current':index===current?'page':undefined,onClick:()=>setPage(key)},h('i'))),
+      h('button',{type:'button',onClick:()=>flip(1),'aria-label':'Next page'},'›'));
+  }
+  function controls(){
+    if(page==='Meter')return targetControls();
+    if(page==='Analysis')return analysisControls();
+    if(page==='Alerts')return h(React.Fragment,null,
+      toggle('Readout warnings','warn'),
+      setting('Integrated tolerance','tolerance',p.tolerance,0,12,.5,'LU'),
+      setting('M maximum','maxM',p.maxM,-60,0,.5,'LUFS'),
+      setting('S maximum','maxS',p.maxS,-60,0,.5,'LUFS'),
+      setting('LRA ceiling','maxLra',p.maxLra,1,40,1,'LU'));
+    if(page==='Peaks')return h(React.Fragment,null,
+      setting('True peak limit','peakLimit',profile.peak,-12,0,.1,'dBTP'),
+      h('label',{className:'settings-choice'},'Peak hold',h('select',{value:p.holdTime,onChange:e=>setPreference('holdTime',Number(e.target.value))},
+        HOLD_TIMES.map(ms=>h('option',{key:ms,value:ms},ms<0?'Infinite':ms===0?'Off':ms/1000+' s')))),
+      setting('TP release','release',p.release,5,120,5,'dB/s'),
+      setting('Overload hold','overload',p.overload,0,10,.5,'s'));
+    if(page==='Timeline')return h(React.Fragment,null,
+      h('div',{className:'settings-choice'},'Ruler',h('div',{className:'settings-options'},['Elapsed','Time Code'].map((name,i)=>
+        h('button',{key:name,'aria-pressed':p.timecode===!!i,onClick:()=>{
+          if(p.timecode!==!!i){setPreference('timecode',!!i);setPreference('resetMask',i?0:p.elapsedReset);}
+        }},name)))),
+      toggle('Click to locate','locate'),toggle('Seek during playback','seekPlay'),
+      toggle('Save graphs in project','saveGraphs'),
+      h('p',{className:'subtle'},'Shift + drag to zoom. Double-click to follow playback.'));
+    if(page==='Reset')return h(React.Fragment,null,
+      ['Stop → Play','Position jump','Loop wrap','Return to zero'].map((label,i)=>
+        toggle(label,'trigger'+i,!!(p.resetMask&(1<<i)),()=>{
+          const mask=p.resetMask^(1<<i);setPreference('resetMask',mask);
+          if(!p.timecode)setPreference('elapsedReset',mask);
+        })),
+      h('p',{className:'subtle'},p.timecode?'Leave resets off to overwrite by project position. Red at the baseline marks partial 3 s windows.':'An unbroken pause and resume keeps the current measurement.'));
+    if(page==='Display')return h(React.Fragment,null,
+      options('Theme','theme',THEMES),
+      h('div',{className:'settings-choice'},'RMS curves',h('div',{className:'settings-options'},SERIES.slice(2).map(item=>h(CurveButton,{key:item.key,item,enabled,setPreference})))),
+      h('button',{onClick:()=>{close();tools.compact();}},p.compact?'Full meter':'Compact meter'),
+      h('button',{title:'Restore default window size and display settings',onClick:()=>{restoreDefaults();close();}},'Reset UI'));
+    return h(ToolPanel,{page:activeTab,second:page!==activeTab,data:tools.data,
+      onFile:()=>{close();audio.current.click();},onExport:tools.exportFile,
+      onLive:()=>{close();tools.live();},onLocate:item=>{close();tools.go(item);}});
+  }
+
+  return h('div', { className: 'history-settings', ref: panel,
+    onBlur: event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) show(false); } },
+    h('input',{ref:audio,type:'file',hidden:true,accept:'audio/*,.wav,.flac,.mp3,.ogg,.aif,.aiff',
+      onChange:e=>{tools.open(e.target.files?.[0]);e.target.value='';}}),
+    h('button',{className:'mini-switch',title:p.compact?'Full meter':'Compact meter',onClick:tools.compact},p.compact?'Full':'Mini'),
+    h('button',{className:'tools-open',title:'Files, statistics and comparison','aria-expanded':open&&inTools,
+      onClick:()=>open&&inTools?close():showPage('Files')},tools.data.file?'File':'Tools'),
+    h('button', { type: 'button', className: 'target-shortcut', title: 'Change loudness reference',
+      'aria-label': 'Change loudness reference, ' + tickLabel(profile.lufs) + ' LUFS',
+      onClick: editTarget }, tickLabel(profile.lufs) + ' LUFS'),
+    h('button', { type: 'button', className: 'gear', title: 'Settings', ref: button,
+      'aria-label': 'Settings', 'aria-expanded': open, 'aria-controls': open ? 'history-settings' : undefined,
+      onClick: () => open&&!inTools?close():showPage('Meter') },
+      h('svg', { viewBox: '0 0 24 24', width: 17, height: 17, fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+        h('path', { d: 'M10 2h4l.6 2.6 2.1 1.2 2.6-.8 2 3.5-2 1.9v3.2l2 1.9-2 3.5-2.6-.8-2.1 1.2L14 22h-4l-.6-2.6-2.1-1.2-2.6.8-2-3.5 2-1.9v-3.2l-2-1.9 2-3.5 2.6.8 2.1-1.2Z' }),
+        h('circle', { cx: 12, cy: 12, r: 3.4 }))),
+    open && h('section', { className: 'settings-panel', id: 'history-settings', role: 'dialog', 'aria-label': 'Meter settings' },
+      h('header',null,h('strong',null,pages[current][1]),
+        h('button',{type:'button',onClick:close,'aria-label':'Close settings'},'×')),
+      h('nav',{className:'tool-tabs'},(inTools?['Files','Extrema','Compare']:['Meter','Timeline','Alerts','Display']).map(key=>
+        h('button',{key,'aria-pressed':activeTab===key,onClick:()=>setPage(key)},key))),
+      h('div',{className:'panel-body'},controls()),pagination()));
+}
+
 function App() {
-  const { view, history, distribution, reset, resetPeak, selectLayout, restoreEditorSize } = useLiveMeter();
   const [preferences, setPreferences] = useState(loadPreferences);
   const { seconds, short, profileId, customTarget, enabled, showStereoPeak, scaleTop, theme, readoutStyle } = preferences;
   const [held, hold] = useState(null);
-  const layout = view.layout;
-  const dynamics = view.dynamics?.layout === layout ? view.dynamics : null;
+  const liveMeter=useLiveMeter(preferences);
+  const {reset,resetPeak,selectLayout,selectBank,restoreEditorSize,snapshots}=liveMeter;
+  const files=useAudioFile(liveMeter.view.eco), file=files.file;
+  const view=file??liveMeter.view;
+  const layout=view.layout;
+  const dynamics=view.dynamics?.layout===layout?view.dynamics:null;
+  const compact=preferences.compact;
+  const history=file?.points??liveMeter.history.current;
+  const timeline=preferences.timecode&&!file&&finite(history.at(-1)?.project);
+  const fullSize=useRef(DEFAULT_EDITOR_SIZE);
+  function changeSize(){
+    if(!compact)fullSize.current={width:Math.max(1050,innerWidth),height:Math.max(545,innerHeight)};
+    setPreference('compact',!compact);
+    restoreEditorSize.current(compact?fullSize.current:MINI_SIZE);
+  }
   const scaleRef = useRef(null);
   const synchronizedPreferences = useRef(null);
   useLayoutEffect(() => {
@@ -1978,41 +3470,111 @@ function App() {
   }, []);
   useEffect(() => { hold(null); }, [layout]);
   const targetValue = Number.parseFloat(customTarget);
-  const profile = profileId === 'custom'
+  const baseProfile = profileId === 'custom'
     ? { ...PROFILES.ebu, lufs: finite(targetValue) ? clamp(Math.round(targetValue * 10) / 10, MIN_CUSTOM_TARGET, CEILING) : PROFILES.ebu.lufs }
-    : PROFILES[profileId];
-  const points = held ?? history.current;
-  const timeWindow = useHistoryWindow(points, seconds);
+    : preferences.presets.find(item=>item.id===profileId)??PROFILES[profileId]??PROFILES.ebu;
+  const profile = { ...baseProfile, peak: preferences.peakLimit ?? baseProfile.peak };
+  const recorded=held?.points??history;
+  const points=timeline?projectGraph(recorded):recorded;
+  const clock=timeline?recorded.at(-1)?.project:undefined;
+  const timeWindow=useHistoryWindow(points,seconds,clock);
+  useLayoutEffect(()=>{hold(null);timeWindow.goLive();},[view.bank,view.run,file,timeline]);
+  const offset=view.offset??0;
+  const locate=position=>navigate(position,preferences.seekPlay).catch(e=>files.notice(e.message));
+  const data={profile,stats:view.statistics?.extrema,dynamics,layout,points,compact,
+    sampleRate:view.sampleRate, file,timeMode:timeline,offset,banks:snapshots.current,
+    name:file?file.name:'Live · '+(view.bank?'B':'A')};
+  const tools={
+    data,compact:changeSize,open:files.analyze,live:files.close,
+    go(item){
+      const t=timeline?item.project:item.time;
+      if(finite(t)){hold(null);timeWindow.anchor(t+seconds/2);}
+      if(!file&&preferences.locate)locate(item.project);
+    },
+    async exportFile(type){
+      try{
+        const blob=type==='Report'?reportText(data):type==='CSV'?csvHistory(points):await historyImage();
+        if(await saveOutput(blob,type==='Report'?'txt':type.toLowerCase(),type))files.notice('Exported '+type);
+      }catch(error){files.notice(error.message);}
+    },
+  };
+  const warnings=[];
+  if(preferences.warn&&dynamics){
+    if(Math.abs(dynamics.integrated-profile.lufs)>preferences.tolerance)warnings.push('integrated');
+    if(dynamics.short>preferences.maxS)warnings.push('short');
+    if(dynamics.momentaryMax>preferences.maxM)warnings.push('moment');
+    if(dynamics.shortMax>preferences.maxS)warnings.push('smax');
+    if(dynamics.high-dynamics.low>preferences.maxLra)warnings.push('range');
+    if(dynamics.truePeakReadout>profile.peak)warnings.push('tp');
+  }
+  const last=history.at(-1)?.time??0;
+  if(history.length&&preferences.overload>0){
+    for(let i=history.length-1;i>=0&&history[i].time>=last-preferences.overload;i--){
+      if(history[i].peak>profile.peak){warnings.push('overload');break;}
+    }
+  }
   const active = SERIES.filter(item => enabled.includes(item.key));
   const fill = active.find(item => item.key === 'lufsShortTerm') ?? active.find(item => item.key === 'lufsMomentary');
-  const histogram = h(Distribution, { bins: distribution.current, reference: profile.lufs, scaleRef, scaleTop, theme, fill });
-  const scaleDrag = useLoudnessDrag(scaleTop, value => {
-    const next = snapScaleTop(value);
-    setPreferences(previous => previous.scaleTop === next ? previous : { ...previous, scaleTop: next });
+  const mode = preferences.historyView;
+  const peakHistory = mode === 'peak', dr = mode === 'dynamics';
+  const mainSeries = dr ? PSR_SERIES : peakHistory ? PEAK_SERIES : null;
+  const controls = dr ? [DR_CONTROL] : peakHistory ? [ALERT_CONTROL] : HISTORY_CONTROLS;
+  const spans = held ? held.dialog : view.statistics?.dialog;
+  const overlays = {
+    timecode:timeline,offset,clock,navigate:preferences.locate&&!file?locate:null,
+    alerts: !dr && preferences.showAlerts, threshold: profile.peak,
+    peakTop: preferences.peakTop, drLimit: preferences.drLimit, drTarget: dr && preferences.showDrTarget ? preferences.drTarget : undefined,
+    dialog: preferences.showDialog && !mainSeries ? (timeline?projectSpans(spans?.[preferences.sensitivity],recorded):spans?.[preferences.sensitivity]) : undefined,
+    gate: preferences.showGate && !mainSeries ? (held ? held.gate : dynamics?.gate) : undefined,
+  };
+  const loudnessDrag = useScaleDrag(scaleTop, value => setPreference('scaleTop', snapScaleTop(value)),
+    SCALE_SPAN, MIN_SCALE_TOP, MAX_SCALE_TOP, CEILING);
+  const peakDrag = useScaleDrag(preferences.peakTop, value => setPreference('peakTop', snapPeakTop(value)),
+    PEAK_SPAN, MIN_PEAK_TOP, MAX_PEAK_TOP, PEAK_CEILING);
+  const dynamicsDrag = useScaleDrag(preferences.drLimit, value => setPreference('drLimit', snapDrLimit(value)),
+    0, MIN_DR, MAX_DR, DEFAULT_DR_LIMIT);
+  const scaleDrag = dr ? dynamicsDrag : peakHistory ? peakDrag : loudnessDrag;
+  const histogram = h(Distribution, {
+    peakTop: preferences.peakTop, drag: scaleDrag,
+    bins: mainSeries ? view.statistics?.[mainSeries.key] ?? EMPTY.distribution : view.distribution,
+    revision: mainSeries ? view.statistics?.revision : 0, reference: peakHistory ? profile.peak : profile.lufs,
+    scaleRef, scaleTop, theme, fill: mainSeries ?? fill, drLimit: preferences.drLimit,
   });
-
   function setPreference(key, value) {
-    setPreferences(previous => ({ ...previous, [key]: typeof value === 'function' ? value(previous[key]) : value }));
+    setPreferences(previous => {
+      const next = typeof value === 'function' ? value(previous[key]) : value;
+      return previous[key] === next ? previous : { ...previous, [key]: next };
+    });
   }
 
   function restoreDefaults() {
-    setPreferences(DEFAULT_PREFERENCES);
+    setPreferences({...DEFAULT_PREFERENCES,presets:preferences.presets});
     hold(null);
-    timeWindow.setOffset(0);
+    timeWindow.goLive();
     restoreEditorSize.current();
   }
 
-  return h('main', { className: 'console', 'data-theme': theme, style: {
+  return h('main', { className: 'console'+(compact?' compact':'')+(file?' file-mode':''), 'data-theme': theme,
+    'data-alert':warnings.join(' '),style: {
     '--default-editor-width': DEFAULT_EDITOR_SIZE.width, '--default-editor-height': DEFAULT_EDITOR_SIZE.height,
     '--minimum-editor-width': `${MIN_EDITOR_SIZE.width}px`, '--minimum-editor-height': `${MIN_EDITOR_SIZE.height}px`,
   } },
-    h('div', { className: `workspace${showStereoPeak ? ' with-stereo-peak' : ''}`,
+    h('div', { className: `workspace${showStereoPeak&&!compact ? ' with-stereo-peak' : ''}`,
       style: { '--peak-channels': layout.labels.length, '--peak-strip': `${150 + 30 * (layout.labels.length - 2)}px` } },
-      h(MeterPanel, { dynamics, layout, profile, short, showStereoPeak, histogram, scaleRef, scaleTop, scaleDrag,
-        resetPeak, resetDisabled: !view.connected || !view.peakResetAvailable,
+      h(MeterPanel, { dynamics, layout, profile, short, showStereoPeak:showStereoPeak&&!compact, histogram:compact?null:histogram, scaleRef, scaleTop,
+        scaleDrag: loudnessDrag, peakTop: preferences.peakTop, peakDrag,
+        resetPeak, resetDisabled: !!file || !view.connected || !view.peakResetAvailable || view.bankPending,
         readoutStyle, onReadoutStyle: value => setPreference('readoutStyle', value) }),
-      h(History, { points, seconds, active, fill, profile, timeWindow, held: !!held, scaleRef, scaleTop, scaleDrag, theme })),
+      !compact&&h(History, { key: file?file.name:view.bank, points, seconds, active: mainSeries ? [mainSeries] : active, fill: mainSeries ?? fill,
+        profile, timeWindow, held: !!held, scaleRef, scaleTop, scaleDrag, theme, overlays,
+        mode, onView: next => setPreference('historyView', next),
+        onSeconds: value => setPreference('seconds', value) })),
     view.error && h('p', { className: 'notice', role: 'alert' }, view.error),
+    files.progress!==null&&h('div',{className:'file-strip',role:'status'},'Analyzing '+Math.round(files.progress*100)+'%',
+      h('button',{onClick:files.stop},'Cancel')),
+    file&&files.progress===null&&h('div',{className:'file-strip'},h('span',{title:file.name},file.name+' · '+file.rate+' Hz'),
+      h('button',{onClick:files.close},'Back to live')),
+    files.message&&h('div',{className:'tool-notice',role:'status'},files.message),
     h('footer', { className: 'control-bar', 'aria-label': 'Meter and history controls' },
       h('div', { className: 'meter-actions', role: 'group', 'aria-label': 'Measurement controls' },
         h('select', { className: 'channel-layout', 'aria-label': 'Channel layout', title: 'Channel layout',
@@ -2024,28 +3586,23 @@ function App() {
           h('button', { 'aria-pressed': short, title: 'Short-term · 3 s', onClick: () => setPreference('short', true) }, 'S')),
         h('button', { 'aria-pressed': showStereoPeak, 'aria-label': 'Show true-peak meters', title: 'Show true-peak meters',
           onClick: () => setPreference('showStereoPeak', value => !value) }, 'TP'),
-        h('button', { disabled: !points.length, 'aria-pressed': !!held,
-          onClick: () => hold(held ? null : points.slice()) }, 'Hold graph'),
-        h('button', { className: 'reset', disabled: !view.connected, onClick: () => { hold(null); reset.current(); } }, 'Reset')),
-      h(HistoryDuration, { seconds, onChange: value => { timeWindow.setOffset(0); setPreference('seconds', value); } }),
-      h('div', { className: 'legend', role: 'group', 'aria-label': 'Visible curves' }, HISTORY_CONTROLS.map(item => {
-        const label = `Show ${item.label} curve`;
-        return h('button', { key: item.key, className: item.unit === 'dBFS' ? 'rms-toggle' : undefined,
-          'aria-pressed': enabled.includes(item.key), title: label, 'aria-label': label,
-          onClick: () => setPreference('enabled', values => values.includes(item.key) ? values.filter(key => key !== item.key) : [...values, item.key]) }, item.short);
+        h('button', { disabled: !!file||!points.length, 'aria-pressed': !!held,
+          onClick: () => hold(held ? null : { points: history.slice(), gate: dynamics?.gate,
+            dialog: Object.fromEntries(Object.entries(view.statistics?.dialog ?? {}).map(([k, list]) => [k, list.map(span => ({ ...span }))])) }) }, 'Hold graph'),
+        h('button', { className: 'reset', title: 'Reset measurement ' + (view.bank ? 'B' : 'A'), disabled: !view.connected || view.bankPending, onClick: () => { hold(null); timeWindow.goLive(); reset.current(); } }, 'Reset')),
+      h('div', { className: 'measurement-banks', role: 'group', 'aria-label': 'Measurement comparison' },
+        ['A', 'B'].map((name, i) => h('button', { type: 'button', key: name, title: 'Measurement ' + name,
+          'aria-label': 'Measurement ' + name, 'aria-pressed': view.bank === i,
+          disabled: !view.connected || !view.bankAvailable || view.bankPending,
+          onClick: () => selectBank.current(i) }, name))),
+      h(HistoryDuration, { seconds, onChange: value => { timeWindow.goLive(); setPreference('seconds', value); } }),
+      h('div', { className: 'legend', role: 'group', 'aria-label': 'Visible curves' }, controls.map(item => {
+        if (item.preference) return h('button', { key: item.preference, 'aria-label': item.label, title: item.label,
+          'aria-pressed': preferences[item.preference], onClick: () => setPreference(item.preference, value => !value) },
+          peakHistory ? 'TP alerts' : item.short);
+        return h(CurveButton, { key: item.key, item, enabled, setPreference });
       })),
-      h('div', { className: 'meter-profile' },
-        h('select', { id: 'reference-profile', 'aria-label': 'Loudness reference', title: 'Loudness reference', value: profileId,
-          onChange: event => setPreference('profileId', event.target.value) },
-          Object.entries(PROFILES).map(([id, item]) => h('option', { key: id, value: id }, item.label)),
-          h('option', { value: 'custom' }, 'Custom')),
-        profileId === 'custom' && h('input', { className: 'custom-target', type: 'number', min: MIN_CUSTOM_TARGET, max: CEILING, step: .1,
-          value: customTarget, 'aria-label': 'Custom LUFS target', title: 'Custom LUFS target',
-          onChange: event => setPreference('customTarget', event.target.value), onBlur: () => setPreference('customTarget', String(profile.lufs)) }),
-        h('button', { title: 'Restore default window size and display settings', onClick: restoreDefaults }, 'Reset UI')),
-      h('select', { className: 'theme-select', 'aria-label': 'Theme', title: 'Theme', value: theme,
-        onChange: event => setPreference('theme', event.target.value) },
-        THEMES.map(name => h('option', { key: name, value: name }, name)))));
+      h(HistorySettings, { preferences, setPreference, profile, restoreDefaults, tools })));
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(h(App));

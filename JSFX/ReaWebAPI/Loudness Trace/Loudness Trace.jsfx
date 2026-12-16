@@ -1,17 +1,18 @@
 desc:Loudness Trace
-version: 0.1.4
+version: 0.1.5
 tags:analysis loudness meter
-changelog: Keep the arrow cursor while dragging the loudness scale. Extend the scale down to -72 LUFS and complete the Momentary trace when Short-term is shown. Show the True Peak meters by default.
+changelog: Refine integrated loudness and PLR at the relative gate. Correct LRA percentile rounding and improve short-term loudness accuracy in quiet passages. Match readout thresholds, TP decay and the 60 LU scale. Improve distribution and history resolution, panning and overview navigation. Add loudness, dynamics and true peak views with peak alerts, an estimated speech activity strip and an integrated loudness gate overlay. Add independent A/B measurements and per-view scale controls. Add project time, transport rules, graph recall, adjustable peak response, warnings, presets, statistics, zoom, offline analysis, export, compact view and A/B deltas.
 provides:
   Loudness Trace.json
   .webui/index.html
   .webui/reaweb_jsfx.inc
 options:no_meter
+options:maxmem=8912896
 options:gmem=LoudnessTraceMeter_v1
 import .webui/reaweb_jsfx.inc
 slider1:0<-70368744177664,70368744177664,1>-ReaWebAPI transport v1
-slider2:peak_eco=0<0,1,1{Standard,Eco}>True Peak mode
-slider3:channel_layout=0<0,3,1{Stereo,5.1,7.1,Mono}>Channel layout
+slider2:peak_eco=0<0,1,1{Standard,Eco}>-True Peak mode
+slider3:channel_layout=0<0,3,1{Stereo,5.1,7.1,Mono}>-Channel layout
 in_pin:Left
 in_pin:Right
 in_pin:Center
@@ -107,15 +108,22 @@ function init_peak_kernel() local(i) (
   loop(62,peak_kernel[62+i]=peak_kernel[61-i]; i+=1;);
 );
 
-function reset_dynamics() (
+function reset_peak_window() (
   peak_active_kernel=peak_eco ? peak_eco_kernel : peak_kernel;
   peak_taps=peak_eco ? 12 : 31;
   memset(peak_history,0,512);
-  memset(peak_blocks,0,16); memset(peak_current_db,-150,16);
+  memset(peak_blocks,0,8); memset(peak_current_db,-150,8);
+  memset(peak_display_db,-150,8);
+  memset(peak_held,-150,8); memset(peak_until,0,8);
   memset(psr_peak_ring,0,300);
   peak_head=0; peak_frames=0;
-  tp_max=-150; peak_readout_max=-150; peak_readout_block=0; peak_readout_dirty=0;
+  peak_readout_block=0; peak_readout_dirty=0;
   psr_pos=0; psr_max_pos=0; psr_maximum=0; psr_sum=0; psr_value=-150;
+);
+function reset_dynamics() (
+  reset_peak_window();
+  memset(peak_maxima,0,8); memset(peak_max_db,-150,8);
+  tp_max=-150; peak_readout_max=-150;
   memset(range_counts,0,range_bins);
   memset(range_levels,0,range_bins);
   memset(range_fenwick,0,range_bins+1);
@@ -124,11 +132,74 @@ function reset_dynamics() (
   range_low=-150; range_high=-150;
 );
 
-function histogram_reset() local(k,q,vh,vb,a0,reference_k) (
-  applied_layout=channel_layout;
-  measured_rate=srate;
-  pause_armed=0; resume_skip=0; measured_end=0;
-  meter_channels=applied_layout==2 ? 8 : applied_layout==1 ? 6 : applied_layout==3 ? 1 : 2;
+// Speech activity features are independent of the BS.1770 signal path.
+// Use the centre for dialogue where present, with the front pair as support.
+// A 256-point Hann analysis at about 12 kHz measures the change in
+// the spectral envelope across 80 ms. Compare shapes, not recording levels.
+function voice_reset() local(k) (
+  voice_decimation=max(1,floor(srate/12000+0.5));
+  voice_pos=voice_phase=voice_sum=voice_history_pos=0;
+  memset(voice_samples,0,256);
+  memset(voice_history,0,8*32);
+  k=0;
+  loop(256,
+    voice_window[k]=0.5-0.5*cos(2*$pi*k/256);
+    k+=1;
+  );
+);
+
+function voice_features() local(i,j,k,previous,energy,total,band,flux,concentration,v) (
+  j=voice_pos; i=0;
+  loop(256,
+    voice_fft[i]=voice_samples[j]*voice_window[i];
+    j=(j+1)&255; i+=1;
+  );
+  fft_real(voice_fft,256);
+  fft_permute(voice_fft,128);
+  // 32 three-bin bands, excluding DC and the lowest rumble bin.
+  total=band=0; i=0; k=4;
+  loop(32,
+    energy=0;
+    loop(6, v=voice_fft[k]; energy+=v*v; k+=1;);
+    voice_bands[i]=energy;
+    total+=energy;
+    i>=1 && i<22 ? band+=energy;
+    i+=1;
+  );
+  previous=voice_history+32*voice_history_pos;
+  voice_history_pos=(voice_history_pos+1)&7;
+  flux=concentration=0; i=0;
+  loop(32,
+    v=total>0.000001 ? voice_bands[i]/total : 0;
+    flux+=abs(previous[i]-v);
+    concentration+=v*v;
+    previous[i]=v;
+    i+=1;
+  );
+  // Pack activity and two unit-interval features in separate bytes.
+  // The time-domain classifier in the WebUI can then revisit stored history.
+  total>0.00006 && band>0.24*total && concentration<0.88 ?
+    65536+256*floor(255*concentration+0.5)+floor(127.5*flux+0.5) : 0;
+);
+
+// Offset the large accumulators instead of copying their contents on the
+// audio thread. The input windows, filters and publication buffer are shared.
+function bind_measurement(index) local(base) (
+  measurement_bank=index;
+  base=index*bank_stride;
+  graph_base=8388608+index*262144;
+  range_counts=base+38000;
+  range_levels=base+100000;
+  histogram_snapshot=base+120128;
+  histogram_bytes=histogram_snapshot+8;
+  integrated_counts=base+126000;
+  integrated_energies=integrated_counts+integrated_bins;
+  range_fenwick=base+150000;
+  range_nodes=base+172000;
+  power_base=ceil((range_nodes+6*range_capacity)/512)*512;
+);
+
+function init_weights() local(k,q,vh,vb,a0,reference_k) (
   // BS.1770 K-weighting. The display includes zero-padded startup windows.
   k=tan($pi*1681.974450955533/srate); q=0.7071752369554196;
   vh=10^(3.999843853973347/20); vb=vh^0.4996667741545416;
@@ -143,22 +214,133 @@ function histogram_reset() local(k,q,vh,vb,a0,reference_k) (
   reference_k=tan($pi*38.13547087602444/48000);
   highpass.b0=(1+reference_k/q+reference_k*reference_k)/a0;
   highpass.b1=-2*highpass.b0; highpass.b2=highpass.b0;
+);
+function histogram_reset() (
+  applied_layout=channel_layout;
+  voice_reset();
+  measured_rate=srate;
+  pause_armed=0; resume_skip=0; measured_end=0;
+  meter_channels=applied_layout==2 ? 8 : applied_layout==1 ? 6 : applied_layout==3 ? 1 : 2;
+  init_weights();
   memset(filter_states,0,32);
   memset(histogram_energy,0,300); memset(histogram_bytes,0,histogram_size);
   memset(rms_energy,0,300); rms_chunk=0;
   rms_m=rms_s=-150;
   meter_hop=max(1,floor(srate/100));
-  hist_hop=2*meter_hop;
+  hist_hop=meter_hop;
+  peak_release_db=release_speed*meter_hop/srate;
   hist_pos=0; hist_frames=0; meter_tick=0; hist_chunk=0; hist_sum=0;
   momentary_lufs=short_lufs=max_momentary_lufs=max_short_lufs=plr_value=-150;
   memset(integrated_counts,0,2*integrated_bins);
   momentary_sum=0; integrated_sum=0; integrated_count=0; integrated_lufs=-150;
-  integrated_last=0;
+  integrated_last=0; relative_gate_lufs=-150;
+  power_head=0; power_pages=0;
   reset_dynamics();
-  short_run+=1; short_tick=0; meter_sent=-2;
-  hist_dirty=1; hist_updates=10;
+  run_serial=run_serial%1073741823+1;
+  short_run=run_serial+measurement_bank*1073741824;
+  short_tick=archive_floor=0; meter_sent=-2;
+  hist_dirty=1; hist_updates=20;
 );
 
+// Preserve the aggregate readings and the short replay tail for each bank.
+// Every swap moves a fixed number of words regardless of session duration.
+function save_measurement(state) (
+  state[0]=short_run;
+  state[1]=short_tick;
+  state[2]=applied_layout;
+  state[3]=measured_rate;
+  state[4]=integrated_lufs;
+  state[5]=integrated_sum;
+  state[6]=integrated_count;
+  state[7]=integrated_last;
+  state[8]=relative_gate_lufs;
+  state[9]=plr_value;
+  state[10]=power_head;
+  state[11]=power_pages;
+  state[12]=max_momentary_lufs;
+  state[13]=max_short_lufs;
+  state[14]=tp_max;
+  state[15]=peak_readout_max;
+  state[16]=range_energy;
+  state[17]=range_count;
+  state[18]=range_max;
+  state[19]=range_root;
+  state[20]=range_used;
+  state[21]=range_overflow;
+  state[22]=range_random;
+  state[23]=range_low;
+  state[24]=range_high;
+  state[28]=archive_floor;
+  state[25]=momentary_lufs; state[26]=short_lufs; state[27]=psr_value;
+  memcpy(state+340,project_times,32);
+  memcpy(state+372,complete_windows,32);
+  memcpy(state+32,peak_maxima,8);
+  memcpy(state+40,peak_max_db,8);
+  memcpy(state+48,short_levels,224);
+  memcpy(state+272,histogram_recent_bin,67);
+);
+
+function restore_measurement(state) (
+  short_run=state[0];
+  short_tick=state[1];
+  applied_layout=state[2];
+  measured_rate=state[3];
+  integrated_lufs=state[4];
+  integrated_sum=state[5];
+  integrated_count=state[6];
+  integrated_last=state[7];
+  relative_gate_lufs=state[8];
+  plr_value=state[9];
+  power_head=state[10];
+  power_pages=state[11];
+  max_momentary_lufs=state[12];
+  max_short_lufs=state[13];
+  tp_max=state[14];
+  peak_readout_max=state[15];
+  range_energy=state[16];
+  range_count=state[17];
+  range_max=state[18];
+  range_root=state[19];
+  range_used=state[20];
+  range_overflow=state[21];
+  range_random=state[22];
+  range_low=state[23];
+  range_high=state[24]; archive_floor=state[28];
+  memcpy(project_times,state+340,32);
+  memcpy(complete_windows,state+372,32);
+  memcpy(peak_maxima,state+32,8);
+  memcpy(peak_max_db,state+40,8);
+  memcpy(short_levels,state+48,224);
+  memcpy(histogram_recent_bin,state+272,67);
+);
+
+// Restart filter memory after a seek without discarding the cumulative bank.
+function restart_windows() (
+  voice_reset(); reset_peak_window();
+  memset(filter_states,0,32);
+  memset(histogram_energy,0,600);
+  hist_pos=hist_frames=hist_chunk=hist_sum=rms_chunk=momentary_sum=0;
+  momentary_lufs=short_lufs=rms_m=rms_s=-150;
+  meter_tick=0; meter_sent=-2; resume_skip=pause_armed=0;
+  hist_dirty=1; hist_updates=20;
+);
+
+function select_measurement(index) local(state) (
+  index!=measurement_bank ? (
+    save_measurement(measurement_slots+measurement_bank*416);
+    bind_measurement(index);
+    state=measurement_slots+index*416;
+    !state[0] || state[2]!=channel_layout || state[3]!=srate ? (
+      memset(peak_reset_tokens,0,3);
+      histogram_reset();
+    ) : (
+      restore_measurement(state);
+      // Only cumulative readings resume. Never combine rolling windows
+      // across unrelated material or carry a filter tail between banks.
+      restart_windows();
+    );
+  );
+);
 function write_u32(address, value) (
   address[0]=value%256;
   address[1]=floor(value/256)%256;
@@ -166,33 +348,102 @@ function write_u32(address, value) (
   address[3]=floor(value/16777216)%256;
 );
 
-function write_level(address, level) (
-  write_u32(address,floor((max(-150,level)+150)*1000000+0.5));
+function write_level(address, level) local(raw,encoded) (
+  raw=(max(-150,level)+150)*1000000;
+  encoded=floor(raw+0.5);
+  // Keep the original side of a half-tenth when packing to micro-units.
+  // Otherwise the WebUI can round a value twice, e.g. 6.5499998 to 6.6.
+  encoded%100000==50000 ? (
+    encoded+=(raw<encoded ? -1 : raw>encoded ? 1 : level<0 ? -1 : 1);
+  );
+  write_u32(address,encoded);
 );
 
 function peak_db(amplitude) (
   amplitude>0 ? max(-150,20*log10(amplitude)) : -150;
 );
 
-function integrated_step() local(energy,level,index,relative,gate,sum,count) (
-  energy=momentary_sum/(40*meter_hop);
-  level=energy>0 ? -0.691+10*log10(energy) : -150;
-  level>=-70 ? (
-    index=min(integrated_bins-1,floor((level+70)*100));
-    integrated_counts[index]+=1; integrated_energies[index]+=energy;
+// Gated statistics use single-precision linear powers. Keep the live M/S
+// filters and the running sums in double precision. Round ties to even.
+function power32(value) local(unit,scaled,whole,fraction) (
+  unit=2^(floor(log(value)/log(2))-23);
+  scaled=value/unit; whole=floor(scaled); fraction=scaled-whole;
+  fraction>0.5 || (!(fraction<0.5) && (whole&1)) ? whole+=1;
+  whole*unit;
+);
+
+// Sorted, aligned pages of 508 powers. Keep the next page, number of items
+// and sum in the header. Only the page crossing the gate needs a partial sum.
+// A split leaves both halves full enough for at least 24 h at 10 updates/s.
+function insert_power(value) local(page,next,size,lo,hi,mid,part,i) (
+  page=power_head;
+  !page && power_capacity>0 ? (
+    power_head=page=power_base; power_pages=1;
+    page[0]=page[1]=page[2]=0;
+  );
+  while(page && page[0] && page[3+page[1]]<value) (page=page[0];);
+  page && page[1]>=508 ? (
+    power_pages<power_capacity ? (
+      next=power_base+512*power_pages; power_pages+=1;
+      next[0]=page[0]; page[0]=next;
+      next[1]=page[1]=254;
+      memcpy(next+4,page+258,254);
+      i=0; part=0;
+      loop(254,part+=next[4+i]; i+=1;);
+      next[2]=part; page[2]-=part;
+      value>=next[4] ? page=next;
+    ) : page=0;
+  );
+  page ? (
+    size=page[1]; lo=0; hi=size;
+    while(lo<hi) (
+      mid=(lo+hi)>>1;
+      page[4+mid]<value ? lo=mid+1 : hi=mid;
+    );
+    // Each move stays within one 64K JSFX memory bank.
+    lo<size ? memcpy(page+5+lo,page+4+lo,size-lo);
+    page[4+lo]=value; page[1]+=1; page[2]+=value;
+  );
+  page;
+);
+
+function integrated_step() local(energy,index,relative,gate,sum,count,page,i) (
+  momentary_lufs>=-70 ? (
+    energy=power32(10^(momentary_lufs/10));
+    // Keep collecting after the page pool fills. Only additional blocks use
+    // the bounded histogram, never discard the earlier individual powers.
+    !insert_power(energy) ? (
+      index=min(integrated_bins-1,floor((momentary_lufs+70)*100));
+      integrated_counts[index]+=1; integrated_energies[index]+=energy;
+      integrated_last=max(integrated_last,index+1);
+    );
     integrated_sum+=energy; integrated_count+=1;
-    integrated_last=max(integrated_last,index);
     relative=integrated_sum/integrated_count*0.1;
+    relative_gate_lufs=10*log10(relative);
     energy>relative ? (
-      gate=max(0,floor((69.309+10*log10(relative))*100));
-      // Only the gate's own bin can contain both passing and failing blocks.
-      gate<=integrated_last && integrated_energies[gate]<relative*integrated_counts[gate] ? gate+=1;
-      sum=0; count=0;
-      loop(max(0,integrated_last-gate+1),
-        sum+=integrated_energies[gate]; count+=integrated_counts[gate]; gate+=1;
+      sum=0; count=0; page=power_head;
+      while(page && page[3+page[1]]<relative) (page=page[0];);
+      page && page[4]<relative ? (
+        i=page[1];
+        while(i>0 && page[3+i]>=relative) (
+          sum+=page[3+i]; count+=1; i-=1;
+        );
+        page=page[0];
       );
-      count>0 && sum>0 ? integrated_lufs=-0.691+10*log10(sum/count);
-      integrated_lufs>=-70 ? plr_value=max(0,tp_max-integrated_lufs);
+      while(page) (
+        sum+=page[2]; count+=page[1]; page=page[0];
+      );
+      integrated_last ? (
+        gate=max(0,floor((70+10*log10(relative))*100));
+        gate<integrated_last && integrated_energies[gate]<relative*integrated_counts[gate] ? gate+=1;
+        loop(max(0,integrated_last-gate),
+          sum+=integrated_energies[gate]; count+=integrated_counts[gate]; gate+=1;
+        );
+      );
+      count>0 && sum>0 ? (
+        integrated_lufs=10*log10(power32(sum/count));
+        plr_value=max(0,tp_max-integrated_lufs);
+      );
     );
   );
 );
@@ -228,6 +479,13 @@ function measure_sample() local(channel,sample,weight,state,history,weighted,wei
     );
     channel+=1;
   );
+  voice_sum+=meter_channels==1 ? spl0 : meter_channels==2 ? (spl0+spl1)*0.5 : (spl0+spl1+4*spl2)/6;
+  voice_phase+=1;
+  voice_phase>=voice_decimation ? (
+    voice_samples[voice_pos]=voice_sum/voice_decimation;
+    voice_pos=(voice_pos+1)&255;
+    voice_sum=voice_phase=0;
+  );
   hist_chunk+=weighted_energy;
   rms_chunk+=raw_energy;
   peak_frames+=1;
@@ -237,11 +495,19 @@ function measure_sample() local(channel,sample,weight,state,history,weighted,wei
       peak=max(peak,peak_blocks[channel]);
       peak_maxima[channel]=max(peak_maxima[channel],peak_blocks[channel]);
       peak_current_db[channel]=peak_db(peak_blocks[channel]);
+      // The strip releases at 60 dB/s on the PCM clock, even if a WebUI
+      // update spans several peaks. Measurements and held maxima stay raw.
+      peak_display_db[channel]=max(peak_current_db[channel],peak_display_db[channel]-peak_release_db);
+      peak_current_db[channel]>=peak_held[channel] || meter_tick>=peak_until[channel] ? (
+        peak_held[channel]=peak_current_db[channel];
+        peak_until[channel]=meter_tick+ceil(peak_hold_ms*srate/(meter_hop*1000));
+      ) : 0;
       peak_max_db[channel]=peak_db(peak_maxima[channel]);
       peak_blocks[channel]=0;
       channel+=1;
     );
-    tp_max=max(tp_max,peak_db(peak));
+    peak_interval_db=peak_db(peak);
+    tp_max=max(tp_max,peak_interval_db);
     peak_readout_max=max(peak_readout_max,peak_db(peak_readout_block));
     peak_readout_block=0;
     // 150 ten-millisecond peaks feed a sliding maximum. Average the last
@@ -365,20 +631,24 @@ function range_mixed_value(rank) local(low,high,mid) (
   low+(high-low)*0.5;
 );
 
-function range_step(level,energy) local(relative,gate,count,low_rank,high_rank,below) (
+function range_step(level) local(energy,relative,gate,count,low_rank,high_rank,below) (
   level>=-70 ? (
+    energy=power32(10^(level/10));
+    level=max(-70,10*log10(energy));
     range_max=max(range_max,level);
     range_energy+=energy; range_count+=1;
     !range_overflow ? range_insert(level);
     range_overflow ? range_add_overflow(level);
     relative=range_energy/range_count*0.01;
     energy>=relative ? (
-      gate=-0.691+10*log10(relative);
+      gate=10*log10(relative);
       below=range_overflow ? range_mixed_below(gate) : range_below(gate);
       count=range_count-below;
       count>0 ? (
-        low_rank=below+floor((count-1)*0.10+0.5);
-        high_rank=below+floor((count-1)*0.95+0.5);
+        // Interpolate the two absolute ranks before rounding. Rounding a
+        // relative offset first can pick the adjacent P95 on half steps.
+        low_rank=floor((range_count-1)*0.10+below*(1-0.10)+0.5);
+        high_rank=floor((range_count-1)*0.95+below*(1-0.95)+0.5);
         range_low=range_overflow ? range_mixed_value(low_rank) : range_value(low_rank);
         range_high=range_overflow ? range_mixed_value(high_rank) : range_value(high_rank);
       );
@@ -387,7 +657,8 @@ function range_step(level,energy) local(relative,gate,count,low_rank,high_rank,b
 );
 
 function send_short_history() local(tick, count, i, slot) (
-  count=min(short_tick,16);
+  // Exclude previous-session samples when graph recall was disabled.
+  count=min(max(0,short_tick-archive_floor),32);
   write_u32(short_packet,short_run);
   write_u32(short_packet+4,short_tick);
   write_u32(short_packet+8,hist_hop);
@@ -400,12 +671,14 @@ function send_short_history() local(tick, count, i, slot) (
   write_level(short_packet+36,max_momentary_lufs);
   write_level(short_packet+40,max_short_lufs);
   write_level(short_packet+44,plr_value);
-  write_u32(short_packet+48,4); // History record version.
+  write_u32(short_packet+48,8); // v8 includes channel holds, project time and window validity.
   write_u32(short_packet+52,applied_layout);
   i=0;
   loop(8,
     write_level(short_packet+56+4*i,peak_current_db[i]);
     write_level(short_packet+88+4*i,peak_max_db[i]);
+    write_level(short_packet+136+4*i,peak_display_db[i]);
+    write_level(short_packet+172+4*i,peak_hold_ms<0 ? peak_max_db[i] : peak_held[i]);
     i+=1;
   );
   write_level(short_packet+120,peak_readout_max);
@@ -415,16 +688,23 @@ function send_short_history() local(tick, count, i, slot) (
     i+=1;
   );
   tick=short_tick-count;
-  i=136;
+  write_level(short_packet+168,relative_gate_lufs);
+  write_u32(short_packet+204,archive_floor);
+  i=208;
   loop(count,
-    slot=tick%16;
+    slot=tick%32;
     write_level(short_packet+i,short_levels[slot]);
     write_level(short_packet+i+4,momentary_levels[slot]);
     write_level(short_packet+i+8,rms_m_levels[slot]);
     write_level(short_packet+i+12,rms_s_levels[slot]);
     write_u32(short_packet+i+16,histogram_recent_bin[slot]);
     write_u32(short_packet+i+20,histogram_recent_count[slot]);
-    tick+=1; i+=24;
+    write_level(short_packet+i+24,peak_levels[slot]);
+    write_level(short_packet+i+28,psr_levels[slot]);
+    write_u32(short_packet+i+32,voice_levels[slot]);
+    write_u32(short_packet+i+36,100000000+floor(project_times[slot]));
+    write_u32(short_packet+i+40,floor((project_times[slot]-floor(project_times[slot]))*1000000+0.5)+2000000*complete_windows[slot]);
+    tick+=1; i+=44;
   );
   reaweb_jsfx_publish(1,short_packet,i,1,sample_index) ? (
     meter_sent=meter_tick;
@@ -432,11 +712,58 @@ function send_short_history() local(tick, count, i, slot) (
   );
 );
 
+// Four rings cover a recent full-resolution tail and progressively older
+// material. Each tier uses exactly one 64K page. Publication never blocks.
+function graph_step(tier) ( tier==0 ? 1 : tier==1 ? 10 : tier==2 ? 100 : 1100; );
+function remember_point(tick,slot) local(tier,step,loc,ts) (
+  tier=0;
+  loop(4,
+    step=graph_step(tier);
+    tick%step==0 ? (
+      loc=graph_base+tier*65536+((tick/step-1)&8191)*8;
+      ts=project_times[slot];
+      loc[0]=ts; loc[1]=momentary_lufs; loc[2]=short_lufs; loc[3]=peak_interval_db;
+      loc[4]=psr_value; loc[5]=rms_m; loc[6]=rms_s;
+      loc[7]=voice_levels[slot]+262144*complete_windows[slot];
+    );
+    tier+=1;
+  );
+);
+function archive_page(out,run,tier,first) local(step,available,n,loc,i) (
+  out[0]=0;
+  run==short_run && first==0 ? (
+    // On editor attachment send the complete distribution and the dormant
+    // bank's comparison values, even when the audio position is stationary.
+    out[0]=1013; out[1]=short_run; out[2]=short_tick;
+    i=0;loop(1000,
+      loc=histogram_bytes+4*i;
+      out[3+i]=loc[0]+256*loc[1]+65536*loc[2]+16777216*loc[3];i+=1;
+    );
+    loc=measurement_slots+(1-measurement_bank)*416;
+    out[1003]=loc[0]>0 && loc[2]==applied_layout && loc[3]==srate;
+    out[1004]=loc[4]; out[1005]=loc[25]; out[1006]=loc[26]; out[1007]=loc[23]; out[1008]=loc[24];
+    out[1009]=loc[27]; out[1010]=loc[9]; out[1011]=loc[12]; out[1012]=loc[13]; out[1013]=loc[15];
+  ) : run==short_run && tier>=0 && tier<=3 && tier==floor(tier) && first>=1 && first==floor(first) ? (
+    step=graph_step(tier);
+    available=floor(short_tick/step);
+    n=min(256,available-first+1);
+    n>0 && first>available-8192 && first*step>archive_floor ? (
+      out[0]=8*n+2; out[1]=short_run; out[2]=first;
+      loc=graph_base+65536*tier;
+      i=0; loop(n,
+        memcpy(out+3+i*8,loc+8*((first+i-1)&8191),8);
+        i+=1;
+      );
+    );
+  );
+  out[0]+1;
+);
+
 function histogram_sample() local(energy,psr_peak,offset,count,slot,bin,chunk,rms_sum) (
   measure_sample();
   hist_frames+=1;
   hist_frames==meter_hop ? (
-    // Sum the current 400 ms directly to avoid residual energy after loud-to-silent transitions.
+    // Recompute the 400 ms window directly after updating the energy ring.
     hist_sum+=hist_chunk-histogram_energy[hist_pos];
     histogram_energy[hist_pos]=hist_chunk;
     rms_energy[hist_pos]=rms_chunk;
@@ -449,6 +776,15 @@ function histogram_sample() local(energy,psr_peak,offset,count,slot,bin,chunk,rm
       chunk=(chunk+1)%300;
     );
     meter_tick+=1;
+    // Rebase the 3 s sum at every rotation and near silence. This prevents
+    // the residue of a loud passage from persisting in the next quiet one.
+    hist_pos==0 || hist_sum<0.000001*meter_hop ? (
+      hist_sum=momentary_sum;
+      loop(260,
+        hist_sum+=histogram_energy[chunk];
+        chunk=(chunk+1)%300;
+      );
+    );
     energy=hist_sum/(300*meter_hop);
     short_lufs=energy>0 ? max(-150,-0.691+10*log10(energy)) : -150;
     momentary_lufs=momentary_sum>0 ? max(-150,-0.691+10*log10(momentary_sum/(40*meter_hop))) : -150;
@@ -456,46 +792,153 @@ function histogram_sample() local(energy,psr_peak,offset,count,slot,bin,chunk,rm
     max_momentary_lufs=max(max_momentary_lufs,momentary_lufs);
     meter_tick%10==0 ? (
       integrated_step();
-      meter_tick>300 ? range_step(short_lufs,energy);
+      meter_tick>300 ? range_step(short_lufs);
     );
     psr_peak=peak_db(psr_sum/150);
     psr_value=(psr_peak>-70 && short_lufs>-70) ? max(0,psr_peak-short_lufs) : -150;
-    meter_tick%2==0 ? (
-      // Both RMS windows use unweighted stereo energy and require a full window.
-      rms_sum=0;
-      chunk=(hist_pos+260)%300;
-      loop(40,
+    // Retain every 10 ms measurement even when the UI receives a batch.
+    // Both RMS windows use unweighted input energy and require a full window.
+    rms_sum=0;
+    chunk=(hist_pos+260)%300;
+    loop(40,
+      rms_sum+=rms_energy[chunk];
+      chunk=(chunk+1)%300;
+    );
+    rms_m=meter_tick>=40 && rms_sum>0 ? max(-150,10*log10(rms_sum/(40*meter_hop))) : -150;
+    meter_tick>=300 ? (
+      loop(260,
         rms_sum+=rms_energy[chunk];
         chunk=(chunk+1)%300;
       );
-      rms_m=meter_tick>=40 && rms_sum>0 ? max(-150,10*log10(rms_sum/(40*meter_hop))) : -150;
-      meter_tick>=300 ? (
-        loop(260,
-          rms_sum+=rms_energy[chunk];
-          chunk=(chunk+1)%300;
+      rms_s=rms_sum>0 ? max(-150,10*log10(rms_sum/(300*meter_hop))) : -150;
+    );
+    slot=short_tick%32;
+    short_levels[slot]=short_lufs;
+    peak_levels[slot]=peak_interval_db;
+    psr_levels[slot]=psr_value;
+    voice_levels[slot]=voice_features();
+    project_times[slot]=monitoring_fx ? -99999999 : project_sample_time;
+    complete_windows[slot]=meter_tick>=300;
+    remember_point(short_tick+1,slot);
+    momentary_levels[slot]=momentary_lufs;
+    rms_m_levels[slot]=rms_m;
+    rms_s_levels[slot]=rms_s;
+    histogram_recent_bin[slot]=histogram_last_bin+1;
+    histogram_recent_count[slot]=0;
+    short_tick+=1;
+    // Tick one establishes the starting position. Count each subsequent
+    // short-term reading once, using its single-precision interval boundary.
+    bin=histogram_last_bin+1;
+    short_tick>1 && short_lufs>-71 && short_lufs<30 ? (
+      bin=short_lufs===0 ? 700 : (sign(short_lufs)*power32(abs(short_lufs))+70)*10;
+      bin=bin<0 ? ceil(bin) : floor(bin); // Truncate toward zero at the lower limit.
+    );
+    bin>=0 && bin<=histogram_last_bin ? (
+      offset=4*bin;
+      count=histogram_bytes[offset]+256*histogram_bytes[offset+1]
+        +65536*histogram_bytes[offset+2]+16777216*histogram_bytes[offset+3]+1;
+      write_u32(histogram_bytes+offset,count);
+      histogram_recent_bin[slot]=bin;
+      histogram_recent_count[slot]=count;
+      hist_dirty=1;
+    );
+    hist_updates=min(hist_updates+1,20);
+  );
+);
+
+// Project persistence. Never write addresses of linked pages to the project.
+// Reconstruct the ordered pages and treap from their values on load.
+function serialize_banks() local(reading,magic,selected,bank,state,valid,serial,tier,n,ix,loc,
+  page,used,count,levels,level,weight,head,old,run,flags) (
+  reading=file_avail(0)>=0;
+  magic=save_graphs ? 15081 : 15082; selected=measurement_bank; flags=save_graphs;
+  !reading || file_avail(0)>0 ? (
+    file_var(0,magic); file_var(0,selected); file_var(0,flags);
+    (magic==15081 || magic==15082) && (selected==0 || selected==1) ? (
+      measurement_slots=62000; bank_stride=4194304; range_capacity=360000;
+      range_bins=20001; integrated_bins=10240; range_path=147000; power_capacity=3456;
+      reading ? (
+        restore_bank=selected; pending_restore=1;
+        memset(measurement_slots,0,832);
+      ) : !pending_restore && short_run>0 ? save_measurement(measurement_slots+selected*416);
+      bank=0;
+      loop(2,
+        bind_measurement(bank);
+        state=measurement_slots+bank*416;
+        valid=state[0]>0;
+        file_var(0,valid);
+        valid==1 ? (
+          // The compact record omits the 32-frame tail and its project times.
+          file_mem(0,state,magic==15082 ? 48 : 416);
+          reading ? (
+            // The high bank bit is not exactly representable in a float.
+            run_serial=run_serial%1073741823+1;
+            state[0]=run_serial+bank*1073741824;
+            state[1]=min(2147483647,max(0,floor(state[1])));
+            state[7]=min(integrated_bins,max(0,floor(state[7])));
+            memset(integrated_counts,0,2*integrated_bins);
+            memset(range_counts,0,range_bins); memset(range_levels,0,range_bins);
+            memset(range_fenwick,0,range_bins+1);
+          );
+          file_mem(0,histogram_bytes,4000);
+          state[7]>0 ? (
+            file_mem(0,integrated_counts,state[7]);
+            file_mem(0,integrated_energies,state[7]);
+          );
+          page=state[10]; used=state[11]; file_var(0,used);
+          used=min(power_capacity,max(0,floor(used))); ix=0;
+          reading ? (state[10]=used>0 ? power_base : 0; state[11]=used;);
+          loop(used,
+            reading ? page=power_base+ix*512;
+            count=page[1]; file_var(0,count);
+            count=max(0,min(508,floor(count)));
+            file_mem(0,page+4,count);
+            reading ? (
+              page[0]=ix+1<used ? page+512 : 0;
+              page[1]=count; page[2]=0;
+              n=0;loop(count,page[2]+=page[n+4]; n+=1;);
+            );
+            ix+=1; page=page[0];
+          );
+          levels=max(0,min(range_capacity,floor(state[20])));
+          reading ? (
+            range_root=range_used=range_overflow=0; range_random=1;
+            ix=0; loop(levels,
+              level=0; weight=1; file_var(0,level); file_var(0,weight);
+              range_insert(level);
+              n=range_root;
+              while(n && (n[0]<level || n[0]>level)) (
+                n[5]+=weight-1; n=level<n[0] ? n[1] : n[2];
+              );
+              n ? (n[4]+=weight-1; n[5]+=weight-1;);
+              ix+=1;
+            );
+            state[19]=range_root;state[20]=range_used;state[22]=range_random;
+          ) : (
+            ix=0; loop(levels,
+              loc=range_nodes+ix*6;
+              level=loc[0]; weight=loc[4]; file_var(0,level); file_var(0,weight);
+              ix+=1;
+            );
+          );
+          state[21] ? (
+            file_mem(0,range_counts,range_bins);
+            file_mem(0,range_levels,range_bins);
+            file_mem(0,range_fenwick,range_bins+1);
+          );
+          tier=0;loop(4,
+            count=min(8192,floor(state[1]/graph_step(tier)));
+            loc=graph_base+tier*65536;
+            count>0 ? (
+              flags ? file_mem(0,loc,8*count) : reading ? memset(loc,0,8*count);
+            );
+            tier+=1;
+          );
+          reading ? state[28]=flags ? max(0,floor(state[28])) : state[1];
         );
-        rms_s=rms_sum>0 ? max(-150,10*log10(rms_sum/(300*meter_hop))) : -150;
+        bank+=1;
       );
-      slot=short_tick%16;
-      short_levels[slot]=short_lufs;
-      momentary_levels[slot]=momentary_lufs;
-      rms_m_levels[slot]=rms_m;
-      rms_s_levels[slot]=rms_s;
-      histogram_recent_bin[slot]=histogram_last_bin+1;
-      histogram_recent_count[slot]=0;
-      short_tick+=1;
-      short_lufs>=-60 ? (
-        // Unsigned little-endian counts at 0.1 LU from −60 to +27 LUFS.
-        bin=min(histogram_last_bin,floor((short_lufs+60)*10+0.5));
-        offset=4*bin;
-        count=histogram_bytes[offset]+256*histogram_bytes[offset+1]
-          +65536*histogram_bytes[offset+2]+16777216*histogram_bytes[offset+3]+1;
-        write_u32(histogram_bytes+offset,count);
-        histogram_recent_bin[slot]=bin;
-        histogram_recent_count[slot]=count;
-        hist_dirty=1;
-      );
-      hist_updates=min(hist_updates+1,10);
+      bind_measurement(selected);
     );
   );
 );
@@ -508,23 +951,27 @@ surround_energy_weight=10^(1.5/10);
 first_samples=32768;
 histogram_energy=33000;
 rms_energy=histogram_energy+300;
-histogram_snapshot=121000;
-histogram_bytes=histogram_snapshot+8;
-histogram_last_bin=870;
+histogram_last_bin=999;
 histogram_size=4*(histogram_last_bin+1);
-histogram_recent_bin=125000;
-histogram_recent_count=125016;
-peak_reset_tokens=histogram_recent_count+16;
+histogram_recent_bin=124544;
+histogram_recent_count=histogram_recent_bin+32;
+peak_reset_tokens=histogram_recent_count+32;
 memset(peak_reset_tokens,0,3);
 short_levels=35700;
-momentary_levels=short_levels+16;
-rms_m_levels=momentary_levels+16;
-rms_s_levels=rms_m_levels+16;
-short_packet=125040;
+momentary_levels=short_levels+32;
+rms_m_levels=momentary_levels+32;
+rms_s_levels=rms_m_levels+32;
+peak_levels=rms_s_levels+32;
+psr_levels=peak_levels+32;
+voice_levels=psr_levels+32;
+project_times=voice_levels+32;
+complete_windows=project_times+32;
+// 208 + 32 * 44 = 1616 words, ending before range_counts.
+short_packet=36100; archive_reply=63000;
+peak_held=59900; peak_until=59908;
+release_speed=60; peak_hold_ms=-1;
+reset_mask=15; save_graphs=1; loop_enabled=loop_begin=loop_end=0;
 integrated_bins=10240;
-integrated_counts=126000;
-integrated_energies=integrated_counts+integrated_bins;
-range_counts=38000;
 range_bins=20001;
 peak_history=58100;
 filter_states=peak_history+512;
@@ -536,23 +983,43 @@ peak_kernel=peak_max_db+8;
 peak_eco_kernel=peak_kernel+124;
 psr_peak_ring=peak_eco_kernel+48;
 psr_avg_ring=psr_peak_ring+150;
+peak_display_db=psr_avg_ring+150;
+voice_samples=60000;
+voice_window=voice_samples+256;
+voice_fft=voice_window+256;
+voice_bands=voice_fft+256;
+voice_history=voice_bands+32;
 // The SDK reserves local words 65536–98303.
-range_levels=100000;
 range_path=147000;
-range_fenwick=150000;
-range_nodes=172000;
-range_capacity=max(0,min(360000,floor((__memtop()-range_nodes)/6)));
+measurement_slots=62000;
+!pending_restore ? memset(measurement_slots,0,832);
+bank_stride=4194304;
+range_capacity=max(0,min(360000,floor((bank_stride-172000)/6)));
+bind_measurement(0);
+power_capacity=max(0,min(3456,floor((bank_stride-power_base)/512)));
+reaweb_jsfx_touch(measurement_slots,832);
 reaweb_jsfx_touch(histogram_energy,600);
-reaweb_jsfx_touch(short_levels,64);
-reaweb_jsfx_touch(histogram_snapshot,histogram_size+8);
-reaweb_jsfx_touch(histogram_recent_bin,560);
-reaweb_jsfx_touch(integrated_counts,2*integrated_bins);
-reaweb_jsfx_touch(range_counts,range_bins);
-reaweb_jsfx_touch(range_levels,range_bins);
+reaweb_jsfx_touch(short_levels,288);
+reaweb_jsfx_touch(voice_samples,voice_history+256-voice_samples);
+reaweb_jsfx_touch(histogram_recent_bin,67);
+reaweb_jsfx_touch(short_packet,1616); reaweb_jsfx_touch(archive_reply,2051);
+reaweb_jsfx_touch(8388608,524288);
+// Preallocate both banks before the first audio block.
+init_bank=0;
+loop(2,
+  bind_measurement(init_bank);
+  reaweb_jsfx_touch(histogram_snapshot,histogram_size+8);
+  reaweb_jsfx_touch(integrated_counts,2*integrated_bins);
+  reaweb_jsfx_touch(range_counts,range_bins);
+  reaweb_jsfx_touch(range_levels,range_bins);
+  reaweb_jsfx_touch(range_fenwick,range_bins+1);
+  reaweb_jsfx_touch(range_nodes,6*range_capacity);
+  power_capacity>0 ? reaweb_jsfx_touch(power_base,512*power_capacity);
+  init_bank+=1;
+);
+bind_measurement(0);
 reaweb_jsfx_touch(range_path,512);
-reaweb_jsfx_touch(range_fenwick,range_bins+1);
-reaweb_jsfx_touch(range_nodes,6*range_capacity);
-reaweb_jsfx_touch(peak_history,1048);
+reaweb_jsfx_touch(peak_history,peak_display_db+8-peak_history);
 init_peak_kernel();
 // ITU-R BS.1770-5 Annex 2. Two phases and their reflected pairs, in Q13.
 peak_eco_kernel[0]=14/8192;
@@ -588,10 +1055,24 @@ epoch=-1; capture=0; monitor_playing=0;
 slider1=reaweb_jsfx_handshake(slider1);
 
 @block
+pending_restore ? (
+  pending_restore=0;
+  bind_measurement(restore_bank);
+  restore_state=measurement_slots+416*restore_bank;
+  // Initialize only shared windows. The aggregate arrays have just been loaded.
+  restore_state[0] && restore_state[3]==srate && restore_state[2]==channel_layout ? (
+    restore_measurement(restore_state);
+    init_weights(); meter_channels=applied_layout==2 ? 8 : applied_layout==1 ? 6 : applied_layout==3 ? 1 : 2;
+    hist_hop=meter_hop=max(1,floor(srate/100)); peak_release_db=release_speed*meter_hop/srate;
+    restart_windows();
+    momentary_lufs=restore_state[25]; short_lufs=restore_state[26]; psr_value=restore_state[27];
+    capture=0; measured_end=0;
+  ) : histogram_reset();
+);
 slider1=reaweb_jsfx_handshake(slider1);
 monitoring_fx=get_host_placement()==-2;
 reaweb_jsfx_service()==1 ? (
-  command_ok=1; command_result=1;
+  command_ok=1; command_result=1; command_length=0;
   reaweb_jsfx_id==0 ? (
     histogram_reset();
     collected=0; pending=0; head=0; tail=0;
@@ -616,14 +1097,35 @@ reaweb_jsfx_service()==1 ? (
     // -1 queries placement without changing the current transport state.
     monitor_state=reaweb_jsfx_value(0);
     monitoring_fx && monitor_state>=0 ? monitor_playing=monitor_state;
+  ) : reaweb_jsfx_id==4 ? (
+    requested_bank=reaweb_jsfx_value(0);
+    requested_bank==0 || requested_bank==1 ? select_measurement(requested_bank) : command_ok=0;
+  ) : reaweb_jsfx_id==5 ? (
+    reset_mask=floor(min(15,max(0,reaweb_jsfx_value(1))));
+    release_speed=min(120,max(5,reaweb_jsfx_value(2)));
+    peak_release_db=release_speed*meter_hop/srate;
+    new_hold=max(-1,min(30000,reaweb_jsfx_value(3)));
+    new_hold!=peak_hold_ms ? memset(peak_until,0,8);
+    peak_hold_ms=new_hold;
+    loop_enabled=reaweb_jsfx_value(4);
+    loop_begin=reaweb_jsfx_value(5); loop_end=reaweb_jsfx_value(6);
+    save_graphs=reaweb_jsfx_value(7)!=0;
+  ) : reaweb_jsfx_id==6 ? (
+    command_length=archive_page(archive_reply,reaweb_jsfx_value(1),reaweb_jsfx_value(2),reaweb_jsfx_value(3));
   );
-  short_packet[0]=command_result; reaweb_jsfx_reply(command_ok ? 0 : 3,short_packet,command_ok);
+  command_length ? reaweb_jsfx_reply(0,archive_reply,command_length) : (
+    short_packet[0]=command_result; reaweb_jsfx_reply(command_ok ? 0 : 3,short_packet,command_ok);
+  );
 );
 // The hardware mix follows any playing project. The editor supplies that state.
 was_capturing=capture;
 was_meter_active=meter_active;
 pcm_active=reaweb_jsfx_stream_active(0);
+previous_measurements=measurements_active;
 measurements_active=reaweb_jsfx_stream_active(1);
+measurements_active && !previous_measurements ? (
+  hist_dirty=1; hist_updates=20; meter_sent=-2;
+);
 meter_active=pcm_active || measurements_active;
 capture=meter_active && (monitoring_fx ? monitor_playing : (play_state&1));
 transport_changed=!monitoring_fx && epoch!=reaweb_jsfx_clock_epoch;
@@ -640,9 +1142,17 @@ meter_active && (!monitoring_fx || capture) ? (
     resume_pause ? (
       resume_skip=max(0,floor((measured_end-play_position)*srate+0.5));
       pause_armed=0;
-    ) : histogram_reset();
+    ) : (
+      // Classify loop wraps only at the active host loop boundaries.
+      loop_wrap=was_capturing && loop_enabled && loop_end>loop_begin
+        && abs(play_position-loop_begin)<=2*block_seconds && abs(measured_end-loop_end)<=2*block_seconds;
+      reset_reason=loop_wrap ? 4 : !was_capturing ? 1 : 2;
+      at_start=!loop_wrap && abs(play_position)<block_seconds;
+      (reset_mask&reset_reason) || (at_start && (reset_mask&8)) ? histogram_reset() : restart_windows();
+    );
   );
 );
+project_sample_time=play_position;
 capture && !monitoring_fx && resume_skip<samplesblock ? measured_end=play_position+block_seconds;
 (!capture || !pcm_active || transport_changed || rate_changed) ? (
   collected=0; pending=0; head=0; tail=0;
@@ -656,18 +1166,23 @@ while(pending>0 && can_publish) (
   can_publish=reaweb_jsfx_publish(0,pcm+4096*head,2*packet_frames,2,first_samples[head]);
   can_publish ? (head=(head+1)%8; pending-=1;);
 );
-measurements_active && short_run>0 && (peak_readout_dirty || meter_tick-meter_sent>=2
-  || (!capture && meter_tick>meter_sent)) ? send_short_history();
+measurements_active && short_run>0 && (peak_readout_dirty || meter_tick>meter_sent) ? send_short_history();
 // Periodic snapshots recover any buckets missed when an editor falls behind.
-hist_dirty && (hist_updates>=10 || !capture) && reaweb_jsfx_stream_active(1) ? (
+hist_dirty && (hist_updates>=20 || !capture) && reaweb_jsfx_stream_active(1) ? (
   write_u32(histogram_snapshot,short_run);
   write_u32(histogram_snapshot+4,short_tick);
-  reaweb_jsfx_publish(1,histogram_snapshot,histogram_size+8,1,sample_index) ? (hist_dirty=0; hist_updates=0;);
+  reaweb_jsfx_publish(1,histogram_snapshot,histogram_size+8,1,sample_index) ? (
+    hist_dirty=0; hist_updates=0;
+    // A consumer may coalesce messages from one audio block. Repeat the
+    // matching readout on the next block even when the transport is idle.
+    meter_sent=-2;
+  );
 );
 
 @sample
 // Analysis is a tap. The effect leaves both output samples untouched.
 capture ? (
+  project_sample_time+=1/srate;
   resume_skip>0 ? resume_skip-=1 : histogram_sample();
 );
 capture && pcm_active && pending<8 ? (
@@ -683,3 +1198,8 @@ capture && pcm_active && pending<8 ? (
   );
 );
 sample_index+=1;
+@serialize
+serialize_banks();
+
+@gfx
+0;
