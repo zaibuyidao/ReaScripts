@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="68da8f20a6b19a2c949a2d0a03828c5e5fddf38e">
+<index version="1" name="zaibuyidao Scripts" commit="675f8de6b8cdd014d6cdf62a9a9340d357ac98d3">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -2119,6 +2119,13 @@ Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></chan
         <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/68da8f20a6b19a2c949a2d0a03828c5e5fddf38e/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
         <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/68da8f20a6b19a2c949a2d0a03828c5e5fddf38e/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
         <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/68da8f20a6b19a2c949a2d0a03828c5e5fddf38e/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.6" time="2026-12-16T05:27:04Z">
+        <changelog><![CDATA[Add English, Simplified and Traditional Chinese, Japanese, Korean, French and Ukrainian interfaces and localized text reports. Remember the display language.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/675f8de6b8cdd014d6cdf62a9a9340d357ac98d3/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/675f8de6b8cdd014d6cdf62a9a9340d357ac98d3/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/675f8de6b8cdd014d6cdf62a9a9340d357ac98d3/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/675f8de6b8cdd014d6cdf62a9a9340d357ac98d3/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
       </version>
     </reapack>
   </category>
