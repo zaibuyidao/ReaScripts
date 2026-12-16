@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="c49d4bb012ab89db04bdda53736f4678e67dec27">
+<index version="1" name="zaibuyidao Scripts" commit="68da8f20a6b19a2c949a2d0a03828c5e5fddf38e">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -2112,6 +2112,13 @@ Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></chan
         <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/7a1b576c1e7c9a780bb86b6ab6a1e50b506d98bc/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
         <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/7a1b576c1e7c9a780bb86b6ab6a1e50b506d98bc/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
         <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/7a1b576c1e7c9a780bb86b6ab6a1e50b506d98bc/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.5" time="2026-12-16T03:40:21Z">
+        <changelog><![CDATA[Refine integrated loudness and PLR at the relative gate. Correct LRA percentile rounding and improve short-term loudness accuracy in quiet passages. Match readout thresholds, TP decay and the 60 LU scale. Improve distribution and history resolution, panning and overview navigation. Add loudness, dynamics and true peak views with peak alerts, an estimated speech activity strip and an integrated loudness gate overlay. Add independent A/B measurements and per-view scale controls. Add project time, transport rules, graph recall, adjustable peak response, warnings, presets, statistics, zoom, offline analysis, export, compact view and A/B deltas.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/68da8f20a6b19a2c949a2d0a03828c5e5fddf38e/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/68da8f20a6b19a2c949a2d0a03828c5e5fddf38e/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/68da8f20a6b19a2c949a2d0a03828c5e5fddf38e/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/68da8f20a6b19a2c949a2d0a03828c5e5fddf38e/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
       </version>
     </reapack>
   </category>
