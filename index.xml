@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="675f8de6b8cdd014d6cdf62a9a9340d357ac98d3">
+<index version="1" name="zaibuyidao Scripts" commit="94bbffdb680a2bd8e5454bde2a305b68c2102423">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -2126,6 +2126,13 @@ Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></chan
         <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/675f8de6b8cdd014d6cdf62a9a9340d357ac98d3/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
         <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/675f8de6b8cdd014d6cdf62a9a9340d357ac98d3/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
         <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/675f8de6b8cdd014d6cdf62a9a9340d357ac98d3/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.7" time="2026-12-16T18:08:01Z">
+        <changelog><![CDATA[Keep the level bar clear of the live readout and unit labels in Mini mode.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/94bbffdb680a2bd8e5454bde2a305b68c2102423/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/94bbffdb680a2bd8e5454bde2a305b68c2102423/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/94bbffdb680a2bd8e5454bde2a305b68c2102423/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/94bbffdb680a2bd8e5454bde2a305b68c2102423/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
       </version>
     </reapack>
   </category>
