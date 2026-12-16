@@ -1,7 +1,7 @@
 desc:Loudness Trace
-version: 0.1.5
+version: 0.1.6
 tags:analysis loudness meter
-changelog: Refine integrated loudness and PLR at the relative gate. Correct LRA percentile rounding and improve short-term loudness accuracy in quiet passages. Match readout thresholds, TP decay and the 60 LU scale. Improve distribution and history resolution, panning and overview navigation. Add loudness, dynamics and true peak views with peak alerts, an estimated speech activity strip and an integrated loudness gate overlay. Add independent A/B measurements and per-view scale controls. Add project time, transport rules, graph recall, adjustable peak response, warnings, presets, statistics, zoom, offline analysis, export, compact view and A/B deltas.
+changelog: Add English, Simplified and Traditional Chinese, Japanese, Korean, French and Ukrainian interfaces and localized text reports. Remember the display language.
 provides:
   Loudness Trace.json
   .webui/index.html
@@ -132,55 +132,199 @@ function reset_dynamics() (
   range_low=-150; range_high=-150;
 );
 
-// Speech activity features are independent of the BS.1770 signal path.
-// Use the centre for dialogue where present, with the front pair as support.
-// A 256-point Hann analysis at about 12 kHz measures the change in
-// the spectral envelope across 80 ms. Compare shapes, not recording levels.
-function voice_reset() local(k) (
-  voice_decimation=max(1,floor(srate/12000+0.5));
-  voice_pos=voice_phase=voice_sum=voice_history_pos=0;
-  memset(voice_samples,0,256);
-  memset(voice_history,0,8*32);
-  k=0;
-  loop(256,
-    voice_window[k]=0.5-0.5*cos(2*$pi*k/256);
-    k+=1;
+// Dialogue activity uses a separate 16 kHz analysis stream. All windows run
+// on audio time, including while D is hidden. No look-ahead in the renderer.
+function voice_reset() local(i,p,t,w,a,n,sum) (
+  voice_pcm=voice_base;
+  voice_fft=voice_base+1024;
+  voice_prev=voice_base+2048;
+  voice_energy=voice_base+2560;
+  voice_z=voice_base+2816;
+  voice_var=voice_base+2944;
+  voice_slope=voice_base+3072;
+  voice_flow=voice_base+3136;
+  voice_ac=voice_base+3168;
+  voice_work=voice_base+3424;
+  voice_bins=voice_base+3680;
+  voice_scores=voice_base+3940;
+  voice_ranks=voice_base+3944;
+  voice_ring=voice_base+3968;
+  memset(voice_base,0,4096);
+  voice_chunks=voice_negative=voice_elapsed=voice_pos=0;
+  voice_fill=32; voice_next=19;
+  voice_window=voice_base+4096;
+  voice_filter=voice_window+1536;
+  voice_rate!=srate ? (
+    voice_rate=srate;
+    i=0;
+    loop(1024, voice_window[i]=.54-.46*cos(2*$pi*(i+.5)/1024); i+=1;);
+    i=0;
+    loop(512, voice_window[1024+i]=.54-.46*cos(2*$pi*(i+.5)/512); i+=1;);
+    // Fractional-delay Blackman-Harris FIR. Normalize each phase for unity DC.
+    p=0;
+    loop(32,
+      n=voice_filter+39*p; sum=i=0;
+      loop(39,
+        t=i-19-p/32;
+        a=$pi*t*min(1,16000/srate)/1.03;
+        w=$pi*t/19;
+        n[i]=abs(t)>19 ? 0 : (t==0 ? 1 : sin(a)/a)*
+             (.35875+.48829*cos(w)+.14128*cos(2*w)+.01168*cos(3*w));
+        sum+=n[i]; i+=1;
+      );
+      i=0; loop(39, n[i]/=sum; i+=1;);
+      p+=1;
+    );
   );
 );
 
-function voice_features() local(i,j,k,previous,energy,total,band,flux,concentration,v) (
-  j=voice_pos; i=0;
-  loop(256,
-    voice_fft[i]=voice_samples[j]*voice_window[i];
-    j=(j+1)&255; i+=1;
-  );
-  fft_real(voice_fft,256);
-  fft_permute(voice_fft,128);
-  // 32 three-bin bands, excluding DC and the lowest rumble bin.
-  total=band=0; i=0; k=4;
-  loop(32,
-    energy=0;
-    loop(6, v=voice_fft[k]; energy+=v*v; k+=1;);
-    voice_bands[i]=energy;
-    total+=energy;
-    i>=1 && i<22 ? band+=energy;
+function voice_periodicity(src,offset,n,lag) local(i,avg,v,peak,den,filtered) (
+  i=avg=0;
+  loop(n, avg+=src[i]; i+=1;);
+  avg/=n; i=0;
+  loop(n, voice_work[i]=src[(offset+i)&(n-1)]-avg; i+=1;);
+  peak=den=i=0;
+  loop(n,
+    v=mem_multiply_sum(voice_work,voice_work+i,n-i);
+    n==128 ? (
+      v/=max(0.00000000000000000001,avg*avg);
+      // Preserve two raw correlations for a finite three-window average.
+      filtered=v+.5*voice_ac[i]+.25*voice_ac[128+i];
+      voice_ac[128+i]=voice_ac[i]; voice_ac[i]=v;
+      v=avg>0 ? filtered : 0;
+    );
+    i==0 ? den=v : i>=lag ? peak=max(v,peak);
     i+=1;
   );
-  previous=voice_history+32*voice_history_pos;
-  voice_history_pos=(voice_history_pos+1)&7;
-  flux=concentration=0; i=0;
-  loop(32,
-    v=total>0.000001 ? voice_bands[i]/total : 0;
-    flux+=abs(previous[i]-v);
-    concentration+=v*v;
-    previous[i]=v;
-    i+=1;
-  );
-  // Pack activity and two unit-interval features in separate bytes.
-  // The time-domain classifier in the WebUI can then revisit stored history.
-  total>0.00006 && band>0.24*total && concentration<0.88 ?
-    65536+256*floor(255*concentration+0.5)+floor(127.5*flux+0.5) : 0;
+  peak/max(0.000000000000001,den);
 );
+
+
+function voice_decide() local(i,j,slot,x,m,e,z,b,c,flux,tilt,dips,skew,ratio,shortAc,longAc,score,total) (
+  slot=voice_chunks*4; i=flux=m=0;
+  loop(32, flux+=voice_flow[i]; i+=1;);
+  flux=flux>0.0000000032 ? log(flux/32) : 0;
+  i=0; loop(64, m+=voice_slope[i]; i+=1;);
+  m/=64; i=tilt=0;
+  loop(64, x=voice_slope[i]-m; tilt+=x*x*x; i+=1;);
+  tilt=abs(tilt)>0.0000000064 ? log(abs(tilt)/64) : 0;
+
+  // Read the most recent 128 subframes in their fixed ring slots.
+  memset(voice_bins,0,257);
+  i=e=z=0;
+  loop(128,
+    j=slot-128+((i-slot)&127);
+    voice_work[i]=voice_energy[j&255]; e+=voice_work[i];
+    x=voice_z[i]; z+=x; voice_bins[x]+=1; i+=1;
+  );
+  e/=512; z/=128; i=b=c=dips=0;
+  loop(128,
+    i>0 && voice_work[i-1]>e && voice_work[i]<e ? dips+=1;
+    x=voice_z[i]-z; b+=x*x; c+=x*x*x; i+=1;
+  );
+  skew=(c/128)/max(0.000000000000001,(b/128)^1.5);
+  i=j=0;
+  while(j<64)(j+=voice_bins[i]; i+=1;);
+  ratio=i-1;
+  while(j<65)(j+=voice_bins[i]; i+=1;);
+  ratio=(ratio+i-1)/max(0.000000000000001,2*z);
+  shortAc=voice_periodicity(voice_var,slot,128,10);
+  longAc=voice_periodicity(voice_energy,slot,256,30);
+  // Additive classifier calibrated with separate speech and non-speech mixes.
+  score=-1.173
+      + (flux>=5.694575 ? 2.248 : 0)
+      + (flux>=5.80738 ? 0.887 : 0)
+      + (flux>=5.82215 ? 0.815 : 0)
+      + (tilt>=-10.88839 ? 0.294 : 0)
+      + (dips>=5.5 ? 0.202 : 0)
+      + (dips>=6.5 ? 0.169 : 0)
+      + (skew>=1.44082 ? 1.531 : 0)
+      - (ratio>=0.84475 ? 0.826 : 0)
+      - (ratio>=0.86258 ? 0.525 : 0)
+      - (ratio>=0.8666 ? 0.129 : 0)
+      - (shortAc>=0.19429 ? 0.164 : 0)
+      - (shortAc>=0.19609 ? 0.587 : 0)
+      - (shortAc>=0.20084 ? 0.653 : 0)
+      - (longAc>=0.24534 ? 0.918 : 0);
+  j=(voice_chunks/8-4)&3;
+  voice_scores[j]=score;
+  total=voice_scores[0]+voice_scores[1]+voice_scores[2]+voice_scores[3];
+  voice_ranks[j]=total>=.5 ? 3 : total>=0 ? 2 : total>=-.5 ? 1 : 0;
+);
+
+function voice_frame() local(i,j,k,n,x,y,s,q,z,m,p,level,slope,diff,total,prev) (
+  p=i=0;
+  loop(1024, p=max(p,abs(voice_pcm[i])); i+=1;);
+  p<1 ? memset(voice_pcm,0,1024);
+  k=i=0;
+  loop(4,
+    z=s=q=0;
+    loop(256,
+      x=voice_pcm[i]; s+=x; q+=x*x;
+      z+=(x<0)!=voice_negative; voice_negative=x<0; i+=1;
+    );
+    n=4*voice_chunks+k; k+=1;
+    voice_z[n&127]=z;
+    voice_energy[n&255]=q/256;
+    voice_var[n&127]=max(0,q/256-(s/256)*(s/256));
+  );
+  // Two spectral slopes and one normalized inter-frame flux per 64 ms.
+  k=0;
+  loop(2,
+    n=voice_pcm+512*k;
+    i=s=level=slope=0;
+    loop(512, x=n[i]; level+=abs(x); s+=x; i+=1;);
+    level>=5120 ? (
+      i=0; m=s/512;
+      loop(512, voice_fft[i]=(n[i]-m)*voice_window[1024+i]; i+=1;);
+      fft_real(voice_fft,512); fft_permute(voice_fft,256);
+      voice_fft[1]=0; i=0;
+      loop(256,
+        x=voice_fft[2*i]; y=voice_fft[2*i+1];
+        slope+=(i-127.5)*log(max(0.000000000001,(x*x+y*y)*.25)); i+=1;
+      );
+    );
+    voice_slope[(2*voice_chunks+k)&63]=slope*10/(log(10)*1398080);
+    k+=1;
+  );
+  i=0; m=1/max(1,p);
+  loop(1024, voice_fft[i]=voice_pcm[i]*m*voice_window[i]; i+=1;);
+  fft_real(voice_fft,1024); fft_permute(voice_fft,512);
+  voice_fft[1]=0; i=diff=total=0;
+  loop(512,
+    x=voice_fft[2*i]; y=voice_fft[2*i+1];
+    q=x*x+y*y; prev=voice_prev[i]; voice_prev[i]=sqrt(q);
+    total+=q+prev*prev;
+    i>=7 && i<500 ? (s=voice_prev[i]-prev; diff+=s*s;);
+    i+=1;
+  );
+  voice_flow[voice_chunks&31]=1024*diff/max(0.000000000000000001,total);
+  voice_chunks+=1;
+  voice_chunks>=32 && (voice_chunks&7)==0 ? voice_decide();
+);
+
+function voice_push(x) local(pos,phase) (
+  pos=voice_pos;
+  voice_ring[pos]=voice_ring[pos+64]=32768*x;
+  while(voice_next<1)(
+    phase=max(0,min(31,floor(voice_next*32+.000001)));
+    voice_pcm[voice_fill]=mem_multiply_sum(voice_ring+pos+26,voice_filter+39*phase,39);
+    voice_fill+=1;
+    voice_fill==1024 ? (voice_frame(); voice_fill=0;);
+    voice_next+=srate/16000;
+  );
+  voice_next-=1; voice_pos=(pos+1)&63; voice_elapsed+=1;
+);
+
+// Bit 17 marks a classified packet. Two sensitivity bits and the age in
+// 16 kHz samples let the WebUI recover exact 512 ms boundaries after reload.
+function voice_features() local(j,age) (
+  j=floor((voice_elapsed-1)*16000/(8192*srate))-4;
+  age=max(0,min(8192,floor(voice_elapsed*16000/srate+.5)-(4+j)*8192));
+  j<0 ? 139265 : 131072+16384*voice_ranks[j&3]+age;
+);
+
+
 
 // Offset the large accumulators instead of copying their contents on the
 // audio thread. The input windows, filters and publication buffer are shared.
@@ -479,13 +623,7 @@ function measure_sample() local(channel,sample,weight,state,history,weighted,wei
     );
     channel+=1;
   );
-  voice_sum+=meter_channels==1 ? spl0 : meter_channels==2 ? (spl0+spl1)*0.5 : (spl0+spl1+4*spl2)/6;
-  voice_phase+=1;
-  voice_phase>=voice_decimation ? (
-    voice_samples[voice_pos]=voice_sum/voice_decimation;
-    voice_pos=(voice_pos+1)&255;
-    voice_sum=voice_phase=0;
-  );
+  voice_push(meter_channels==1 ? spl0 : meter_channels==2 ? spl0+spl1 : spl2+.25*(spl0+spl1));
   hist_chunk+=weighted_energy;
   rms_chunk+=raw_energy;
   peak_frames+=1;
@@ -984,11 +1122,8 @@ peak_eco_kernel=peak_kernel+124;
 psr_peak_ring=peak_eco_kernel+48;
 psr_avg_ring=psr_peak_ring+150;
 peak_display_db=psr_avg_ring+150;
-voice_samples=60000;
-voice_window=voice_samples+256;
-voice_fft=voice_window+256;
-voice_bands=voice_fft+256;
-voice_history=voice_bands+32;
+// Shared analysis workspace, before bank B range_counts.
+voice_base=4200000;
 // The SDK reserves local words 65536–98303.
 range_path=147000;
 measurement_slots=62000;
@@ -1000,7 +1135,7 @@ power_capacity=max(0,min(3456,floor((bank_stride-power_base)/512)));
 reaweb_jsfx_touch(measurement_slots,832);
 reaweb_jsfx_touch(histogram_energy,600);
 reaweb_jsfx_touch(short_levels,288);
-reaweb_jsfx_touch(voice_samples,voice_history+256-voice_samples);
+reaweb_jsfx_touch(voice_base,8192);
 reaweb_jsfx_touch(histogram_recent_bin,67);
 reaweb_jsfx_touch(short_packet,1616); reaweb_jsfx_touch(archive_reply,2051);
 reaweb_jsfx_touch(8388608,524288);
