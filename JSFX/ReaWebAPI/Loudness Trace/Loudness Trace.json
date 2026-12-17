@@ -20,7 +20,7 @@
         }}, "result": {"type": "boolean"}},
         {"id": "monitor-transport", "args": {"type": "number", "minimum": -1, "maximum": 1}, "result": {"type": "boolean"}},
         {"id": "select-state", "args": {"type": "number", "minimum": 0, "maximum": 1}, "result": {"type": "boolean"}},
-        {"id": "meter-options", "args": {"type": "array", "minItems": 7, "maxItems": 7, "items": {"type": "number", "minimum": -100000000, "maximum": 100000000}}, "result": {"type": "boolean"}},
+        {"id": "meter-options", "args": {"type": "array", "minItems": 7, "maxItems": 8, "items": {"type": "number", "minimum": -100000000, "maximum": 100000000}}, "result": {"type": "boolean"}},
         {"id": "read-history", "args": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type":"number", "minimum": 0, "maximum": 2147483647}}, "result": {"type": "array", "maxItems": 2050, "items": {"type":"number", "minimum": -1000000000, "maximum": 2147483647}}}
       ],
       "streams": [

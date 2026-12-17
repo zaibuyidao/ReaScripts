@@ -215,6 +215,70 @@
       --mode-active-ink: #51203d; --mode-focus: #703251; --mode-hover: #fff3faad;
       --mode-shadow: none; --mode-selected-shadow: none;
     }
+    /* Meter layouts · the side ticks and LRA brackets span the entire group. */
+    .meter-housing:is([data-bars="dualBars"],[data-bars="tripleBars"]) {
+      --bar-width: 40px; padding-right: 8px; padding-left: 23px;
+    }
+    .meter-housing[data-bars="dualBars"] .meter-track { width: 16px; }
+    .meter-housing[data-bars="dualBars"] [data-bar="S"] { left: calc(var(--bar-left) + 24px); }
+    .meter-housing[data-bars="tripleBars"] .meter-track { width: 10px; }
+    .meter-housing[data-bars="tripleBars"] [data-bar="S"] { left: calc(var(--bar-left) + 30px); }
+    .psr-bar { position:absolute; left:calc(var(--bar-left) + 13px); width:14px; border-radius:1px; }
+    .bar-values {
+      position:absolute; left:calc(var(--bar-left) + 20px); bottom:39px; transform:translateX(-50%);
+      display:flex; background:var(--readout-surface); border:1px solid var(--peak-border);
+      border-radius:4px; color:var(--main-reading); font:600 13px/22px var(--mono); white-space:nowrap;
+    }
+    .bar-values output { width:45px; text-align:center; }
+    .bar-values output+output { border-left:1px solid var(--peak-border); }
+    .bar-values+span { width:58px; font-size:12px; white-space:pre; }
+    .meter-housing[data-bars="dualBars"] .bar-values+span { word-spacing:11px; }
+    .meter-housing[data-bars="tripleBars"] .bar-values+span { word-spacing:3px; }
+    .meter-body { justify-content:center; }
+    .meter-body:not(:has(.meter-housing)) .distribution {
+      margin-top: 7px;
+      margin-bottom: calc(var(--history-label-space) + var(--overview-height) - 1px);
+    }
+    .meter-body .readout-style { min-width:0; }
+    .meter-data .dia-range dt { white-space:nowrap; }
+    .file-mode .selection-badge { top:53px; }
+    .bar-values+span { font-family:var(--mono); }
+    .meter-body:has(.meter-data:only-child) { grid-template-columns:160px !important; }
+    .meter-body:has(.meter-housing:only-child) { grid-template-columns:162px !important; }
+    .settings-panel .page-dot { width:20px; padding:0; }
+    .settings-panel .limit-value { width:96px; border-radius:5px; padding:5px; }
+    .settings-panel [data-page="Setups"] .settings-options { display:flex; gap:5px; }
+    .settings-panel [data-page="Setups"] button { font-size:11px; padding-inline:6px; }
+    .settings-panel [data-page="Setups"] .settings-options button { flex:auto; }
+    .settings-panel [data-page="Setups"] .save-setup { flex:0 0 auto !important; }
+    .settings-panel .panel-body > select { max-width:100%; width:100%; }
+    .selection-badge {
+      position:absolute; left:52px; top:12px; display:flex; align-items:center; gap:5px; max-width:calc(100% - 56px);
+      background:var(--tooltip-bg); color:var(--tooltip-ink); font-size:11px; padding:3px 6px; border-radius:4px;
+    }
+    .selection-badge button { min-height:20px; background:none; color:inherit; border:0; padding:0 5px; font-size:16px; }
+    .selection-badge span { overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+    .plot-area:has(.region-action[aria-pressed="true"]) canvas { cursor:crosshair; }
+    .resume-tab { position:fixed;bottom:40px;left:4px;background:var(--footer-active);color:var(--footer-active-ink);font-size:10px; }
+    .control-bar :is(.pause-int,.pause-all) { padding-inline:6px; min-width:26px; }
+    .console[data-alert~="diaRange"] .dia-range .readout-number,
+    .console[data-alert~="psr"] .psr .readout-number,
+    .console[data-alert~="plr"] .plr .readout-number { color:var(--peak-alert); }
+    .console { --low-alert: #ffbd55; }
+    .console:is([data-theme="Warm"],[data-theme="Cool"],[data-theme="Pink"]) { --low-alert: #945100; }
+    .console[data-under~="diaRange"] .dia-range .readout-number,
+    .console[data-under~="integrated"] .integrated .readout-number,
+    .console[data-under~="short"] .short-term .readout-number,
+    .console[data-under~="range"] .reading-line.lra .readout-number,
+    .console[data-under~="moment"] .reset-peak:nth-last-child(3) .readout-number,
+    .console[data-under~="smax"] .reset-peak:nth-last-child(2) .readout-number,
+    .console[data-under~="tp"] .reset-peak:last-child .readout-number,
+    .console[data-under~="psr"] .psr .readout-number,
+    .console[data-under~="plr"] .plr .readout-number { color:var(--low-alert); }
+    @media (max-width:1120px) {
+      .console:not(.compact) .control-bar { gap:5px; padding-inline:8px; }
+      .console:not(.compact) .control-bar :is(.meter-actions>button,.history-settings>button) { padding-inline:6px; }
+    }
   </style>
 
   <!-- ===== STYLE · editable application CSS ===== -->
@@ -1501,6 +1565,55 @@ const MESSAGES = {
     ja: "REAPER との通信に失敗しました。", ko: "REAPER와 통신할 수 없습니다.",
     fr: "Erreur de communication avec REAPER.", uk: "Помилка зв’язку з REAPER."
   },
+
+  // Measurement modes, ranges, presets and instance settings
+  barType: { en: "Meter bars", 'zh-CN': "电平柱样式", 'zh-TW': "電平柱樣式", ja: "メーターバー", ko: "미터 막대", fr: "Barres du vumètre", uk: "Стовпчики індикатора" },
+  singleBar: { en: "Single · M or S", 'zh-CN': "单柱 · M 或 S", 'zh-TW': "單柱 · M 或 S", ja: "単一 · M または S", ko: "단일 · M 또는 S", fr: "Simple · M ou S", uk: "Один · M або S" },
+  triangle: { en: "Bar + triangle", 'zh-CN': "单柱与三角指示", 'zh-TW': "單柱與三角指標", ja: "バー＋三角マーカー", ko: "막대와 삼각 표시", fr: "Barre et triangle", uk: "Стовпчик і трикутник" },
+  dualBars: { en: "Dual · M / S", 'zh-CN': "双柱 · M / S", 'zh-TW': "雙柱 · M / S", ja: "2 本 · M / S", ko: "2개 · M / S", fr: "Double · M / S", uk: "Два · M / S" },
+  tripleBars: { en: "Triple · M / D / S", 'zh-CN': "三柱 · M / D / S", 'zh-TW': "三柱 · M / D / S", ja: "3 本 · M / D / S", ko: "3개 · M / D / S", fr: "Triple · M / D / S", uk: "Три · M / D / S" },
+  relative: { en: "Relative scale (LU)", 'zh-CN': "相对刻度 (LU)", 'zh-TW': "相對刻度 (LU)", ja: "相対目盛り (LU)", ko: "상대 눈금 (LU)", fr: "Échelle relative (LU)", uk: "Відносна шкала (LU)" },
+  pauseAll: { en: "Pause all measurements", 'zh-CN': "暂停全部测量", 'zh-TW': "暫停所有測量", ja: "すべての測定を一時停止", ko: "모든 측정 일시 정지", fr: "Suspendre les mesures", uk: "Призупинити всі виміри" },
+  resumeAll: { en: "Resume measurements", 'zh-CN': "恢复测量", 'zh-TW': "繼續測量", ja: "測定を再開", ko: "측정 재개", fr: "Reprendre les mesures", uk: "Відновити вимірювання" },
+  pauseInt: { en: "Pause integrated and LRA", 'zh-CN': "仅暂停综合响度与 LRA", 'zh-TW': "僅暫停整體響度與 LRA", ja: "統合ラウドネスと LRA のみ停止", ko: "통합 라우드니스와 LRA만 정지", fr: "Suspendre I et LRA", uk: "Призупинити I та LRA" },
+  pauseHelp: { en: "The stripe below the graph marks pauses in I and LRA.", 'zh-CN': "图表底部的色条标记了综合响度和 LRA 暂停的时段。", 'zh-TW': "圖表下方的色帶標出整體響度與 LRA 暫停的時段。", ja: "下端の帯は統合ラウドネスと LRA の測定を停止した区間です。", ko: "그래프 하단의 띠는 I와 LRA 측정을 멈춘 구간입니다.", fr: "La bande sous le graphe indique les pauses de mesure de I et LRA.", uk: "Смуга внизу графіка позначає паузи вимірювання I та LRA." },
+  dialogMode: { en: "Dialogue metering", 'zh-CN': "对白响度测量", 'zh-TW': "對白響度測量", ja: "ダイアログ測定", ko: "대사 라우드니스 측정", fr: "Mesure des dialogues", uk: "Вимірювання діалогів" },
+  normalMeter: { en: "Programme", 'zh-CN': "全节目", 'zh-TW': "整段節目", ja: "番組全体", ko: "전체 프로그램", fr: "Programme entier", uk: "Уся програма" },
+  diaOnly: { en: "Dialogue only", 'zh-CN': "仅对白", 'zh-TW': "僅對白", ja: "ダイアログのみ", ko: "대사만", fr: "Dialogues seuls", uk: "Лише діалоги" },
+  autoGate: { en: "Auto · DIA / REL", 'zh-CN': "自动 · DIA / REL", 'zh-TW': "自動 · DIA / REL", ja: "自動 · DIA / REL", ko: "자동 · DIA / REL", fr: "Auto · DIA / REL", uk: "Авто · DIA / REL" },
+  minDialog: { en: "Minimum dialogue", 'zh-CN': "最低对白占比", 'zh-TW': "最低對白比例", ja: "会話率の下限", ko: "최소 대사 비율", fr: "Part minimale de dialogue", uk: "Мінімальна частка діалогів" },
+  dialogShare: { en: "Dialogue share", 'zh-CN': "对白占比", 'zh-TW': "對白比例", ja: "会話率", ko: "대사 비율", fr: "Part des dialogues", uk: "Частка діалогів" },
+  diaI: { en: "Dialogue integrated", 'zh-CN': "对白综合响度", 'zh-TW': "對白整體響度", ja: "会話の統合ラウドネス", ko: "대사 통합 라우드니스", fr: "Sonie intégrée des dialogues", uk: "Інтегральна гучність діалогів" },
+  diaLra: { en: "Dialogue LRA", 'zh-CN': "对白响度范围", 'zh-TW': "對白響度範圍", ja: "会話の LRA", ko: "대사 LRA", fr: "LRA des dialogues", uk: "LRA діалогів" },
+  dialogHelp: { en: "Auto uses programme loudness below the minimum. LRA stays dialogue-only.", 'zh-CN': "自动模式下，占比低于下限时综合响度切回全节目，LRA 仍只计算对白。", 'zh-TW': "自動模式下，比例低於下限時改用節目整體響度，LRA 仍只計算對白。", ja: "自動では会話率が下限未満になると番組全体の統合値を表示します。LRA は会話のみです。", ko: "자동 모드에서 비율이 하한보다 낮으면 전체 통합값을 표시합니다. LRA는 대사만 측정합니다.", fr: "En mode auto, sous le seuil, la sonie intégrée couvre tout le programme. La LRA reste celle des dialogues.", uk: "В авторежимі нижче порога враховується гучність усієї програми. LRA охоплює лише діалоги." },
+  modules: { en: "Visible modules", 'zh-CN': "显示模块", 'zh-TW': "顯示模組", ja: "表示項目", ko: "표시 항목", fr: "Éléments visibles", uk: "Видимі модулі" },
+  showMain: { en: "Loudness bars", 'zh-CN': "主响度表", 'zh-TW': "主響度表", ja: "ラウドネスメーター", ko: "라우드니스 미터", fr: "Barres de sonie", uk: "Індикатор гучності" },
+  showData: { en: "Readouts", 'zh-CN': "数值区", 'zh-TW': "讀值區", ja: "測定値", ko: "측정값", fr: "Valeurs mesurées", uk: "Показники" },
+  showDistribution: { en: "Distribution", 'zh-CN': "分布直方图", 'zh-TW': "響度分佈圖", ja: "分布グラフ", ko: "분포도", fr: "Distribution", uk: "Розподіл" },
+  showHistory: { en: "History graph", 'zh-CN': "历史曲线", 'zh-TW': "歷程曲線", ja: "履歴グラフ", ko: "기록 그래프", fr: "Historique", uk: "Графік історії" },
+  showStereoPeak: { en: "True peak bars", 'zh-CN': "真峰值表", 'zh-TW': "真峰值表", ja: "トゥルーピークメーター", ko: "트루 피크 미터", fr: "Barres de crête vraie", uk: "Індикатор істинного піка" },
+  limits: { en: "Lower and upper limits", 'zh-CN': "上下限警示", 'zh-TW': "上下限警示", ja: "上下限の警告", ko: "상하한 경고", fr: "Seuils bas et haut", uk: "Нижня й верхня межі" },
+  rangeTitle: { en: "Selection", 'zh-CN': "选区", 'zh-TW': "選取範圍", ja: "選択範囲", ko: "선택 구간", fr: "Sélection", uk: "Виділення" },
+  selectSpan: { en: "Recalculate selection · Ctrl / ⌘ + drag", 'zh-CN': "选区重测 · Ctrl / ⌘ + 拖动", 'zh-TW': "重新測量選取範圍 · Ctrl / ⌘ + 拖曳", ja: "選択範囲を再計算 · Ctrl / ⌘＋ドラッグ", ko: "선택 구간 재측정 · Ctrl / ⌘ + 드래그", fr: "Recalculer la sélection · Ctrl / ⌘ + glisser", uk: "Перерахувати виділене · Ctrl / ⌘ і перетягування" },
+  dragSpan: { en: "Drag over the range to measure", 'zh-CN': "拖动选择测量范围", 'zh-TW': "拖曳選取測量範圍", ja: "測定範囲をドラッグで選択", ko: "드래그하여 측정 구간 선택", fr: "Glissez pour délimiter la mesure", uk: "Перетягніть, щоб вибрати ділянку" },
+  emptyRegion: { en: "No measurements in this range.", 'zh-CN': "选区内没有测量数据。", 'zh-TW': "選取範圍內沒有測量資料。", ja: "範囲内に測定値がありません。", ko: "선택한 구간에 측정값이 없습니다.", fr: "Aucune mesure dans cette plage.", uk: "У цьому діапазоні немає вимірів." },
+  sparseRegion: { en: "History is incomplete or compressed. Selection results are approximate.", 'zh-CN': "选区包含缺失或压缩的历史数据，结果为估算值。", 'zh-TW': "所選範圍內的歷程資料有缺漏或經過壓縮，結果為估算值。", ja: "履歴の一部が欠落または圧縮されているため、測定値は概算です。", ko: "누락되거나 압축된 기록이 있어 구간 측정값은 근삿값입니다.", fr: "Historique incomplet ou compressé. Les résultats sont approximatifs.", uk: "Історія неповна або стиснена. Результати приблизні." },
+  copyResults: { en: "Copy results", 'zh-CN': "复制测量结果", 'zh-TW': "複製測量結果", ja: "測定結果をコピー", ko: "측정 결과 복사", fr: "Copier les résultats", uk: "Копіювати результати" },
+  copied: { en: "Results copied.", 'zh-CN': "已复制测量结果。", 'zh-TW': "已複製測量結果。", ja: "測定結果をコピーしました。", ko: "측정 결과를 복사했습니다.", fr: "Résultats copiés.", uk: "Результати скопійовано." },
+  copyError: { en: "Clipboard unavailable. Export the text report instead.", 'zh-CN': "无法访问剪贴板，可导出文本报告。", 'zh-TW': "無法存取剪貼簿，可匯出文字報告。", ja: "クリップボードを利用できません。テキストで書き出してください。", ko: "클립보드를 사용할 수 없습니다. 텍스트 보고서를 내보내세요.", fr: "Presse-papiers indisponible. Exportez le rapport texte.", uk: "Буфер обміну недоступний. Експортуйте текстовий звіт." },
+  setup: { en: "Meter presets", 'zh-CN': "完整预设", 'zh-TW': "完整預設", ja: "メータープリセット", ko: "미터 프리셋", fr: "Préréglages du vumètre", uk: "Пресети індикатора" },
+  chooseSetup: { en: "Choose a preset", 'zh-CN': "选择完整预设", 'zh-TW': "選擇完整預設", ja: "プリセットを選択", ko: "프리셋 선택", fr: "Choisir un préréglage", uk: "Виберіть пресет" },
+  saveSetup: { en: "Save", 'zh-CN': "保存", 'zh-TW': "儲存", ja: "保存", ko: "저장", fr: "Enregistrer", uk: "Зберегти" },
+  replaceSetup: { en: "Overwrite", 'zh-CN': "覆盖保存", 'zh-TW': "覆寫", ja: "上書き", ko: "덮어쓰기", fr: "Remplacer", uk: "Замінити" },
+  setHome: { en: "Default", 'zh-CN': "设为默认", 'zh-TW': "設為預設", ja: "既定に設定", ko: "기본값", fr: "Par défaut", uk: "Типовий" },
+  reloadSetup: { en: "Recall", 'zh-CN': "重新载入", 'zh-TW': "重新載入", ja: "再読込", ko: "다시 불러오기", fr: "Rappeler", uk: "Застосувати" },
+  importSetup: { en: "Import JSON", 'zh-CN': "导入 JSON", 'zh-TW': "匯入 JSON", ja: "JSON 読込", ko: "JSON 가져오기", fr: "Importer JSON", uk: "Імпорт JSON" },
+  exportSetup: { en: "Export JSON", 'zh-CN': "导出 JSON", 'zh-TW': "匯出 JSON", ja: "JSON 書出", ko: "JSON 내보내기", fr: "Exporter JSON", uk: "Експорт JSON" },
+  instanceOnly: { en: "Use separate settings for this FX", 'zh-CN': "此实例独立保存设置", 'zh-TW': "此實例獨立儲存設定", ja: "この FX 専用の設定を使う", ko: "이 FX에 별도 설정 사용", fr: "Réglages propres à cet effet", uk: "Окремі параметри цього ефекту" },
+  noIdentity: { en: "This host only supports shared settings.", 'zh-CN': "当前宿主下只能使用共享设置。", 'zh-TW': "目前的主程式僅支援共用設定。", ja: "このホストでは共有設定のみ使えます。", ko: "현재 호스트에서는 공통 설정만 사용할 수 있습니다.", fr: "Cet hôte ne permet que des réglages partagés.", uk: "У цьому хості доступні лише спільні параметри." },
+  invalidSetup: { en: "Choose a valid Loudness Trace JSON preset.", 'zh-CN': "请选择有效的 Loudness Trace JSON 预设。", 'zh-TW': "請選擇有效的 Loudness Trace JSON 預設。", ja: "Loudness Trace の JSON プリセットを選んでください。", ko: "올바른 Loudness Trace JSON 프리셋을 선택하세요.", fr: "Choisissez un préréglage JSON Loudness Trace valide.", uk: "Виберіть коректний JSON-пресет Loudness Trace." },
+  libraryFull: { en: "Remove a preset before adding another.", 'zh-CN': "预设已满，请先删除一个。", 'zh-TW': "預設已滿，請先刪除一個。", ja: "追加する前にプリセットを削除してください。", ko: "프리셋을 하나 삭제한 후 추가하세요.", fr: "Supprimez un préréglage avant d’en ajouter un.", uk: "Перед додаванням видаліть один із пресетів." },
+  storageError: { en: "Could not save settings on this computer.", 'zh-CN': "无法在本机保存设置。", 'zh-TW': "無法在本機儲存設定。", ja: "この環境では設定を保存できませんでした。", ko: "이 컴퓨터에 설정을 저장할 수 없습니다.", fr: "Impossible d’enregistrer les réglages sur cet appareil.", uk: "Не вдалося зберегти параметри на цьому комп’ютері." },
 };
 
 function makeLocale(language) {
@@ -1586,7 +1699,7 @@ const LEGACY_HEADER_BYTES = 120;
 const RESET_HEADER_BYTES = 136;
 const MEASUREMENT_HEADER_BYTES = 172;
 const HISTORY_RECORD_BYTES = 36;
-const HISTORY_RECORD_VERSION = 8;
+const HISTORY_RECORD_VERSION = 9;
 const PEAK_RESET_FIELDS = ['momentaryMax', 'shortMax', 'truePeakReadout'];
 const CHANNEL_LAYOUT_PARAM = 2;
 const CHANNEL_LAYOUTS = [
@@ -1710,7 +1823,113 @@ function legacyDialogue(threshold,spans) {
   return { add, spans };
 }
 
+// ===== Dialogue metering and non-destructive selection analysis =====
+// Archived v8 records have integral flags only. Keep legacy decisions readable.
+function archiveDialogue(flags) {
+  const codes=Math.round((flags-Math.floor(flags))*4294967296);
+  return flags&1048576 ? {gateTick:true,diaM:(codes>>>16)/500-70,diaS:(codes&65535)/500-70} : {};
+}
+function dialogueAccumulator() {
+  // The activity percentage counts all 10 ms hops, including detector warmup.
+  // Both gated readings only accept speech on the original 100 ms grid.
+  const state={pct:0};
+  const levels=[];
+  let total=0, speech=0, sum=0, count=0;
+  function add(weight, active, point, tick) {
+    if(point.paused)return;
+    total+=weight;
+    if(active)speech+=weight;
+    state.pct=100*speech/total;
+    if(!active||!tick)return;
+    if(point.diaM>-70){
+      sum=Math.fround(sum+Math.fround(10**(point.diaM/10)));
+      state.integrated=10*Math.log10(Math.fround(sum/++count));
+    }
+    if(point.diaS>-70){
+      const value=10*Math.log10(Math.fround(10**(point.diaS/10)));
+      let lo=0,hi=levels.length;
+      while(lo<hi){
+        const m=(lo+hi)>>>1;
+        if(levels[m]<value)lo=m+1;else hi=m;
+      }
+      levels.splice(lo,0,value);
+      const bottom=levels[Math.round((levels.length-1)*.1)],top=levels[Math.round((levels.length-1)*.95)];
+      state.low=top-bottom>=.05?bottom:undefined;state.high=top;
+    }
+  }
+  return {state,add};
+}
+function dialogueReadout(raw,stats,p) {
+  const dia=stats?.speech?.[p.sensitivity];
+  if(!raw || !dia || p.dialogMode==='normalMeter')return raw;
+  const fallback=p.dialogMode==='autoGate'&&dia.pct<p.minDialog;
+  return {...raw,dialogPercent:dia.pct,dialogActive:!fallback,
+    integrated:fallback?raw.integrated:dia.integrated,dialogRange:dia.high-dia.low};
+}
+
+
+// Recalculate from the recorded M/S windows. The graph is never sampled at
+// screen resolution. Do not feed a selection back into the running A/B banks.
+function measureSelection(points,left,right,hop,viewport) {
+  const start=Math.min(left,right),end=Math.max(left,right);
+  // Map both handles to the same complete analysis hops. The first and
+  // last window edges are reserved for drawing the contour to the baseline.
+  // This is independent of monitor resolution and the canvas decimator.
+  function graphTime(t){
+    if(!viewport||t<=points[0]?.time||t>=points.at(-1)?.time)return t;
+    const fraction=clamp((t-viewport.start)/viewport.width,0,1);
+    return Math.floor(t/hop-2*fraction+1e-7)*hop;
+  }
+  const firstTime=graphTime(start),lastTime=graphTime(end);
+  const subset=points.slice(nearestIndex(points,firstTime-1e-7),nearestIndex(points,lastTime+1e-7));
+  if(!subset.length)return null;
+  const stats=historyStatistics(),distribution=new Uint32Array(DISTRIBUTION_BINS);
+  const energy=[],range=[];
+  let sum=0,rangeSum=0,gate,cut=0,rangeCut=0,valid=0,rangeValid=0,coarse=false;
+  for(let i=0;i<subset.length;i++){
+    const point=subset[i],s=point.lufsShortTerm;
+    stats.add(point,point.features,hop);
+    if((point.step||0)>hop*1.5||gapBetween(subset[i-1],point))coarse=true;
+    if(s>-71&&s<30)distribution[Math.max(0,Math.trunc((Math.fround(s)+70)*10))]++;
+  }
+  const snap=v=>Math.ceil(v/(10*hop)-1e-6)*10*hop;
+  const from=nearestIndex(points,(viewport?snap(firstTime):start)-1e-7);
+  const until=nearestIndex(points,(viewport?snap(lastTime):end)+1e-7);
+  for(let i=from;i<until;i++){
+    const point=points[i],m=point.lufsMomentary,s=point.lufsShortTerm;
+    if(point.paused||!(point.step>.015||(point.gateTick??(Math.round((point.elapsed??point.time)/hop)%10===0))))continue;
+    if(m>=-70){
+      const value=Math.fround(10**(m/10));
+      energy.push(value);sum+=value;
+      const threshold=sum/energy.length*.1;
+      gate=10*Math.log10(threshold);
+      if(value>threshold){cut=threshold;valid=energy.length;}
+    }
+    if(s>=-70&&(point.elapsed??point.time)>300*hop&&point.complete!==false){
+      const value=Math.fround(10**(s/10));
+      range.push(value);rangeSum+=value;
+      const threshold=rangeSum/range.length*.01;
+      if(value>=threshold){rangeCut=threshold;rangeValid=range.length;}
+    }
+  }
+  const accepted=energy.slice(0,valid).filter(v=>v>=cut);
+  const integrated=accepted.length?10*Math.log10(Math.fround(accepted.reduce((x,y)=>x+y,0)/accepted.length)):undefined;
+  const sorted=range.slice(0,rangeValid).filter(v=>v>=rangeCut).sort((a,b)=>a-b);
+  const below=rangeValid-sorted.length;
+  const percentile=q=>10*Math.log10(sorted[Math.floor((rangeValid-1)*q+below*(1-q)+.5)-below]);
+  const low=percentile(.1),high=percentile(.95),last=subset.at(-1);
+  const tp=stats.extrema.peak?.max.value;
+  const psr=last.psr;
+  return {start,end,coarse,points:subset,statistics:stats,distribution,dynamics:{
+    momentary:last.lufsMomentary,short:last.lufsShortTerm,psr:psr||undefined,gate,integrated,
+    low:high-low>=.05?low:undefined,high:finite(high)?high:undefined,
+    momentaryMax:stats.extrema.lufsMomentary?.max.value,shortMax:stats.extrema.lufsShortTerm?.max.value,
+    truePeakReadout:tp,plr:finite(tp-integrated)?Math.max(0,tp-integrated):undefined}};
+}
+
 function historyStatistics() {
+  const meters=Object.entries(DIALOG_THRESHOLDS).map(([key,rank])=>({key,rank,...dialogueAccumulator()}));
+  const speech=Object.fromEntries(meters.map(m=>[m.key,m.state]));
   const trackers = Object.entries(DIALOG_THRESHOLDS).map(([key, threshold]) => [key, dialogTracker(threshold)]);
   const peak = new Uint32Array(DISTRIBUTION_BINS);
   const psr = new Uint32Array(DISTRIBUTION_BINS);
@@ -1719,13 +1938,15 @@ function historyStatistics() {
   function add(point, features, hop) {
     updateExtrema(extrema,point);
     for (const [, tracker] of trackers) tracker.add(point.time, features, hop);
+    const rank=(features&131072)&&(features&16383)<=8192?(features>>>14)&3:0;
+    for(const meter of meters)meter.add(Math.max(1,Math.round((point.step||hop)/hop)),rank>=meter.rank,point,point.gateTick);
     if (point.time <= hop) return;
     const tp = Math.fround(point.peak), dr = Math.fround(point.psr);
     if (tp > -120 && tp < 50) { peak[Math.floor((tp + 150) * 5)]++; revision++; }
     if (dr > 0 && dr < 100) { psr[Math.floor(dr * 10)]++; revision++; }
   }
   const dialog = Object.fromEntries(trackers.map(([key, tracker]) => [key, tracker.spans]));
-  return { peak, psr, dialog, extrema, add, get revision() { return revision; } };
+  return { peak, psr, dialog, speech, extrema, add, get revision() { return revision; } };
 }
 
 function retainHistory(points, point) {
@@ -1818,14 +2039,14 @@ async function observeEditorResize(host, reportError) {
 function useLiveMeter(options) {
   const optionsRef = useRef(options), configure = useRef(null);
   optionsRef.current=options;
-  useEffect(()=>{configure.current?.();}, [options.resetMask,options.release,options.holdTime,options.saveGraphs]);
+  useEffect(()=>{configure.current?.();}, [options.resetMask,options.release,options.holdTime,options.saveGraphs,options.pauseMode]);
   const snapshots = useRef([null,null]);
   const [view, setView] = useState(EMPTY);
   const history = useRef([]);
   const selectBank = useRef(() => {});
   const reset = useRef(() => {});
   const resetPeak = useRef(() => {});
-  const selectLayout = useRef(() => {});
+  const selectLayout = useRef(() => {}),setQuality=useRef(async()=>{});
   const restoreEditorSize = useRef(() => {});
 
   useEffect(() => {
@@ -1857,7 +2078,7 @@ function useLiveMeter(options) {
     configure.current=async()=>{
       if(ended||setting||!host?.active||!capabilities?.commands?.some(c=>c.id==='meter-options'))return;
       const p=optionsRef.current;
-      const args=[p.resetMask,p.release,p.holdTime,Number(loop),loopStart,loopEnd,Number(p.saveGraphs)];
+      const args=[p.resetMask,p.release,p.holdTime,Number(loop),loopStart,loopEnd,Number(p.saveGraphs),p.pauseMode];
       const key=args.join('/');
       if(key===optionsKey)return;
       setting=true;
@@ -1887,7 +2108,8 @@ function useLiveMeter(options) {
               const time=first*step*hop;
               if(time>=(tail[0]?.time??Infinity)||time<=(prior.at(-1)?.time??0))continue;
               prior.push({time,project:project>-90000000?project:undefined,lufsMomentary:M,lufsShortTerm:S,
-                peak,psr:Math.max(0,psr),rmsMomentary:rm,rmsShortTerm:rs,complete:flags>=262144,features:flags%262144,step:step*hop});
+                peak,psr:Math.max(0,psr),rmsMomentary:rm,rmsShortTerm:rs,complete:!!(flags&262144),features:flags&262143,paused:!!(flags&524288),
+                ...archiveDialogue(flags),step:step*hop});
             }
           }
         }
@@ -1928,6 +2150,11 @@ function useLiveMeter(options) {
       if (eco!==viewState.eco || layout !== viewState.layout || layoutEditable !== viewState.layoutEditable) patch({ layout, layoutEditable,eco });
     };
 
+    setQuality.current=async eco=>{
+      if(host?.active&&!!viewState.eco!==eco){
+        try{await host.params.set(1,Number(eco));}catch(error){report(error);}
+      }
+    };
     selectLayout.current = async id => {
       if (ended || !host?.active || !viewState.layoutEditable || viewState.layoutChanging
           || !CHANNEL_LAYOUTS[id] || id === viewState.layout.id) return;
@@ -1951,7 +2178,7 @@ function useLiveMeter(options) {
       const version = !snapshot && data.byteLength >= LEGACY_HEADER_BYTES ? data.getUint32(48, true) : undefined;
       const headerBytes = version >= 8 ? 208 : version >= 5 ? MEASUREMENT_HEADER_BYTES
         : version === 4 ? RESET_HEADER_BYTES : LEGACY_HEADER_BYTES;
-      const recordBytes = version >= 8 ? 44 : version >= 7 ? HISTORY_RECORD_BYTES : version >= 5 ? 28 : 24;
+      const recordBytes = version >= 9 ? 52 : version >= 8 ? 44 : version >= 7 ? HISTORY_RECORD_BYTES : version >= 5 ? 28 : 24;
       const count = (data.byteLength - headerBytes) / recordBytes;
       if (!snapshot && (!(version >= 3 && version <= HISTORY_RECORD_VERSION)
           || !Number.isInteger(count) || count < 0 || count > (version >= 5 ? 32 : 16))) return;
@@ -2020,6 +2247,12 @@ function useLiveMeter(options) {
             psr: version >= 7 ? Math.max(0, historyLevel(offset + 28)) : undefined,
           };
           point.features=version>=7?data.getUint32(offset+32,true):0;
+          if(version>=9){
+            point.paused=!!(point.features&524288);
+            point.gateTick=!!(point.features&1048576);
+            point.features&=262143;
+            point.diaM=levelAt(offset+44);point.diaS=levelAt(offset+48);
+          }
           if(version>=8){
             const seconds=data.getUint32(offset+36,true)-100000000;
             const stamp=data.getUint32(offset+40,true);
@@ -2299,7 +2532,7 @@ function useLiveMeter(options) {
     };
   }, []);
 
-  return { view, history, snapshots, reset, resetPeak, selectLayout, selectBank, restoreEditorSize };
+  return { view, history, snapshots, reset, resetPeak, selectLayout, setQuality, selectBank, restoreEditorSize };
 }
 
 // ===== Calibrated level meters and measurements =====
@@ -2329,7 +2562,10 @@ const snapPeakTop = value => clamp(Math.round(value), MIN_PEAK_TOP, MAX_PEAK_TOP
 const snapDrLimit = value => clamp(Math.round(value), MIN_DR, MAX_DR);
 const levelScale = (level, scaleTop = CEILING) => (level - scaleTop + SCALE_SPAN) / SCALE_SPAN;
 const levelOnScale = (level, scaleTop) => level >= scaleTop - SCALE_SPAN && level <= scaleTop;
-const scaleTicks = scaleTop => TICKS.filter(level => level > scaleTop - SCALE_SPAN && level <= scaleTop);
+const scaleTicks = (top,zero=0) => {
+  const ticks=zero===0?TICKS:[...TICKS,36,45,54,63,72,81,90];
+  return ticks.map(v=>v+zero).filter(v=>v>top-SCALE_SPAN&&v<=top);
+};
 
 
 function axisLabel(label, sample) {
@@ -2353,7 +2589,7 @@ function PeakButton({ kind, value, unit, onReset, disabled, showMax }) {
     h('span', { className: 'readout-value' }, h('span', { className: 'readout-number' }, formatted), h('small', null, unit)));
 }
 
-function PercentileRange({ low, high }) {
+function PercentileRange({ low, high, unit }) {
   const { t, fixed } = useLocale();
   const valid = finite(low) && finite(high) && high >= low;
   const floor = valid ? Math.min(-36, Math.floor(low / 18) * 18) : -36;
@@ -2366,30 +2602,34 @@ function PercentileRange({ low, high }) {
     h('div', { className: 'percentile-track', 'aria-hidden': true },
       valid && h('span', { style: { left: `${percent(low)}%`, width: `${percent(high) - percent(low)}%` } })),
     h('div', { className: 'percentile-ticks', 'aria-hidden': true },
-      h('span', null, fixed(floor, 0)), h('span', null, fixed((floor + ceiling) / 2, 0)), h('span', null, `${fixed(ceiling, 0)} LUFS`)));
+      h('span', null, fixed(floor, 0)), h('span', null, fixed((floor + ceiling) / 2, 0)), h('span', null, `${fixed(ceiling, 0)} ${unit}`)));
 }
 
-function ReadingBank({ readoutStyle, integrated, shortTerm, low, high, psr, plr }) {
+function ReadingBank({ readoutStyle, integrated, shortTerm, low, high, psr, plr, profile, dialogRange, dialogPercent, dialogActive }) {
   const { t } = useLocale();
   const showProfile = readoutStyle === 'profile';
   const showLedger = readoutStyle === 'ledger';
-  const lufsUnit = showProfile ? null : 'LUFS';
+  const unit=profile.relative?'LU':'LUFS',zero=profile.zero;
+  const lufsUnit = showProfile ? null : unit;
+  const heading=finite(dialogPercent)?'DIA '+Math.floor(dialogPercent+1e-7)+'%':t('integratedLabel');
   const dynamicsUnit = readoutStyle === 'focus' ? null : 'LU';
-  const integratedRow = h(Row, { name: t('integratedHint'), label: t('integratedLabel'), value: integrated, unit: lufsUnit, tint: 'integrated' });
+  const integratedRow = h(Row, { name: finite(dialogPercent)?t(dialogActive?'diaI':'normalMeter'):t('integratedHint'), label: heading, value: integrated-zero, unit: lufsUnit, tint: 'integrated' });
   const shortRow = h(Row, { name: t('shortHint'), label: readoutStyle === 'focus' ? t('shortLabel').replace('-', ' ').toUpperCase() : t('shortLabel'),
-    value: shortTerm, unit: lufsUnit, tint: 'short-term' });
+    value: shortTerm-zero, unit: lufsUnit, tint: 'short-term' });
   const range = h(Row, { name: t('lra'), tint: 'lra', label: 'LRA', value: high - low, unit: dynamicsUnit });
   return h('div', { className: 'reading-bank' },
-    h('section', { 'aria-label': t('loudness')+' · LUFS' },
-      (showProfile || showLedger) && h('h2', null, t('loudness') + (showProfile ? ' · LUFS' : '')),
+    h('section', { 'aria-label': t('loudness')+' · '+unit },
+      (showProfile || showLedger) && h('h2', null, t('loudness') + (showProfile ? ' · '+unit : '')),
       h('dl', { className: 'loudness-readings' }, showProfile ? shortRow : integratedRow, showProfile ? integratedRow : shortRow)),
     h('section', { className: 'dynamics-readings', 'aria-label': t('dynamics')+' · LU' },
       h('h2', null, t('dynamics') + (readoutStyle === 'focus' ? ' · LU' : '')),
-      showProfile && h('div', { className: 'range-readout' }, h('dl', null, range), h(PercentileRange, { low, high })),
+      showProfile && h('div', { className: 'range-readout' }, h('dl', null, range), h(PercentileRange, { low:low-zero, high:high-zero, unit })),
       h('dl', { className: 'dynamics-values' },
         !showProfile && range,
-        h(Row, { name: t('psr'), label: 'PSR', value: psr, unit: dynamicsUnit }),
-        h(Row, { name: t('plr'), label: 'PLR', value: plr, unit: dynamicsUnit }))));
+        finite(dialogPercent)
+          ? h(Row, { name:t('diaLra'),label:'LRA DIA',tint:'dia-range',value:dialogRange,unit:dynamicsUnit })
+          : h(Row, { name:t('psr'), label:'PSR', tint:'psr',value:psr,unit:dynamicsUnit }),
+        h(Row, { name: t('plr'), label: 'PLR', tint:'plr', value: plr, unit: dynamicsUnit }))));
 }
 
 function TruePeakStrip({ layout, truePeak, truePeakDisplay, truePeakMax, truePeakHold, target, peakTop, peakDrag }) {
@@ -2429,15 +2669,18 @@ function TruePeakStrip({ layout, truePeak, truePeakDisplay, truePeakMax, truePea
 
 function LevelColumn({ level, markerLevel, rangeLow, rangeHigh, profile, short, scaleRef, scaleTop, scaleDrag }) {
   const { t, fixed, meterNumber, tickLabel } = useLocale();
+  const {zero,barType,psr}=profile, unit=profile.relative?'LU':'LUFS';
+  const multi=barType==='dualBars'||barType==='tripleBars',triple=barType==='tripleBars';
+  const bars=multi?[['M',short?markerLevel:level],['S',short?level:markerLevel]]:[[short?'S':'M',level]];
   useLayoutEffect(() => {
     const scale = scaleRef.current;
     const label = scale.querySelector('.meter-tick .scale-label');
     scale.parentElement.style.setProperty('--main-label-width', `${label.getBoundingClientRect().width}px`);
-  }, [scaleRef]);
+  }, [scaleRef,zero]);
   const scaleFloor = scaleTop - SCALE_SPAN;
   const fraction = value => clamp(levelScale(finite(value) ? value : scaleFloor, scaleTop), 0, 1);
   const percent = value => `${fraction(value) * 100}%`;
-  const ticks = scaleTicks(scaleTop);
+  const ticks = scaleTicks(scaleTop,zero);
   if (levelOnScale(profile.lufs, scaleTop) && !ticks.includes(profile.lufs)) {
     ticks.push(profile.lufs);
     ticks.sort((a, b) => b - a);
@@ -2449,33 +2692,38 @@ function LevelColumn({ level, markerLevel, rangeLow, rangeHigh, profile, short, 
   // The pointer spans the outside of the scale ticks. Keep its tip on
   // the baseline at silence and within the housing at either extreme.
   const markerPosition = `clamp(0px, calc(${percent(markerValue)} + ${10 * fraction(markerValue) - 5}px), 100%)`;
-  return h('div', { className: 'meter-housing' },
+  return h('div', { className: 'meter-housing','data-bars':barType },
     h('div', { ref: scaleRef, className: 'meter-scale', role: 'meter', tabIndex: 0,
       'aria-label': short ? t('shortHint') : t('momentHint'),
       'aria-description': t('scaleHint'),
-      'aria-valuemin': scaleFloor, 'aria-valuemax': scaleTop, 'aria-valuenow': clamp(finite(level) ? level : scaleFloor, scaleFloor, scaleTop),
+      'aria-valuemin': scaleFloor-zero, 'aria-valuemax': scaleTop-zero, 'aria-valuenow': clamp(finite(level) ? level : scaleFloor, scaleFloor, scaleTop)-zero,
       onPointerDown: event => scaleDrag.start(event, event.currentTarget.getBoundingClientRect().height),
       onPointerMove: scaleDrag.move, onPointerUp: scaleDrag.finish, onPointerCancel: scaleDrag.finish,
       onLostPointerCapture: scaleDrag.finish, onKeyDown: scaleDrag.key,
-      'aria-valuetext': displayLevel(level) ? `${fixed(level)} LUFS` : t('belowFloor') },
+      'aria-valuetext': displayLevel(level) ? `${fixed(level-zero)} ${unit}` : t('belowFloor') },
       ticks.map(value => h('div', { className: `meter-tick${value === profile.lufs ? ' target' : ''}`, key: value,
         style: { bottom: percent(value), '--tick-shift': `${value === profile.lufs ? shift : 0}px` },
-        'data-level': value, 'aria-hidden': true }, axisLabel(tickLabel(value), '−54'))),
-      h('div', { className: 'meter-track', 'aria-hidden': true },
-        h('b', { className: 'meter-fill', style: { height: percent(level) } }),
-        over > 0 && h('b', { className: 'meter-over',
-          style: { height: `${over * 100}%`, bottom: percent(profile.lufs) } })),
+        'data-level': value, 'aria-hidden': true }, axisLabel(tickLabel(zero?Math.round(value-zero):value), '−54'))),
+      bars.map(([name,value])=>h('div',{className:'meter-track',key:name,'data-bar':name,
+        title:name+' · '+meterNumber(value-zero)+' '+unit},
+        h('b',{className:'meter-fill',style:{height:percent(value)}}),
+        value>profile.lufs&&h('b',{className:'meter-over',
+          style:{height:(fraction(value)-fraction(profile.lufs))*100+'%',bottom:percent(profile.lufs)}}))),
+      triple&&finite(psr)&&finite(bars[1][1])&&h('div',{className:'psr-bar',title:t('psr')+' · '+fixed(psr)+' LU',
+        style:{bottom:percent(bars[1][1]),height:100*(fraction(bars[1][1]+psr)-fraction(bars[1][1]))+'%',
+          background:'rgb(var(--dr-'+(psr<2?'quiet':psr<10?'low':psr<14?'mid':psr<17?'high':'open')+'))'}}),
       finite(rangeLow) && rangeHigh >= scaleFloor && rangeLow <= scaleTop && h('span', { className: 'loudness-range-brackets', 'aria-hidden': true,
         style: { bottom: percent(rangeLow), height: `${(fraction(rangeHigh) - fraction(rangeLow)) * 100}%` } }),
-      (scaleTop === CEILING || levelOnScale(markerValue, scaleTop)) && h('span', { className: 'loudness-marker', style: { bottom: markerPosition },
-        'aria-hidden': true, title: `${t(short ? 'momentHint' : 'shortHint')} ${displayLevel(markerLevel) ? `${fixed(markerLevel)} LUFS` : '—'}` })),
+      barType==='triangle' && (scaleTop === CEILING || levelOnScale(markerValue, scaleTop)) && h('span', { className: 'loudness-marker', style: { bottom: markerPosition },
+        'aria-hidden': true, title: `${t(short ? 'momentHint' : 'shortHint')} ${displayLevel(markerLevel) ? `${fixed(markerLevel-zero)} ${unit}` : '—'}` })),
     h('div', { className: 'meter-units' },
-      h('div', { className: 'main-reading', title: t(short ? 'shortHint' : 'momentHint')+' (LUFS)' },
-        h('output', { 'aria-live': 'off', className: over > 0 ? 'over-target' : undefined }, meterNumber(level))),
-      h('span', { 'aria-hidden': true }, short ? 'S' : 'M', h('small', null, 'LUFS'))));
+      multi?h('div',{className:'bar-values'},bars.map(([name,value])=>h('output',{key:name},meterNumber(value-zero)))) :
+      h('div', { className: 'main-reading', title: t(short ? 'shortHint' : 'momentHint')+' ('+unit+')' },
+        h('output', { 'aria-live': 'off', className: over > 0 ? 'over-target' : undefined }, meterNumber(level-zero))),
+      h('span', { 'aria-hidden': true }, multi?(triple?'M D S':'M S'):short ? 'S' : 'M', h('small', null, unit))));
 }
 
-function MeterPanel({ dynamics, layout, profile, short, showStereoPeak, peakTop, peakDrag, histogram, scaleRef, scaleTop, scaleDrag, resetPeak, resetDisabled, readoutStyle, onReadoutStyle }) {
+function MeterPanel({ modules, dynamics, layout, profile, short, showStereoPeak, peakTop, peakDrag, histogram, scaleRef, scaleTop, scaleDrag, resetPeak, resetDisabled, readoutStyle, onReadoutStyle }) {
   const { t } = useLocale();
   const { momentary, short: shortTerm, momentaryMax, shortMax, truePeak, truePeakDisplay, truePeakMax, truePeakReadout,
     integrated, low, high, psr, plr } = dynamics ?? {};
@@ -2483,16 +2731,16 @@ function MeterPanel({ dynamics, layout, profile, short, showStereoPeak, peakTop,
   const markerLevel = short ? momentary : shortTerm;
   const showMax = readoutStyle === 'ledger';
   return h('aside', { className: 'meter-panel', 'aria-label': t('meterReadings') },
-    h('div', { className: 'meter-body' },
+    h('div', { className: 'meter-body',style:{gridTemplateColumns:modules.columns} },
       showStereoPeak && h(TruePeakStrip, { layout, truePeak, truePeakDisplay, truePeakMax, truePeakHold:dynamics?.truePeakHold, target: profile.peak, peakTop, peakDrag }),
-      h(LevelColumn, { level, markerLevel, profile, short, scaleRef, scaleTop, scaleDrag,
+      modules.main&&h(LevelColumn, { level, markerLevel, profile, short, scaleRef, scaleTop, scaleDrag,
         rangeLow: low, rangeHigh: high }),
-      h('div', { className: 'meter-data', 'data-readout-style': readoutStyle },
-        h(ReadingBank, { readoutStyle, integrated, shortTerm, low, high, psr, plr }),
+      modules.data&&h('div', { className: 'meter-data', 'data-readout-style': readoutStyle },
+        h(ReadingBank, { profile, dialogRange:dynamics?.dialogRange,dialogPercent:dynamics?.dialogPercent,dialogActive:dynamics?.dialogActive, readoutStyle, integrated, shortTerm, low, high, psr, plr }),
         h('section', { className: 'peak-bank', 'aria-label': t('maxima') },
           h('h2', null, t('maxima')),
-          h(PeakButton, { kind: 'M', value: momentaryMax, unit: 'LUFS', onReset: () => resetPeak.current(0), disabled: resetDisabled, showMax }),
-          h(PeakButton, { kind: 'S', value: shortMax, unit: 'LUFS', onReset: () => resetPeak.current(1), disabled: resetDisabled, showMax }),
+          h(PeakButton, { kind: 'M', value: momentaryMax-profile.zero, unit: profile.relative?'LU':'LUFS', onReset: () => resetPeak.current(0), disabled: resetDisabled, showMax }),
+          h(PeakButton, { kind: 'S', value: shortMax-profile.zero, unit: profile.relative?'LU':'LUFS', onReset: () => resetPeak.current(1), disabled: resetDisabled, showMax }),
           h(PeakButton, { kind: 'TP', value: truePeakReadout, unit: 'dBTP', onReset: () => resetPeak.current(2), disabled: resetDisabled, showMax })),
         h('div', { className: 'readout-style', role: 'group', 'aria-label': t('readoutStyle') },
           Object.entries(READOUT_STYLES).map(([id, [label, title]]) => h('button', {
@@ -2942,7 +3190,7 @@ function distributionProfile(bins) {
   return { density, largest };
 }
 
-const Distribution = React.memo(function Distribution({ bins, revision, reference, scaleRef, scaleTop, theme, fill, drLimit, peakTop, drag }) {
+const Distribution = React.memo(function Distribution({ zero, bins, revision, reference, scaleRef, scaleTop, theme, fill, drLimit, peakTop, drag }) {
   const { t } = useLocale();
   const alternate = fill === PSR_SERIES || fill === PEAK_SERIES;
   const title = fill === PSR_SERIES ? t('distDR') : fill === PEAK_SERIES
@@ -2964,7 +3212,7 @@ const Distribution = React.memo(function Distribution({ bins, revision, referenc
     ctx.save();
     ctx.beginPath(); ctx.rect(0, top, width, bottom - top); ctx.clip();
     ctx.strokeStyle = palette.grid; ctx.lineWidth = 1;
-    for (const value of scaleTicks(scaleTop)) {
+    for (const value of scaleTicks(scaleTop,zero)) {
       const row = y(value);
       ctx.beginPath(); ctx.moveTo(right - DISTRIBUTION_RULE_LENGTH, row); ctx.lineTo(right, row); ctx.stroke();
     }
@@ -3114,9 +3362,13 @@ function drawAlternateDistribution(ctx, density, largest, top, bottom, right, pa
   ctx.restore();
 }
 
-function HistoryViews({ mode, onChange }) {
+function HistoryViews({ mode, onChange, overlays }) {
   const { t } = useLocale();
   return h('div', { className: 'history-views', role: 'group', 'aria-label': t('historyView') },
+    h('button',{className:'history-view region-action',title:t('selectSpan'),'aria-label':t('selectSpan'),
+      'aria-pressed':overlays.armed,onClick:()=>overlays.arm(!overlays.armed)},
+      h('svg',{viewBox:'0 0 20 20',width:16,height:16,stroke:'currentColor',strokeWidth:1.6,fill:'none','aria-hidden':true},
+        h('path',{d:'M6 3H3v14h3M14 3h3v14h-3M6 10h8M8 8l-2 2 2 2m4-4 2 2-2 2'}))),
     Object.entries(HISTORY_VIEWS).map(([key, view]) => h('button', {
       key, type: 'button', className: 'history-view', 'data-view': key,
       title: t(view.title), 'aria-label': t(view.title), 'aria-pressed': key === mode,
@@ -3128,6 +3380,23 @@ function HistoryViews({ mode, onChange }) {
 
 // ===== History chart and overview =====
 function drawOverlays(ctx, visible, x, y, top, bottom, left, right, overlay, palette, miniature) {
+  if(overlay.region){
+    const a=clamp(x(overlay.region.start),left,right),b=clamp(x(overlay.region.end),left,right);
+    ctx.save();ctx.fillStyle=palette.surface;ctx.globalAlpha=.48;
+    ctx.fillRect(left,top,a-left,bottom-top);ctx.fillRect(b,top,right-b,bottom-top);
+    ctx.globalAlpha=1;ctx.fillStyle=palette.target;
+    if(a>left&&a<right)ctx.fillRect(a,top,1,bottom-top);
+    if(b>left&&b<right)ctx.fillRect(b,top,1,bottom-top);
+    ctx.restore();
+  }
+  ctx.save();ctx.fillStyle=palette.target;ctx.globalAlpha=.9;
+  for(let i=0;i<visible.length;i++){
+    if(!visible[i].paused)continue;
+    const first=x(visible[i].time);
+    while(i+1<visible.length&&visible[i+1].paused)i++;
+    ctx.fillRect(first,bottom-(miniature?2:4),Math.max(1,x(visible[i].time)-first),miniature?2:4);
+  }
+  ctx.restore();
   if(overlay.timecode) {
     ctx.save();
     ctx.fillStyle=palette.alert;
@@ -3210,7 +3479,8 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
   const y = value => bottom - fraction(value) * (bottom - top);
   const dr = fill === PSR_SERIES;
   const peak = peaks ? peakScale(overlays.peakTop) : null;
-  const ticks = dr ? drTicks(overlays.drLimit) : peaks ? peak.major : scaleTicks(scaleTop);
+  const zero=peaks||dr?0:overlays.zero;
+  const ticks = dr ? drTicks(overlays.drLimit) : peaks ? peak.major : scaleTicks(scaleTop,zero);
   const grid = peaks ? [...ticks, ...peak.minor] : ticks;
   const visible = visibleHistory(points, start, end, right - left);
 
@@ -3221,7 +3491,7 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
   ctx.rect(left, top, right - left, bottom - top);
   ctx.fillStyle = palette.surface; ctx.fill();
   const { fixed, tickLabel } = overlays.locale;
-  const referenceLabel = dr ? '' : peaks ? fixed(reference) : tickLabel(reference);
+  const referenceLabel = dr ? '' : peaks ? fixed(reference) : tickLabel(reference-zero);
   const scaleLabelRight = Math.max(ctx.measureText('−54').width, ctx.measureText(referenceLabel).width);
   const scaleTickStart = scaleLabelRight + AXIS_NUMBER_GAP;
   const scaleTickEnd = scaleTickStart + AXIS_TICK_WIDTH;
@@ -3299,7 +3569,7 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
     if (!dr && level === reference) continue;
     const row = y(level);
     ctx.beginPath(); ctx.moveTo(scaleTickStart, row); ctx.lineTo(scaleTickEnd, row); ctx.stroke();
-    ctx.fillText(fixed(dr ? Math.abs(level) : level, 0), scaleLabelRight, row);
+    ctx.fillText(fixed(dr ? Math.abs(level) : level-zero, 0), scaleLabelRight, row);
   }
   if (dr) return;
   if (peaks) {
@@ -3440,12 +3710,14 @@ function History({ points, seconds, onSeconds, overlays, mode, onView, active, f
     const y = event.clientY - node.getBoundingClientRect().top;
     const inPlot = y >= top && y <= bottom;
     clearTimeout(pendingClick.current);
-    const region=event.shiftKey && points.length;
+    const measure=overlays.armed||event.ctrlKey||event.metaKey;
+    const region=(measure||event.shiftKey)&&points.length;
     if (inPlot && !region) scaleDrag.start(event, bottom - top);
     else node.setPointerCapture(event.pointerId);
     const box=node.getBoundingClientRect();
     const fraction=clamp((event.clientX-box.left)/box.width,0,1);
-    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, end, fraction, axis: region?'region':inPlot?null:'time' };
+    if(region&&measure)timeWindow.anchor(end);
+    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, end, fraction, measure, live, axis: region?'region':inPlot?null:'time' };
     setPointer(null);
   }
 
@@ -3479,7 +3751,9 @@ function History({ points, seconds, onSeconds, overlays, mode, onView, active, f
     const box=event.currentTarget.getBoundingClientRect();
     if(event.type==='pointerup'&&state.axis==='region'){
       const fraction=clamp((event.clientX-box.left)/box.width,0,1);
-      if(Math.abs(event.clientX-state.x)>=5){
+      if(Math.abs(event.clientX-state.x)>=5&&state.measure){
+        overlays.remeasure(state.end-seconds*(1-state.fraction),state.end-seconds*(1-fraction),{start:state.end-seconds,width:seconds});
+      }else if(Math.abs(event.clientX-state.x)>=5){
         const next=normalizeHistoryDuration(seconds*Math.abs(fraction-state.fraction));
         timeWindow.anchor(state.end-seconds*(1-(fraction+state.fraction)/2)+next/2);
         onSeconds(next);
@@ -3488,6 +3762,7 @@ function History({ points, seconds, onSeconds, overlays, mode, onView, active, f
       const point=measuredAt(points,state.end-seconds*(1-state.fraction));
       pendingClick.current=setTimeout(()=>locate(point),280);
     }
+    if(state.axis==='region'&&state.measure&&state.live&&(event.type!=='pointerup'||Math.abs(event.clientX-state.x)<5))goLive();
     selectRegion(null);
     scaleDrag.finish(event);
     gesture.current = null;
@@ -3522,6 +3797,7 @@ function History({ points, seconds, onSeconds, overlays, mode, onView, active, f
 
   function inspect(event) {
     if(event.key==='Enter'){locate(selected);return;}
+    if(event.key==='Escape'&&(overlays.region||overlays.armed)){overlays.clearRange();return;}
     if (scaleDrag.key(event)) return;
     if (!['ArrowLeft', 'ArrowRight', 'Escape'].includes(event.key)) return;
     event.preventDefault();
@@ -3534,16 +3810,23 @@ function History({ points, seconds, onSeconds, overlays, mode, onView, active, f
         onPointerUp: finish, onPointerCancel: finish, onLostPointerCapture: finish, onDoubleClick: follow, onKeyDown: inspect,
         'aria-label': t('graphHint',{scale:t(loudness?'scaleLU':peaks?'scaleTP':'scaleDR')}) }),
       selection && h('div',{className:'zoom-selection',style:{left:Math.min(...selection)*100+'%',width:Math.abs(selection[1]-selection[0])*100+'%'}}),
-      h(HistoryViews, { mode, onChange: next => { setPointer(null); onView(next); } }),
+      overlays.armed&&h('div',{className:'selection-badge'},t('dragSpan'),
+        h('button',{onClick:()=>overlays.arm(false),'aria-label':t('cancel')},'×')),
+      overlays.region&&!overlays.armed&&h('div',{className:'selection-badge'},
+        h('span',null,t('rangeTitle')+' · '+[overlays.region.start,overlays.region.end].map(v=>
+          overlays.timecode?timecode(v+overlays.offset):positionLabel(v)).join(' – ')),
+        h('button',{onClick:overlays.clearRange,'aria-label':t('close'),title:t('close')},'×')),
+      h(HistoryViews, { mode, overlays, onChange: next => { setPointer(null); onView(next); } }),
       points.length === 0 && h('p', { className: 'plot-hint' }, t('startPlayback')),
       position !== null && h('div', { className: 'history-cursor-layer', style: { '--tooltip-width': `${HISTORY_TOOLTIP_WIDTH}px` } },
         h('div', { className: 'history-cursor', style: { left: `${pointer * 100}%` } },
           h('dl', { className: 'history-tooltip', 'aria-label': t('inspect',{view:t(HISTORY_VIEWS[mode].title)}) },
             h('dt', null, t('position')), h('dd', null, overlays.timecode?timecode(position+overlays.offset):positionLabel(position)),
             inspected.map(item => {
-              const value = selected?.[item.key];
+              const relative=profile.relative&&item.unit==='LUFS';
+              const value = selected?.[item.key]-(relative?profile.zero:0);
               return [h('dt', { key: `${item.key}-label` }, item.short),
-                h('dd', { key: item.key }, displayLevel(value) ? `${fixed(value)} ${item.unit}` : '—')];
+                h('dd', { key: item.key }, displayLevel(selected?.[item.key]) ? `${fixed(value)} ${relative?"LU":item.unit}` : '—')];
             }))))),
     h('div', { className: 'overview-wrap' },
       h(Overview, { points, active, fill, timeWindow, reference, scaleTop, theme, overlays }),
@@ -3571,6 +3854,10 @@ async function analyzePCM(source, kernelHalf, progress, cancelled) {
   const r = Math.tan(Math.PI * 38.13547087602444 / rate), ref = Math.tan(Math.PI * 38.13547087602444 / 48000);
   const qh = .5003270373238773, d = 1+r/qh+r*r;
   const c1 = 2*(r*r-1)/d, c2 = (1-r/qh+r*r)/d, gain = (1+ref/qh+ref*ref)/d;
+  // Same 2.048 s analysis latency and front-channel weighting as the live tap.
+  const delay=Math.round(rate*2.048),lag=Math.floor(delay/hop),phase=hop-delay%hop;
+  const front=new Float64Array(512);
+  let frontSum=0;
   const surround = 10 ** .15;
   const db = p => p>0 ? Math.max(-150,10*Math.log10(p)) : -150;
   const logPeak = x => x>0 ? Math.max(-150,20*Math.log10(x)) : -150;
@@ -3763,6 +4050,7 @@ async function analyzePCM(source, kernelHalf, progress, cancelled) {
   const ticks=Math.ceil(length/hop);
   // Keep recent measurements at full resolution, and one point per second in older material.
   const detailStart=Math.max(0,ticks-Math.ceil(3600*rate/hop));
+  const allSpeech=detailStart>0?[dialogueAccumulator(),dialogueAccumulator(),dialogueAccumulator()]:null;
   for(let block=0;block<ticks;block++){
     if(!(block%100)){
       if(cancelled()) throw Error('cancelled');
@@ -3806,8 +4094,10 @@ async function analyzePCM(source, kernelHalf, progress, cancelled) {
         states[u+1]=states[u];states[u]=x;
         const y=shelf-c1*states[u+2]-c2*states[u+3], z=gain*y-2*gain*states[u+2]+gain*states[u+3];
         states[u+3]=states[u+2];states[u+2]=y;
+        if(ch<3)frontSum+=z*z;
         e+=(ch>=4&&(channels===6||ch>=6)?surround:1)*(z*z);
       }
+      if(i+1===phase){front[tick&511]=frontSum;frontSum=0;}
       total+=e;
       speech.push(channels>2?v/4:v);
     }
@@ -3834,13 +4124,28 @@ async function analyzePCM(source, kernelHalf, progress, cancelled) {
     const time=Math.min(duration,frame/rate);
     last={time,peak,lufsMomentary:M,lufsShortTerm:S,rmsMomentary:tick>=40?db(rm/(40*hop)):-150,
       rmsShortTerm:tick>=300?db(rs/(300*hop)):-150,psr:peakRatio>-70&&S>-70?Math.max(0,peakRatio-S):0,features:speech.word(tick*hop)};
+    last.gateTick=tick%10===0;
+    last.complete=tick>=300;
+    if(last.gateTick){
+      let j=tick-lag-1,sum=0;
+      for(let k=0;k<40;k++)sum+=front[j--&511];
+      last.diaM=tick>lag?lu(sum/(40*hop)):-150;
+      for(let k=40;k<300;k++)sum+=front[j--&511];
+      last.diaS=tick>lag+300?lu(sum/(300*hop)):-150;
+    }
+    if(allSpeech){
+      const rank=(last.features&16383)<=8192?(last.features>>>14)&3:0;
+      for(let k=0;k<3;k++)allSpeech[k].add(1,rank>k,last,last.gateTick);
+    }
     updateExtrema(extrema,last);
-    if(time>=duration-86400 && (block>=detailStart||block%100===0))points.push(last);
+    if(block<detailStart)last.step=100*hop/rate;
+    if(time>=duration-86400 && (block>=detailStart||tick%100===0||block===0))points.push(last);
     else if(points.length && peak>points.at(-1).peak)points.at(-1).peak=peak;
     if(block<ticks-1)peaks.fill(0);
   }
   const info=integrated.finish();
   return {points,distribution,extrema,channels,duration,rate,hop:hop/rate,
+    speech:allSpeech?{Sensitive:allSpeech[0].state,Balanced:allSpeech[1].state,Focused:allSpeech[2].state}:null,
     dynamics:{...info,...range.finish(),momentary:last.lufsMomentary,short:last.lufsShortTerm,psr:last.psr||undefined,
       plr:info.integrated!=null?Math.max(0,tp-info.integrated):undefined,momentaryMax:mMax,shortMax:sMax,
       truePeak:Array.from(peaks,logPeak),truePeakMax:Array.from(maxima,logPeak),truePeakReadout:tp}};
@@ -3893,7 +4198,7 @@ async function processFile(file, job, progress, eco) {
   const taps=eco?ECO_HALF:TP_HALF;
   const run=()=>analyzePCM(source,taps,progress,()=>job.cancelled);
   if(!globalThis.Worker)return run();
-  const url=URL.createObjectURL(new Blob([updateExtrema.toString(),'\n',analyzePCM.toString(),
+  const url=URL.createObjectURL(new Blob([dialogueAccumulator.toString(),'\n',updateExtrema.toString(),'\n',analyzePCM.toString(),
     '\nonmessage=async e=>{try{postMessage({result:await analyzePCM(e.data[0],e.data[1],n=>postMessage({n}),()=>false)})}catch(e){postMessage({error:e.message})}}'],{type:'text/javascript'}));
   try {
     return await new Promise((resolve,reject)=>{
@@ -3979,18 +4284,27 @@ function historyImage() {
 }
 function reportText(data,{ t, layoutName, meterNumber, fixed, number }) {
   const {profile,stats,dynamics,layout,name,sampleRate,points,banks}=data;
-  const lines=['Loudness Trace  ·  v0.1.7',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
+  const lines=['Loudness Trace  ·  v0.1.8',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
     t('target')+' '+number(profile.lufs)+' LUFS  ·  '+number(profile.peak)+' dBTP',
     t('measuredTo',{time:timecode(points.at(-1)?.elapsed??points.at(-1)?.time)}),''];
   for (const [label,key,unit] of MEASURES)lines.push(t(label).padEnd(20)+meterNumber(metric(dynamics,key))+' '+unit);
-  lines.push('',t('channelPeaks'));
-  layout.labels.forEach((channel,i)=>lines.push(channel+'   '+meterNumber(dynamics?.truePeakMax?.[i])+' dBTP'));
+  if(data.region){
+    lines.push(t('rangeTitle')+'   '+[data.region.start,data.region.end].map(t=>timecode(t+(data.timeMode?data.offset:0))).join(' – '));
+    if(data.region.coarse)lines.push(t('sparseRegion'));
+  }
+  if(data.dialogue){
+    const dia=data.dialogue;
+    lines.push('',t('dialogShare')+'   '+fixed(dia.pct)+' %',t('diaI')+'   '+meterNumber(dia.integrated)+' LUFS',
+      t('diaLra')+'   '+meterNumber(dia.high-dia.low)+' LU');
+  }
+  if(!data.region)lines.push('',t('channelPeaks'));
+  if(!data.region)layout.labels.forEach((channel,i)=>lines.push(channel+'   '+meterNumber(dynamics?.truePeakMax?.[i])+' dBTP'));
   lines.push('',t('extremaTitle'));
   for(const item of FIELDS){
     const e=stats?.[item.key];
     if(e)lines.push(item.short+'   '+['min','max'].map(k=>t(k)+' '+fixed(e[k]?.value)+' '+item.unit+' @ '+timecode(e[k]?.time)).join('   '));
   }
-  if(banks.every(Boolean)){
+  if(!data.region&&banks.every(Boolean)){
     lines.push('','A / B / B − A');
     for(const [title,key,unit] of MEASURES){
       const [a,b]=banks.map(row=>metric(row,key));
@@ -3999,7 +4313,7 @@ function reportText(data,{ t, layoutName, meterNumber, fixed, number }) {
   }
   return new Blob([lines.join('\r\n')],{type:'text/plain;charset=utf-8'});
 }
-function ToolPanel({page, second, data, onLocate, onFile, onExport, onLive}) {
+function ToolPanel({page, second, data, onCopy, onLocate, onFile, onExport, onLive}) {
   const { t, meterNumber, fixed } = useLocale();
   const {banks,stats,timeMode,offset,file,points,name,compact}=data;
   function location(item){
@@ -4031,7 +4345,7 @@ function ToolPanel({page, second, data, onLocate, onFile, onExport, onLive}) {
     file&&h('button',{onClick:onLive},t('returnLive')),
     h('div',{className:'settings-choice'},t('export'),h('div',{className:'settings-options'},['Report','CSV','PNG'].map(type=>
       h('button',{key:type,disabled:!points.length||(type==='PNG'&&compact),onClick:()=>onExport(type)},t(type))))),
-    h('p',{className:'subtle'},t('exportHint')));
+    h('button',{className:'copy-report',disabled:!points.length,onClick:onCopy},t('copyResults')));
 }
 
 function useAudioFile(eco) {
@@ -4055,6 +4369,7 @@ function useAudioFile(eco) {
       if(task.cancelled)return;
       const statistics=historyStatistics();
       for(const point of result.points)statistics.add(point,point.features,result.hop);
+      if(result.speech)Object.assign(statistics.speech,result.speech);
       Object.assign(statistics.extrema,result.extrema);
       const layout=CHANNEL_LAYOUTS.find(layout=>layout.labels.length===result.channels);
       show({...result,statistics,layout,dynamics:{...result.dynamics,layout},name:input.name,sampleRate:result.rate});
@@ -4192,6 +4507,8 @@ const READOUT_STYLES = {
 };
 const HOLD_TIMES=[-1,0,250,500,1000,1500,2000,3000,5000,10000,30000];
 const DEFAULT_PREFERENCES = {
+  barType:'triangle',relative:false,dialogMode:'normalMeter',minDialog:15,
+  showMain:true,showData:true,showDistribution:true,showHistory:true,limits:{},
   language: 'en',
   presets:[], timecode:false, locate:true, seekPlay:true, compact:false, saveGraphs:true,
   resetMask:15,elapsedReset:15,holdTime:-1,release:60,overload:2,
@@ -4209,9 +4526,8 @@ const DEFAULT_PREFERENCES = {
   scaleTop: CEILING,
 };
 
-function loadPreferences() {
+function normalizePreferences(saved) {
   try {
-    const saved = JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? localStorage.getItem('signal-atlas.ui.v1'));
     if (!saved || typeof saved !== 'object') return DEFAULT_PREFERENCES;
     const target = Number.parseFloat(saved.customTarget);
     const number=(key,min,max)=>finite(saved[key])?clamp(saved[key],min,max):DEFAULT_PREFERENCES[key];
@@ -4220,6 +4536,11 @@ function loadPreferences() {
       && finite(row.peak)&&row.peak>=-12&&row.peak<=0).slice(-10);
     const drLimit = finite(saved.drLimit) ? snapDrLimit(saved.drLimit) : DEFAULT_DR_LIMIT;
     return {
+      barType:['triangle','singleBar','dualBars','tripleBars'].includes(saved.barType)?saved.barType:'triangle',
+      relative:saved.relative===true,dialogMode:['normalMeter','diaOnly','autoGate'].includes(saved.dialogMode)?saved.dialogMode:'normalMeter',
+      minDialog:number('minDialog',0,100),limits:sanitizeLimits(saved.limits),
+      showMain:saved.showMain!==false||!PARAM_KEYS.some(k=>saved[k]!==false),
+      showData:saved.showData!==false,showDistribution:saved.showDistribution!==false,showHistory:saved.showHistory!==false,
       language: Object.hasOwn(LANGUAGES,saved.language) ? saved.language : DEFAULT_PREFERENCES.language,
       presets,timecode:!!saved.timecode,locate:saved.locate!==false,seekPlay:saved.seekPlay!==false,compact:!!saved.compact,
       saveGraphs:saved.saveGraphs!==false,resetMask:Math.floor(number('resetMask',0,15)),elapsedReset:Math.floor(number('elapsedReset',0,15)),
@@ -4247,6 +4568,110 @@ function loadPreferences() {
   } catch {
     return DEFAULT_PREFERENCES;
   }
+}
+
+// ===== Instance-specific options and portable, versioned presets =====
+// Never store measurements, pause state, transport tokens or A/B history in a preset.
+const LIBRARY_KEY=PREFERENCES_KEY+'.presets';
+const PRESET_FORMAT='Loudness Trace/1';
+const PARAM_KEYS=['showMain','showData','showDistribution','showHistory','showStereoPeak'];
+const LIMIT_FIELDS=[
+  ['short','shortTerm'],['integrated','integrated'],['range','lra'],['moment','momentMax'],
+  ['smax','shortMax'],['tp','peakMax'],['dia','diaI'],['diaRange','diaLra'],['psr','psr'],['plr','plr']
+];
+const LIMIT_BOUNDS={range:[0,99],diaRange:[0,99],plr:[0,99],psr:[0,99],tp:[-99,30]};
+function sanitizeLimits(input) {
+  const output={};
+  for(const [key] of LIMIT_FIELDS){
+    const v=input?.[key];
+    if(!Array.isArray(v))continue;
+    const [lo,hi]=LIMIT_BOUNDS[key]??[-99,30];
+    const pair=[0,1].map(i=>finite(v[i])?clamp(v[i],lo,hi):null);
+    if(pair[0]!=null&&pair[1]!=null&&pair[0]>pair[1])pair.reverse();
+    output[key]=pair;
+  }
+  return output;
+}
+function effectiveLimits(p,profile) {
+  return {integrated:[profile.lufs-p.tolerance,profile.lufs+p.tolerance],
+    short:[null,p.maxS],range:[null,p.maxLra],moment:[null,p.maxM],smax:[null,p.maxS],
+    tp:[null,profile.peak],...p.limits};
+}
+function evaluateLimits(p,profile,d) {
+  const high=[],low=[];
+  if(!p.warn||!d)return {high,low};
+  const limits=effectiveLimits(p,profile);
+  for(const [key,value] of Object.entries({short:d.short,integrated:d.integrated,range:d.high-d.low,diaRange:d.dialogRange,
+      moment:d.momentaryMax,smax:d.shortMax,tp:d.truePeakReadout,psr:d.psr,plr:d.plr})){
+    const pair=limits[key==='integrated'&&d.dialogActive?'dia':key];
+    if(!pair||!finite(value)||value<=-120)continue;
+    if(pair[0]!=null&&value<pair[0])low.push(key);
+    if(pair[1]!=null&&value>pair[1])high.push(key);
+  }
+  return {high,low};
+}
+function readSetting(key){
+  try{return JSON.parse(localStorage.getItem(key));}catch{return null;}
+}
+async function instanceKey(){
+  if(!globalThis.reaper?.lifecycle)return PREFERENCES_KEY+'.preview';
+  try{
+    await reaper.lifecycle.ready;
+    const guid=(await reaper.debug.getDiagnostics()).jsfx?.fxGuid;
+    if(guid?.length===16)return PREFERENCES_KEY+'.fx.'+Array.from(guid,v=>v.toString(16).padStart(2,'0')).join('');
+  }catch{ /* This host cannot identify a persistent FX slot. */ }
+  return null;
+}
+const FX_KEY=await instanceKey();
+function checkedSize(value){
+  if(!Number.isInteger(value?.width)||!Number.isInteger(value?.height))return DEFAULT_EDITOR_SIZE;
+  return {width:clamp(value.width,1050,8192),height:clamp(value.height,545,8192)};
+}
+function parseSetup(value) {
+  if(value?.format!==PRESET_FORMAT||typeof value.name!=='string'||!value.name.trim()||
+      !value.ui||typeof value.ui!=='object'||Array.isArray(value.ui)||
+      !Object.hasOwn(LANGUAGES,value.ui.language)||!THEMES.includes(value.ui.theme)||
+      !Number.isInteger(value.layout)||!CHANNEL_LAYOUTS[value.layout])throw Error('invalidSetup');
+  const {presets,...ui}=normalizePreferences(value.ui);
+  return {format:PRESET_FORMAT,name:value.name.trim().slice(0,40),ui,
+    size:checkedSize(value.size),layout:value.layout,eco:!!value.eco};
+}
+function loadLibrary(){
+  const list=readSetting(LIBRARY_KEY);
+  return Array.isArray(list)?list.slice(0,32).flatMap(item=>{
+    try{return [parseSetup(item)];}catch{return [];}
+  }):[];
+}
+function initialSettings(){
+  const independent=!!(FX_KEY&&readSetting(FX_KEY));
+  const key=independent?FX_KEY:PREFERENCES_KEY;
+  const base=normalizePreferences(readSetting(key)??readSetting('signal-atlas.ui.v1'));
+  const home=loadLibrary().find(item=>item.name===readSetting(key+'.home'));
+  return {independent,home,p:home?{...home.ui,presets:base.presets}:base};
+}
+const boot=initialSettings();
+
+async function copyReport(data,locale) {
+  const content=await reportText(data,locale).text();
+  try { await navigator.clipboard.writeText(content);return; } catch {}
+  const field=document.createElement('textarea');
+  field.style.cssText='position:fixed;top:0;left:0;opacity:0';
+  field.value=content;document.body.appendChild(field);
+  try{field.select();if(!document.execCommand('copy'))throw Error('copyError');}
+  finally{field.remove();}
+}
+
+function workspaceModules(p,layout) {
+  const mini=p.compact;
+  const main=p.showMain||(mini&&!p.showData);
+  const data=p.showData,dist=!mini&&p.showDistribution,peak=!mini&&p.showStereoPeak;
+  const history=!mini&&p.showHistory;
+  const peakWidth=150+30*(layout.labels.length-2);
+  const columns=[peak&&'var(--peak-strip)',main&&'var(--main-meter-width)',data&&'minmax(160px,1fr)',dist&&'var(--distribution-column)'].filter(Boolean);
+  const width=(peak?peakWidth:0)+(main?162:0)+(data?160:0)+(dist?118:0)+5;
+  const full=main&&data&&dist;
+  return {main,data,dist,peak,history,columns:mini&&data&&main?'minmax(158px,1fr) 160px':columns.join(' '),
+    grid:mini||full&&history?undefined:columns.length?(history?width+'px minmax(0,1fr)':width+'px'):'minmax(0,1fr)'};
 }
 
 function CurveButton({ item, enabled, setPreference }) {
@@ -4295,7 +4720,8 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
   const p=preferences;
   const showPage=next=>{setPage(next);show(true);};
   const toggle=(label,key,value=p[key],action=()=>setPreference(key,!value))=>
-    h('div',{className:'settings-choice',key},label,h('button',{className:'switch',type:'button','aria-label':label,
+    h('div',{className:'settings-choice',key},label,h('button',{className:'switch','data-option':key,
+      disabled:PARAM_KEYS.includes(key)&&value&&!PARAM_KEYS.some(k=>k!==key&&p[k]),type:'button','aria-label':label,
       'aria-pressed':!!value,onClick:action},value?t('on'):t('off')));
   const options=(label,key,entries)=>h('label',{className:'settings-choice'},label,
     h('select',{value:p[key],onChange:e=>setPreference(key,e.target.value)},entries.map(name=>h('option',{key:name,value:name},t(name)))));
@@ -4333,16 +4759,96 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
       setting(t('drTarget'),'drTarget',p.drTarget,1,MAX_DR,1,'LU'),
       options(t('sensitivity'),'sensitivity',Object.keys(DIALOG_THRESHOLDS)));
   }
+  const setupFile=useRef(null);
+  const [setupName,setName]=useState('');
+  const [field,chooseField]=useState('integrated');
+  function setupControls(){
+    const selected=tools.library.find(item=>item.name===tools.chosen);
+    function save(){
+      const name=setupName.trim();
+      if(name&&tools.save(name))setName('');
+    }
+    return h(React.Fragment,null,
+      h('select',{className:'setup-list',value:selected?.name??'','aria-label':t('setup'),
+        onChange:e=>tools.recall(tools.library.find(item=>item.name===e.target.value))},
+        h('option',{value:'',disabled:true},t('chooseSetup')),
+        tools.library.map(item=>h('option',{key:item.name,value:item.name},
+          (item.name===tools.home?'★ ':'')+item.name+(item===selected&&tools.changed(item)?' *':'')))),
+      h('div',{className:'settings-options'},
+        h('input',{className:'preset-name',maxLength:40,value:setupName,placeholder:t('presetName'),
+          'aria-label':t('presetName'),onChange:e=>setName(e.target.value),onKeyDown:e=>{if(e.key==='Enter')save();}}),
+        h('button',{className:'save-setup',disabled:!setupName.trim(),onClick:save},
+          t(tools.library.some(item=>item.name===setupName.trim())?'replaceSetup':'saveSetup'))),
+      h('div',{className:'settings-options'},
+        h('button',{'aria-pressed':!!selected&&tools.home===selected.name,disabled:!selected,
+          onClick:()=>tools.toggleDefault(selected.name)},t('setHome')),
+        h('button',{disabled:!selected,onClick:()=>tools.recall(selected)},t('reloadSetup')),
+        h('button',{disabled:!selected,onClick:tools.deleteSetup},t('deletePreset'))),
+      h('div',{className:'settings-options'},
+        h('input',{hidden:true,ref:setupFile,type:'file',accept:'.json,application/json',
+          onChange:e=>{tools.importSetup(e.target.files?.[0]);e.target.value='';}}),
+        h('button',{onClick:()=>setupFile.current.click()},t('importSetup')),
+        h('button',{onClick:tools.exportSetup,disabled:!selected},t('exportSetup'))),
+      FX_KEY?toggle(t('instanceOnly'),'instanceOnly',tools.separate,tools.switchScope):h('p',{className:'subtle'},t('noIdentity')));
+  }
+  function limitControls(){
+    const defaults=effectiveLimits({...p,limits:{}},profile)[field]??[null,null];
+    const limits=p.limits[field]??defaults;
+    const [lo,hi]=LIMIT_BOUNDS[field]??[-99,30];
+    const unit=field==='tp'?'dBTP':lo===0?'LU':'LUFS';
+    const offset=unit==='LUFS'&&p.relative?profile.lufs:0;
+    function apply(i,raw){
+      const pair=limits.slice();
+      pair[i]=raw===''?null:clamp(Number(raw)+offset,lo,hi);
+      if(!finite(pair[i]))pair[i]=null;
+      if(pair[0]!=null&&pair[1]!=null&&pair[0]>pair[1])pair[i]=pair[1-i];
+      setPreference('limits',{...p.limits,[field]:pair});
+    }
+    return h(React.Fragment,null,
+      toggle(t('warn'),'warn'),
+      h('select',{'aria-label':t('measure'),value:field,onChange:e=>chooseField(e.target.value)},
+        LIMIT_FIELDS.map(([key,label])=>h('option',{key,value:key},t(label)))),
+      [0,1].map(i=>h('label',{key:i,className:'settings-choice'},t(i?'max':'min')+' · '+(offset?'LU':unit),
+        h('input',{type:'number',step:.1,min:lo-offset,max:hi-offset,key:field+'/'+i+'/'+limits[i]+'/'+offset,
+          className:'limit-value',defaultValue:limits[i]==null?'':+(limits[i]-offset).toFixed(1),placeholder:t('off'),
+          onKeyDown:e=>{if(e.key==='Enter')e.target.blur();},onBlur:e=>{apply(i,e.currentTarget.value);
+            e.currentTarget.value=e.currentTarget.defaultValue;}}))),
+      h('div',{className:'settings-options'},
+        h('button',{onClick:()=>setPreference('limits',{...p.limits,[field]:[null,null]})},t('off')),
+        h('button',{onClick:()=>{const next={...p.limits};delete next[field];setPreference('limits',next);}},t('reset'))));
+  }
+  function speechControls(){
+    const dia=tools.data.dialogue;
+    return h(React.Fragment,null,
+      options(t('dialogMode'),'dialogMode',['normalMeter','diaOnly','autoGate']),
+      setting(t('minDialog'),'minDialog',p.minDialog,0,100,1,'%'),
+      h('table',{className:'readings-table'},h('tbody',null,
+        [['dialogShare',dia?.pct,'%'],['diaI',dia?.integrated,'LUFS'],['diaLra',dia?.high-dia?.low,'LU']].map(([label,value,unit])=>
+          h('tr',{key:label},h('th',null,t(label)),h('td',null,fixed(value)+' '+unit))))),
+      h('p',{className:'subtle'},t('dialogHelp')));
+  }
+  function meterControls(){
+    return h(React.Fragment,null,
+      options(t('barType'),'barType',['singleBar','triangle','dualBars','tripleBars']),
+      toggle(t('relative'),'relative'),
+      h('div',{className:'settings-choice'},t('pauseAll'),h('button',{disabled:!tools.canPause,'aria-pressed':tools.pauseMode===2,
+        onClick:()=>tools.pause(tools.pauseMode===2?0:2)},t(tools.pauseMode===2?'on':'off'))),
+      h('div',{className:'settings-choice'},t('pauseInt'),h('button',{disabled:!tools.canPause,'aria-pressed':tools.pauseMode===1,
+        onClick:()=>tools.pause(tools.pauseMode===1?0:1)},t(tools.pauseMode===1?'on':'off'))),
+      h('p',{className:'subtle'},t('pauseHelp')));
+  }
   const meterPages=[
-    ['Meter',t('targets')],['Analysis',t('analysis')],['Timeline',t('projectTime')],
-    ['Reset',t('autoReset')],['Alerts',t('warnings')],['Peaks',t('truePeak')],['Display',t('appearance')]
+    ['Meter',t('targets')],['Bars',t('barType')],['Analysis',t('analysis')],['Speech',t('dialogMode')],['Setups',t('setup')],
+    ['Timeline',t('projectTime')],
+    ['Reset',t('autoReset')],['Alerts',t('warnings')],['Bounds',t('limits')],['Peaks',t('truePeak')],
+    ['Display',t('appearance')],['Modules',t('modules')]
   ];
   const toolPages=[['Files',t('audioExport')],['Extrema',t('loudRms')],['More',t('otherStats')],
     ['Compare',t('loudPSR')],['Maxima',t('plrMax')]];
   const inTools=toolPages.some(([key])=>page===key);
   const pages=inTools?toolPages:meterPages;
   const current=pages.findIndex(([key])=>key===page);
-  const activeTab=({Analysis:'Meter',Reset:'Timeline',Peaks:'Alerts',More:'Extrema',Maxima:'Compare'})[page]??page;
+  const activeTab=({Bars:'Meter',Speech:'Meter',Setups:'Meter',Bounds:'Alerts',Modules:'Display',Analysis:'Meter',Reset:'Timeline',Peaks:'Alerts',More:'Extrema',Maxima:'Compare'})[page]??page;
   function flip(delta){
     setPage(pages[(current+delta+pages.length)%pages.length][0]);
   }
@@ -4354,6 +4860,12 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
       h('button',{type:'button',onClick:()=>flip(1),'aria-label':t('next')},'›'));
   }
   function controls(){
+    if(page==='Bars')return meterControls();
+    if(page==='Speech')return speechControls();
+    if(page==='Setups')return setupControls();
+    if(page==='Bounds')return limitControls();
+    if(page==='Modules')return h(React.Fragment,null,
+      PARAM_KEYS.map(key=>toggle(t(key),key)));
     if(page==='Meter')return targetControls();
     if(page==='Analysis')return analysisControls();
     if(page==='Alerts')return h(React.Fragment,null,
@@ -4392,7 +4904,7 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
       h('div',{className:'settings-choice'},t('rmsCurves'),h('div',{className:'settings-options'},SERIES.slice(2).map(item=>h(CurveButton,{key:item.key,item,enabled,setPreference})))),
       h('button',{onClick:()=>{close();tools.compact();}},p.compact?t('fullMeter'):t('compactMeter')),
       h('button',{title:t('resetHint'),onClick:()=>{restoreDefaults();close();}},t('resetUI')));
-    return h(ToolPanel,{page:activeTab,second:page!==activeTab,data:tools.data,
+    return h(ToolPanel,{onCopy:tools.copy,page:activeTab,second:page!==activeTab,data:tools.data,
       onFile:()=>{close();audio.current.click();},onExport:tools.exportFile,
       onLive:()=>{close();tools.live();},onLocate:item=>{close();tools.go(item);}});
   }
@@ -4419,22 +4931,34 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
         h('button',{type:'button',onClick:close,'aria-label':t('close')},'×')),
       h('nav',{className:'tool-tabs'},(inTools?['Files','Extrema','Compare']:['Meter','Timeline','Alerts','Display']).map(key=>
         h('button',{key,'aria-pressed':activeTab===key,onClick:()=>setPage(key)},t(key)))),
-      h('div',{className:'panel-body'},controls()),pagination()));
+      h('div',{className:'panel-body',key:page,'data-page':page},controls()),pagination()));
 }
 
 function App() {
-  const [preferences, setPreferences] = useState(loadPreferences);
+  const [preferences, setPreferences] = useState(boot.p);
+  const [separate,isolate]=useState(boot.independent);
+  const storageKey=separate?FX_KEY:PREFERENCES_KEY;
+  const [library,updateLibrary]=useState(loadLibrary);
+  const [home,markHome]=useState(boot.home?.name??'');
+  const [chosen,choose]=useState(boot.home?.name??'');
+  const [pauseMode,pause]=useState(0);
+  const [region,selectRange]=useState(null);
+  const [armed,arm]=useState(false);
+
   const locale = LOCALES[preferences.language];
   const { t, layoutName, notice } = locale;
   useLayoutEffect(() => { document.documentElement.lang = preferences.language; }, [preferences.language]);
   const { seconds, short, profileId, customTarget, enabled, showStereoPeak, scaleTop, theme, readoutStyle } = preferences;
   const [held, hold] = useState(null);
-  const liveMeter=useLiveMeter(preferences);
+  const liveMeter=useLiveMeter({...preferences,pauseMode});
   const {reset,resetPeak,selectLayout,selectBank,restoreEditorSize,snapshots}=liveMeter;
   const files=useAudioFile(liveMeter.view.eco), file=files.file;
   const view=file??liveMeter.view;
   const layout=view.layout;
-  const dynamics=view.dynamics?.layout===layout?view.dynamics:null;
+  const raw=view.dynamics?.layout===layout?view.dynamics:null;
+  const modules=workspaceModules(preferences,layout);
+  const statistics=region?.statistics??view.statistics;
+  const dynamics=dialogueReadout(region?.dynamics??raw,statistics,preferences);
   const compact=preferences.compact;
   const history=file?.points??liveMeter.history.current;
   const timeline=preferences.timecode&&!file&&finite(history.at(-1)?.project);
@@ -4445,60 +4969,155 @@ function App() {
     restoreEditorSize.current(compact?fullSize.current:MINI_SIZE);
   }
   const scaleRef = useRef(null);
-  const synchronizedPreferences = useRef(null);
-  useLayoutEffect(() => {
-    if (synchronizedPreferences.current === preferences) return;
-    try { localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences)); }
-    catch { /* Keep the current controls usable when browser storage is unavailable. */ }
-  }, [preferences]);
-  useEffect(() => {
-    const syncPreferences = event => {
-      if (event.key !== PREFERENCES_KEY && event.key !== null) return;
-      synchronizedPreferences.current = loadPreferences();
-      setPreferences(synchronizedPreferences.current);
-    };
-    window.addEventListener('storage', syncPreferences);
-    return () => window.removeEventListener('storage', syncPreferences);
-  }, []);
+  const loaded=useRef(boot.p),pendingHost=useRef(boot.home);
+  const pendingSize=useRef(boot.home?.size);
+  useLayoutEffect(()=>{
+    if(loaded.current===preferences)return;
+    try{localStorage.setItem(storageKey,JSON.stringify(preferences));}catch{files.notice('storageError');}
+  },[storageKey,preferences]);
+  useEffect(()=>{
+    function receive(event){
+      if(event.key===LIBRARY_KEY){updateLibrary(loadLibrary());return;}
+      if(event.key===storageKey+'.home'){markHome(readSetting(event.key)??'');return;}
+      if(event.key!==storageKey||!event.newValue)return;
+      loaded.current=normalizePreferences(readSetting(storageKey));
+      setPreferences(loaded.current);
+    }
+    window.addEventListener('storage',receive);
+    return ()=>window.removeEventListener('storage',receive);
+  },[storageKey]);
+  useEffect(()=>{
+    if(!liveMeter.view.connected)return;
+    if(pendingSize.current){
+      fullSize.current=pendingSize.current;
+      restoreEditorSize.current(compact?MINI_SIZE:pendingSize.current);
+      pendingSize.current=null;
+    }
+    const setup=pendingHost.current;
+    if(!setup||!liveMeter.view.layoutEditable)return;
+    pendingHost.current=null;
+    liveMeter.setQuality.current(setup.eco).then(()=>selectLayout.current(setup.layout));
+  },[liveMeter.view.connected,liveMeter.view.layoutEditable,preferences,compact]);
+  function switchScope(){
+    if(!FX_KEY)return;
+    try{
+      const next=separate?PREFERENCES_KEY:FX_KEY;
+      if(separate){localStorage.removeItem(FX_KEY);localStorage.removeItem(FX_KEY+'.home');}
+      else localStorage.setItem(FX_KEY,JSON.stringify(preferences));
+      const p=normalizePreferences(readSetting(next));
+      isolate(!separate);setPreferences(p);
+      markHome(readSetting(next+'.home')??'');choose('');
+      if(p.compact!==compact)restoreEditorSize.current(p.compact?MINI_SIZE:fullSize.current);
+    }catch{files.notice('storageError');}
+  }
+  function currentSetup(name){
+    const {presets,...ui}=preferences;
+    if(ui.profileId.startsWith('user-')){
+      ui.profileId='custom';ui.customTarget=String(profile.lufs);ui.peakLimit=profile.peak;
+    }
+    return parseSetup({format:PRESET_FORMAT,name,ui,layout:liveMeter.view.layout.id,eco:liveMeter.view.eco,
+      size:compact?fullSize.current:{width:innerWidth,height:innerHeight}});
+  }
+  function recall(item){
+    if(!item)return;
+    choose(item.name);
+    fullSize.current=item.size;pendingSize.current=item.size;
+    pendingHost.current=item;
+    setPreferences({...item.ui,presets:preferences.presets});
+    selectRange(null);arm(false);hold(null);
+  }
+  function storeLibrary(next){
+    localStorage.setItem(LIBRARY_KEY,JSON.stringify(next));updateLibrary(next);
+  }
+  function toggleDefault(name){
+    const value=name===home?'':name;
+    try{localStorage.setItem(storageKey+'.home',JSON.stringify(value));markHome(value);}
+    catch{files.notice('storageError');}
+  }
+  function storeSetup(item){
+    const next=library.filter(entry=>entry.name!==item.name);
+    if(next.length>=32){files.notice('libraryFull');return false;}
+    try{storeLibrary([...next,item]);choose(item.name);return true;}
+    catch{files.notice('storageError');return false;}
+  }
+  function deleteSetup(){
+    try{
+      storeLibrary(library.filter(item=>item.name!==chosen));
+      if(home===chosen)toggleDefault(chosen);
+      choose('');
+    }catch{files.notice('storageError');}
+  }
+  async function importSetup(input){
+    if(!input)return;
+    try{
+      if(input.size>131072)throw Error();
+      const item=parseSetup(JSON.parse(await input.text()));
+      const base=item.name;
+      for(let n=2;library.some(other=>other.name===item.name);n++)item.name=base.slice(0,34)+' ('+n+')';
+      if(storeSetup(item))recall(item);
+    }catch{files.notice('invalidSetup');}
+  }
+  async function exportSetup(){
+    const setup=library.find(item=>item.name===chosen);
+    if(!setup)return;
+    try{await saveOutput(new Blob([JSON.stringify(setup,null,2)],{type:'application/json'}),'json','setup',locale);}
+    catch(e){files.notice({id:'exportError',detail:e.message});}
+  }
   useEffect(() => { hold(null); }, [layout]);
   const targetValue = Number.parseFloat(customTarget);
   const baseProfile = profileId === 'custom'
     ? { ...PROFILES.ebu, lufs: finite(targetValue) ? clamp(Math.round(targetValue * 10) / 10, MIN_CUSTOM_TARGET, CEILING) : PROFILES.ebu.lufs }
     : preferences.presets.find(item=>item.id===profileId)??PROFILES[profileId]??PROFILES.ebu;
-  const profile = { ...baseProfile, peak: preferences.peakLimit ?? baseProfile.peak };
+  const profile = { ...baseProfile,barType:preferences.barType,theme,psr:dynamics?.psr,
+    relative:preferences.relative,zero:preferences.relative?baseProfile.lufs:0, peak: preferences.peakLimit ?? baseProfile.peak };
   const recorded=held?.points??history;
   const points=timeline?projectGraph(recorded):recorded;
   const clock=timeline?recorded.at(-1)?.project:undefined;
   const timeWindow=useHistoryWindow(points,seconds,clock);
-  useLayoutEffect(()=>{hold(null);timeWindow.goLive();},[view.bank,view.run,file,timeline]);
+  useLayoutEffect(()=>{hold(null);selectRange(null);arm(false);timeWindow.goLive();},[view.bank,view.run,file,timeline,layout]);
+  useEffect(()=>{if(!modules.history){arm(false);selectRange(null);hold(null);timeWindow.goLive();}},[modules.history]);
+  function remeasure(a,b,viewport){
+    arm(false);
+    const rate=view.sampleRate??48000;
+    const result=measureSelection(points,a,b,Math.floor(rate/100)/rate,viewport);
+    if(!result){files.notice('emptyRegion');return;}
+    result.autoHold=!!region?.autoHold||(!held&&!file);selectRange(result);
+    if(!held&&!file)freezeGraph();
+    if(result.coarse)files.notice('sparseRegion');
+  }
+  function freezeGraph(){
+    hold(held?null:{points:history.slice(),gate:raw?.gate,
+      dialog:Object.fromEntries(Object.entries(view.statistics?.dialog??{}).map(([k,list])=>[k,list.map(s=>({...s}))]))});
+  }
+  function clearRange(){
+    if(region?.autoHold){hold(null);timeWindow.goLive();}
+    selectRange(null);arm(false);
+  }
   const offset=view.offset??0;
   const locate=position=>navigate(position,preferences.seekPlay).catch(e=>files.notice({id:'hostError',detail:e.message}));
-  const data={profile,stats:view.statistics?.extrema,dynamics,layout,points,compact,
+  const data={profile,stats:statistics?.extrema,dynamics,layout,points:region?.points??points,compact:!modules.history,region,
+    dialogue:statistics?.speech?.[preferences.sensitivity],
     sampleRate:view.sampleRate, file,timeMode:timeline,offset,banks:snapshots.current,
-    name:file?file.name:t('live')+' · '+(view.bank?'B':'A')};
+    name:(file?file.name:t('live')+' · '+(view.bank?'B':'A'))+(region?' · '+t('rangeTitle'):'')};
   const tools={
     data,compact:changeSize,open:files.analyze,live:files.close,
+    pauseMode,pause,canPause:!file&&view.connected,separate,switchScope,library,home,chosen,choose,recall,
+    save:name=>storeSetup(currentSetup(name)),deleteSetup,importSetup,exportSetup,toggleDefault,
+    changed:item=>JSON.stringify(currentSetup(item.name))!==JSON.stringify(item),
+    copy:async()=>{try{await copyReport(data,locale);files.notice('copied');}catch{files.notice('copyError');}},
     go(item){
       const t=timeline?item.project:item.time;
-      if(finite(t)){hold(null);timeWindow.anchor(t+seconds/2);}
+      if(finite(t)){clearRange();hold(null);timeWindow.anchor(t+seconds/2);}
       if(!file&&preferences.locate)locate(item.project);
     },
     async exportFile(type){
       try{
-        const blob=type==='Report'?reportText(data,locale):type==='CSV'?csvHistory(points):await historyImage();
+        const blob=type==='Report'?reportText(data,locale):type==='CSV'?csvHistory(data.points):await historyImage();
         if(await saveOutput(blob,type==='Report'?'txt':type.toLowerCase(),type,locale))files.notice({id:'exported',type});
       }catch(error){files.notice(Object.hasOwn(MESSAGES,error.message)?error.message:{id:'exportError',detail:error.message});}
     },
   };
-  const warnings=[];
-  if(preferences.warn&&dynamics){
-    if(Math.abs(dynamics.integrated-profile.lufs)>preferences.tolerance)warnings.push('integrated');
-    if(dynamics.short>preferences.maxS)warnings.push('short');
-    if(dynamics.momentaryMax>preferences.maxM)warnings.push('moment');
-    if(dynamics.shortMax>preferences.maxS)warnings.push('smax');
-    if(dynamics.high-dynamics.low>preferences.maxLra)warnings.push('range');
-    if(dynamics.truePeakReadout>profile.peak)warnings.push('tp');
-  }
+  const {high:warnings,low:under}=evaluateLimits(preferences,profile,dynamics);
   const last=history.at(-1)?.time??0;
   if(history.length&&preferences.overload>0){
     for(let i=history.length-1;i>=0&&history[i].time>=last-preferences.overload;i--){
@@ -4513,12 +5132,12 @@ function App() {
   const controls = dr ? [DR_CONTROL] : peakHistory ? [ALERT_CONTROL] : HISTORY_CONTROLS;
   const spans = held ? held.dialog : view.statistics?.dialog;
   const overlays = {
-    locale,
+    locale,zero:profile.zero,region,armed,arm,remeasure,clearRange,
     timecode:timeline,offset,clock,navigate:preferences.locate&&!file?locate:null,
     alerts: !dr && preferences.showAlerts, threshold: profile.peak,
     peakTop: preferences.peakTop, drLimit: preferences.drLimit, drTarget: dr && preferences.showDrTarget ? preferences.drTarget : undefined,
     dialog: preferences.showDialog && !mainSeries ? (timeline?projectSpans(spans?.[preferences.sensitivity],recorded):spans?.[preferences.sensitivity]) : undefined,
-    gate: preferences.showGate && !mainSeries ? (held ? held.gate : dynamics?.gate) : undefined,
+    gate: preferences.showGate && !mainSeries ? (region?dynamics?.gate:held ? held.gate : dynamics?.gate) : undefined,
   };
   const loudnessDrag = useScaleDrag(scaleTop, value => setPreference('scaleTop', snapScaleTop(value)),
     SCALE_SPAN, MIN_SCALE_TOP, MAX_SCALE_TOP, CEILING);
@@ -4527,41 +5146,51 @@ function App() {
   const dynamicsDrag = useScaleDrag(preferences.drLimit, value => setPreference('drLimit', snapDrLimit(value)),
     0, MIN_DR, MAX_DR, DEFAULT_DR_LIMIT);
   const scaleDrag = dr ? dynamicsDrag : peakHistory ? peakDrag : loudnessDrag;
-  const histogram = h(Distribution, {
+  const histogram = h(Distribution, { zero:profile.zero,
     peakTop: preferences.peakTop, drag: scaleDrag,
-    bins: mainSeries ? view.statistics?.[mainSeries.key] ?? EMPTY.distribution : view.distribution,
-    revision: mainSeries ? view.statistics?.revision : 0, reference: peakHistory ? profile.peak : profile.lufs,
+    bins: mainSeries ? statistics?.[mainSeries.key] ?? EMPTY.distribution : region?.distribution??view.distribution,
+    revision: mainSeries ? statistics?.revision : 0, reference: peakHistory ? profile.peak : profile.lufs,
     scaleRef, scaleTop, theme, fill: mainSeries ?? fill, drLimit: preferences.drLimit,
   });
   function setPreference(key, value) {
     setPreferences(previous => {
       const next = typeof value === 'function' ? value(previous[key]) : value;
+      const inherited={maxS:['smax','short'],maxM:['moment'],maxLra:['range'],tolerance:['integrated']}[key];
+      if(inherited){
+        const limits={...previous.limits};
+        for(const id of inherited)delete limits[id];
+        return {...previous,limits,[key]:next};
+      }
+      if(PARAM_KEYS.includes(key)&&!next&&!PARAM_KEYS.some(k=>k!==key&&previous[k]))return previous;
       return previous[key] === next ? previous : { ...previous, [key]: next };
     });
   }
 
   function restoreDefaults() {
     setPreferences({...DEFAULT_PREFERENCES,language:preferences.language,presets:preferences.presets});
-    hold(null);
+    selectRange(null);pause(0);arm(false);hold(null);
     timeWindow.goLive();
     restoreEditorSize.current();
   }
 
   return h(LocaleContext.Provider, {value:locale}, h('main', { className: 'console'+(compact?' compact':'')+(file?' file-mode':''), 'data-theme': theme,
-    'data-alert':warnings.join(' '),style: {
+    'data-under':under.join(' '),'data-alert':warnings.join(' '),style: {
     '--default-editor-width': DEFAULT_EDITOR_SIZE.width, '--default-editor-height': DEFAULT_EDITOR_SIZE.height,
     '--minimum-editor-width': `${MIN_EDITOR_SIZE.width}px`, '--minimum-editor-height': `${MIN_EDITOR_SIZE.height}px`,
   } },
     h('div', { className: `workspace${showStereoPeak&&!compact ? ' with-stereo-peak' : ''}`,
-      style: { '--peak-channels': layout.labels.length, '--peak-strip': `${150 + 30 * (layout.labels.length - 2)}px` } },
-      h(MeterPanel, { dynamics, layout, profile, short, showStereoPeak:showStereoPeak&&!compact, histogram:compact?null:histogram, scaleRef, scaleTop,
+      style: {gridTemplateColumns:modules.grid,justifyContent:modules.history?'normal':'center',
+        '--peak-channels': layout.labels.length, '--peak-strip': `${150 + 30 * (layout.labels.length - 2)}px` } },
+      !!modules.columns&&h(MeterPanel, { modules,dynamics:region?{...raw,...dynamics}:dynamics,layout,profile,short,
+        showStereoPeak:modules.peak,histogram:modules.dist?histogram:null,scaleRef,scaleTop,
         scaleDrag: loudnessDrag, peakTop: preferences.peakTop, peakDrag,
-        resetPeak, resetDisabled: !!file || !view.connected || !view.peakResetAvailable || view.bankPending,
+        resetPeak, resetDisabled: !!region || !!file || !view.connected || !view.peakResetAvailable || view.bankPending,
         readoutStyle, onReadoutStyle: value => setPreference('readoutStyle', value) }),
-      !compact&&h(History, { key: file?file.name:view.bank, points, seconds, active: mainSeries ? [mainSeries] : active, fill: mainSeries ?? fill,
+      modules.history&&h(History, { key: file?file.name:view.bank, points, seconds, active: mainSeries ? [mainSeries] : active, fill: mainSeries ?? fill,
         profile, timeWindow, held: !!held, scaleRef, scaleTop, scaleDrag, theme, overlays,
         mode, onView: next => setPreference('historyView', next),
         onSeconds: value => setPreference('seconds', value) })),
+    pauseMode>0&&!file&&compact&&h('button',{className:'resume-tab',onClick:()=>pause(0),title:t('resumeAll')},pauseMode===1?'▶ I/LRA':'▶'),
     view.error && h('p', { className: 'notice', role: 'alert' }, notice(view.error,'hostError')),
     files.progress!==null&&h('div',{className:'file-strip',role:'status'},t('analyzing',{percent:Math.round(files.progress*100)}),
       h('button',{onClick:files.stop},t('cancel'))),
@@ -4574,22 +5203,26 @@ function App() {
           value: layout.id, disabled: !view.layoutEditable || view.layoutChanging,
           onChange: event => selectLayout.current(Number(event.target.value)) },
         CHANNEL_LAYOUT_ORDER.map(id => h('option', { key: id, value: id }, layoutName(CHANNEL_LAYOUTS[id]).toUpperCase()))),
-        h('div', { className: 'meter-mode', 'data-mode': short ? 'short' : 'momentary', role: 'group', 'aria-label': t('mainWindow') },
+        modules.main&&!['dualBars','tripleBars'].includes(preferences.barType)&&h('div', { className: 'meter-mode', 'data-mode': short ? 'short' : 'momentary', role: 'group', 'aria-label': t('mainWindow') },
           h('button', { 'aria-pressed': !short, title: t('momentHint')+' · 400 ms', onClick: () => setPreference('short', false) }, 'M'),
           h('button', { 'aria-pressed': short, title: t('shortHint')+' · 3 s', onClick: () => setPreference('short', true) }, 'S')),
         h('button', { className:'tp-toggle', 'aria-pressed': showStereoPeak, 'aria-label': t('showTP'), title: t('showTP'),
           onClick: () => setPreference('showStereoPeak', value => !value) }, 'TP'),
-        h('button', { disabled: !!file||!points.length, 'aria-pressed': !!held,
-          onClick: () => hold(held ? null : { points: history.slice(), gate: dynamics?.gate,
-            dialog: Object.fromEntries(Object.entries(view.statistics?.dialog ?? {}).map(([k, list]) => [k, list.map(span => ({ ...span }))])) }) }, t('hold')),
-        h('button', { className: 'reset', title: t('resetBank',{bank:view.bank?'B':'A'}), disabled: !view.connected || view.bankPending, onClick: () => { hold(null); timeWindow.goLive(); reset.current(); } }, t('reset'))),
+        h('button',{className:'pause-all',disabled:!tools.canPause,'aria-pressed':pauseMode===2,
+          title:t(pauseMode===2?'resumeAll':'pauseAll'),'aria-label':t(pauseMode===2?'resumeAll':'pauseAll'),
+          onClick:()=>pause(pauseMode===2?0:2)},pauseMode===2?'▶':'Ⅱ'),
+        h('button',{className:'pause-int',disabled:!tools.canPause,'aria-pressed':pauseMode===1,
+          title:t('pauseInt'),'aria-label':t('pauseInt'),onClick:()=>pause(pauseMode===1?0:1)},'I/LRA'),
+        modules.history&&h('button',{disabled:!!file||!points.length,'aria-pressed':!!held,
+          onClick:()=>{selectRange(null);freezeGraph();}},t('hold')),
+        h('button', { className: 'reset', title: t('resetBank',{bank:view.bank?'B':'A'}), disabled: !view.connected || view.bankPending, onClick: () => { clearRange();hold(null); timeWindow.goLive(); reset.current(); } }, t('reset'))),
       h('div', { className: 'measurement-banks', role: 'group', 'aria-label': t('compareBanks') },
         ['A', 'B'].map((name, i) => h('button', { type: 'button', key: name, title: t('bank',{bank:name}),
           'aria-label': t('bank',{bank:name}), 'aria-pressed': view.bank === i,
           disabled: !view.connected || !view.bankAvailable || view.bankPending,
           onClick: () => selectBank.current(i) }, name))),
-      h(HistoryDuration, { seconds, onChange: value => { timeWindow.goLive(); setPreference('seconds', value); } }),
-      h('div', { className: 'legend', role: 'group', 'aria-label': t('visibleCurves') }, controls.map(item => {
+      modules.history&&h(HistoryDuration, { seconds, onChange: value => { timeWindow.goLive(); setPreference('seconds', value); } }),
+      modules.history&&h('div', { className: 'legend', role: 'group', 'aria-label': t('visibleCurves') }, controls.map(item => {
         if (item.preference) return h('button', { key: item.preference, 'aria-label': t(item.label), title: t(item.label),
           'aria-pressed': preferences[item.preference], onClick: () => setPreference(item.preference, value => !value) },
           peakHistory ? t('tpAlerts') : t(item.short));

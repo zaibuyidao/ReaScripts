@@ -1,7 +1,7 @@
 desc:Loudness Trace
-version: 0.1.7
+version: 0.1.8
 tags:analysis loudness meter
-changelog: Keep the level bar clear of the live readout and unit labels in Mini mode.
+changelog: Add selection metering, dialogue readouts, bar layouts, LU scaling, pause modes, dual limits, presets, FX settings, module switches and copyable reports.
 provides:
   Loudness Trace.json
   .webui/index.html
@@ -359,6 +359,31 @@ function init_weights() local(k,q,vh,vb,a0,reference_k) (
   highpass.b0=(1+reference_k/q+reference_k*reference_k)/a0;
   highpass.b1=-2*highpass.b0; highpass.b2=highpass.b0;
 );
+// Dialogue power is measured at the detector's source position, not at
+// the later decision time. Store 10 ms sums on a grid offset by 2.048 s.
+// 60000..60575 are shared scratch, outside the bank and SDK areas.
+function reset_dialogue_power() local(delay) (
+  dia_ring=60000;
+  memset(dia_ring,0,512);
+  delay=floor(2.048*srate+0.5);
+  dia_lag=floor(delay/meter_hop);
+  dia_phase=meter_hop-delay%meter_hop;
+  dia_chunk=0;
+);
+
+function dialogue_windows(slot) local(i,pos,sum) (
+  dia_m[slot]=dia_s[slot]=-150;
+  meter_tick%10==0 && meter_tick>dia_lag ? (
+    pos=meter_tick-dia_lag-1; sum=0;
+    loop(40, sum+=dia_ring[pos&511]; pos-=1;);
+    sum>0 ? dia_m[slot]=max(-150,-0.691+10*log10(sum/(40*meter_hop)));
+    meter_tick>dia_lag+300 ? (
+      loop(260, sum+=dia_ring[pos&511]; pos-=1;);
+      sum>0 ? dia_s[slot]=max(-150,-0.691+10*log10(sum/(300*meter_hop)));
+    );
+  );
+);
+
 function histogram_reset() (
   applied_layout=channel_layout;
   voice_reset();
@@ -371,7 +396,7 @@ function histogram_reset() (
   memset(rms_energy,0,300); rms_chunk=0;
   rms_m=rms_s=-150;
   meter_hop=max(1,floor(srate/100));
-  hist_hop=meter_hop;
+  hist_hop=meter_hop; reset_dialogue_power();
   peak_release_db=release_speed*meter_hop/srate;
   hist_pos=0; hist_frames=0; meter_tick=0; hist_chunk=0; hist_sum=0;
   momentary_lufs=short_lufs=max_momentary_lufs=max_short_lufs=plr_value=-150;
@@ -388,7 +413,7 @@ function histogram_reset() (
 
 // Preserve the aggregate readings and the short replay tail for each bank.
 // Every swap moves a fixed number of words regardless of session duration.
-function save_measurement(state) (
+function save_measurement(state) local(i,n) (
   state[0]=short_run;
   state[1]=short_tick;
   state[2]=applied_layout;
@@ -416,6 +441,14 @@ function save_measurement(state) (
   state[24]=range_high;
   state[28]=archive_floor;
   state[25]=momentary_lufs; state[26]=short_lufs; state[27]=psr_value;
+  // At most four 100 ms updates fall in a 32-hop replay tail.
+  i=n=0;
+  loop(32,
+    (voice_levels[i]&1048576) && n<8 ? (
+      state[404+n]=dia_m[i]; state[405+n]=dia_s[i]; n+=2;
+    );
+    i+=1;
+  );
   memcpy(state+340,project_times,32);
   memcpy(state+372,complete_windows,32);
   memcpy(state+32,peak_maxima,8);
@@ -424,7 +457,7 @@ function save_measurement(state) (
   memcpy(state+272,histogram_recent_bin,67);
 );
 
-function restore_measurement(state) (
+function restore_measurement(state) local(i,n) (
   short_run=state[0];
   short_tick=state[1];
   applied_layout=state[2];
@@ -455,12 +488,20 @@ function restore_measurement(state) (
   memcpy(peak_maxima,state+32,8);
   memcpy(peak_max_db,state+40,8);
   memcpy(short_levels,state+48,224);
+  i=n=0;
+  loop(32,
+    dia_m[i]=dia_s[i]=-150;
+    (voice_levels[i]&1048576) && n<8 ? (
+      dia_m[i]=state[404+n]; dia_s[i]=state[405+n]; n+=2;
+    );
+    i+=1;
+  );
   memcpy(histogram_recent_bin,state+272,67);
 );
 
 // Restart filter memory after a seek without discarding the cumulative bank.
 function restart_windows() (
-  voice_reset(); reset_peak_window();
+  voice_reset(); reset_peak_window(); reset_dialogue_power();
   memset(filter_states,0,32);
   memset(histogram_energy,0,600);
   hist_pos=hist_frames=hist_chunk=hist_sum=rms_chunk=momentary_sum=0;
@@ -620,10 +661,12 @@ function measure_sample() local(channel,sample,weight,state,history,weighted,wei
       // 5.1 surrounds and 7.1 sides carry +1.5 dB. 7.1 rear channels use unity.
       weight=channel>=4 && (applied_layout==1 || channel>=6) ? surround_energy_weight : 1;
       weighted_energy+=weight*(weighted*weighted);
+      channel<3 ? dia_chunk+=weighted*weighted;
     );
     channel+=1;
   );
   voice_push(meter_channels==1 ? spl0 : meter_channels==2 ? spl0+spl1 : spl2+.25*(spl0+spl1));
+  hist_frames+1==dia_phase ? (dia_ring[meter_tick&511]=dia_chunk; dia_chunk=0;);
   hist_chunk+=weighted_energy;
   rms_chunk+=raw_energy;
   peak_frames+=1;
@@ -809,7 +852,7 @@ function send_short_history() local(tick, count, i, slot) (
   write_level(short_packet+36,max_momentary_lufs);
   write_level(short_packet+40,max_short_lufs);
   write_level(short_packet+44,plr_value);
-  write_u32(short_packet+48,8); // v8 includes channel holds, project time and window validity.
+  write_u32(short_packet+48,9); // v9 adds time-aligned front-channel dialogue energies.
   write_u32(short_packet+52,applied_layout);
   i=0;
   loop(8,
@@ -842,7 +885,9 @@ function send_short_history() local(tick, count, i, slot) (
     write_u32(short_packet+i+32,voice_levels[slot]);
     write_u32(short_packet+i+36,100000000+floor(project_times[slot]));
     write_u32(short_packet+i+40,floor((project_times[slot]-floor(project_times[slot]))*1000000+0.5)+2000000*complete_windows[slot]);
-    tick+=1; i+=44;
+    write_level(short_packet+i+44,dia_m[slot]);
+    write_level(short_packet+i+48,dia_s[slot]);
+    tick+=1; i+=52;
   );
   reaweb_jsfx_publish(1,short_packet,i,1,sample_index) ? (
     meter_sent=meter_tick;
@@ -862,7 +907,11 @@ function remember_point(tick,slot) local(tier,step,loc,ts) (
       ts=project_times[slot];
       loc[0]=ts; loc[1]=momentary_lufs; loc[2]=short_lufs; loc[3]=peak_interval_db;
       loc[4]=psr_value; loc[5]=rms_m; loc[6]=rms_s;
-      loc[7]=voice_levels[slot]+262144*complete_windows[slot];
+      // Keep the eight-word project format. Two 16-bit codes (0.002 LU) fit
+      // exactly in the 32 fractional bits left after the 21 flag bits.
+      loc[7]=voice_levels[slot]+262144*complete_windows[slot]
+        +floor(min(60000,max(0,(70+dia_m[slot])*500+0.5)))/65536
+        +floor(min(60000,max(0,(70+dia_s[slot])*500+0.5)))/4294967296;
     );
     tier+=1;
   );
@@ -928,7 +977,7 @@ function histogram_sample() local(energy,psr_peak,offset,count,slot,bin,chunk,rm
     momentary_lufs=momentary_sum>0 ? max(-150,-0.691+10*log10(momentary_sum/(40*meter_hop))) : -150;
     max_short_lufs=max(max_short_lufs,short_lufs);
     max_momentary_lufs=max(max_momentary_lufs,momentary_lufs);
-    meter_tick%10==0 ? (
+    meter_tick%10==0 && !pause_integrals ? (
       integrated_step();
       meter_tick>300 ? range_step(short_lufs);
     );
@@ -954,7 +1003,9 @@ function histogram_sample() local(energy,psr_peak,offset,count,slot,bin,chunk,rm
     short_levels[slot]=short_lufs;
     peak_levels[slot]=peak_interval_db;
     psr_levels[slot]=psr_value;
-    voice_levels[slot]=voice_features();
+    dialogue_windows(slot);
+    // Low 18 bits are the detector word. Bit 18 is reserved for archive validity.
+    voice_levels[slot]=voice_features()+524288*pause_integrals+1048576*(meter_tick%10==0);
     project_times[slot]=monitoring_fx ? -99999999 : project_sample_time;
     complete_windows[slot]=meter_tick>=300;
     remember_point(short_tick+1,slot);
@@ -986,13 +1037,29 @@ function histogram_sample() local(energy,psr_peak,offset,count,slot,bin,chunk,rm
 
 // Project persistence. Never write addresses of linked pages to the project.
 // Reconstruct the ordered pages and treap from their values on load.
+// REAPER serializes file_mem as float32. Save the two fractional codes
+// separately on gate hops, leaving the older fixed-width graph readable.
+function serialize_dialogue(loc,count,reading) local(i,idx,flags,codes,m,s) (
+  i=0;
+  loop(count,
+    idx=i*8+7; flags=floor(loc[idx]);
+    flags&1048576 ? (
+      codes=floor((loc[idx]-flags)*4294967296+0.5);
+      m=floor(codes/65536); s=codes-m*65536;
+      file_var(0,m); file_var(0,s);
+      reading ? loc[idx]=flags+min(65535,max(0,m))/65536+min(65535,max(0,s))/4294967296;
+    );
+    i+=1;
+  );
+);
+
 function serialize_banks() local(reading,magic,selected,bank,state,valid,serial,tier,n,ix,loc,
   page,used,count,levels,level,weight,head,old,run,flags) (
   reading=file_avail(0)>=0;
-  magic=save_graphs ? 15081 : 15082; selected=measurement_bank; flags=save_graphs;
+  magic=save_graphs ? 15083 : 15082; selected=measurement_bank; flags=save_graphs;
   !reading || file_avail(0)>0 ? (
     file_var(0,magic); file_var(0,selected); file_var(0,flags);
-    (magic==15081 || magic==15082) && (selected==0 || selected==1) ? (
+    (magic==15081 || magic==15082 || magic==15083) && (selected==0 || selected==1) ? (
       measurement_slots=62000; bank_stride=4194304; range_capacity=360000;
       range_bins=20001; integrated_bins=10240; range_path=147000; power_capacity=3456;
       reading ? (
@@ -1068,7 +1135,10 @@ function serialize_banks() local(reading,magic,selected,bank,state,valid,serial,
             count=min(8192,floor(state[1]/graph_step(tier)));
             loc=graph_base+tier*65536;
             count>0 ? (
-              flags ? file_mem(0,loc,8*count) : reading ? memset(loc,0,8*count);
+              flags ? (
+                file_mem(0,loc,8*count);
+                magic==15083 ? serialize_dialogue(loc,count,reading);
+              ) : reading ? memset(loc,0,8*count);
             );
             tier+=1;
           );
@@ -1104,9 +1174,10 @@ psr_levels=peak_levels+32;
 voice_levels=psr_levels+32;
 project_times=voice_levels+32;
 complete_windows=project_times+32;
-// 208 + 32 * 44 = 1616 words, ending before range_counts.
+// 208 + 32 * 52 = 1872 words, ending before range_counts.
 short_packet=36100; archive_reply=63000;
 peak_held=59900; peak_until=59908;
+dia_m=60512; dia_s=60544;
 release_speed=60; peak_hold_ms=-1;
 reset_mask=15; save_graphs=1; loop_enabled=loop_begin=loop_end=0;
 integrated_bins=10240;
@@ -1137,7 +1208,7 @@ reaweb_jsfx_touch(histogram_energy,600);
 reaweb_jsfx_touch(short_levels,288);
 reaweb_jsfx_touch(voice_base,8192);
 reaweb_jsfx_touch(histogram_recent_bin,67);
-reaweb_jsfx_touch(short_packet,1616); reaweb_jsfx_touch(archive_reply,2051);
+reaweb_jsfx_touch(60000,576); reaweb_jsfx_touch(short_packet,1872); reaweb_jsfx_touch(archive_reply,2051);
 reaweb_jsfx_touch(8388608,524288);
 // Preallocate both banks before the first audio block.
 init_bank=0;
@@ -1245,6 +1316,8 @@ reaweb_jsfx_service()==1 ? (
     loop_enabled=reaweb_jsfx_value(4);
     loop_begin=reaweb_jsfx_value(5); loop_end=reaweb_jsfx_value(6);
     save_graphs=reaweb_jsfx_value(7)!=0;
+    pause_integrals=reaweb_jsfx_value(8)==1;
+    pause_all=reaweb_jsfx_value(8)==2;
   ) : reaweb_jsfx_id==6 ? (
     command_length=archive_page(archive_reply,reaweb_jsfx_value(1),reaweb_jsfx_value(2),reaweb_jsfx_value(3));
   );
@@ -1269,7 +1342,7 @@ new_segment=capture && (monitoring_fx ? !was_meter_active : (!was_capturing || t
 block_seconds=samplesblock/max(1,srate);
 meter_active && (!monitoring_fx || capture) ? (
   short_run==0 || applied_layout!=channel_layout || rate_changed ? histogram_reset()
-  : new_segment ? (
+  : new_segment && !pause_all ? (
     // REAPER can replay audio that was processed ahead of the audible pause point.
     // Preserve the run only when the host has identified that pause and resume.
     resume_pause=!monitoring_fx && pause_armed && meter_tick>0 && abs(play_position-pause_position)<=2*block_seconds
@@ -1316,7 +1389,7 @@ hist_dirty && (hist_updates>=20 || !capture) && reaweb_jsfx_stream_active(1) ? (
 
 @sample
 // Analysis is a tap. The effect leaves both output samples untouched.
-capture ? (
+capture && !pause_all ? (
   project_sample_time+=1/srate;
   resume_skip>0 ? resume_skip-=1 : histogram_sample();
 );
