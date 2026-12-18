@@ -2084,6 +2084,13 @@ const DISTRIBUTION_FLOOR = -70;
 const MIN_CUSTOM_TARGET = -60;
 const DISTRIBUTION_STEP = .1;
 const DISTRIBUTION_BINS = 1000;
+// Match the JSFX histogram's single-precision values and truncation at
+// the lower limit in both file analysis and selected time ranges.
+function addShortTermBin(counts,level){
+  if(!(level>-71&&level<30))return;
+  const bin=Math.trunc((Math.fround(level)-DISTRIBUTION_FLOOR)*10);
+  if(bin>=0&&bin<counts.length)counts[bin]++;
+}
 const LEGACY_BINS = 871; // v3–5 snapshots cover -60 through +27 LUFS.
 const LEGACY_BIN_OFFSET = Math.round((-60 - DISTRIBUTION_FLOOR) / DISTRIBUTION_STEP);
 const LEGACY_HEADER_BYTES = 120;
@@ -2308,7 +2315,7 @@ function measureSelection(points,left,right,hop,viewport,depth=10,excludeStart=f
     const point=subset[i],s=point.lufsShortTerm;
     stats.add(point,point.features,hop);
     if((point.step||0)>hop*1.5||gapBetween(subset[i-1],point))coarse=true;
-    if(s>-71&&s<30)distribution[Math.max(0,Math.trunc((Math.fround(s)+70)*10))]++;
+    if(point.time>hop)addShortTermBin(distribution,s);
   }
   const snap=v=>Math.ceil(v/(10*hop)-1e-6)*10*hop;
   const from=nearestIndex(points,(viewport?snap(firstTime):start)+(excludeStart?1e-7:-1e-7));
@@ -2356,7 +2363,9 @@ function historyStatistics() {
     for(const meter of meters)meter.add(Math.max(1,Math.round((point.step||hop)/hop)),rank>=meter.rank,point,point.gateTick);
     if (point.time <= hop) return;
     const tp = Math.fround(point.peak), dr = Math.fround(point.psr);
-    if (tp > -120 && tp < 50) { peak[Math.floor((tp + 150) * 5)]++; revision++; }
+    // The TP meter reserves a 0.001 dB band for its silence sentinel.
+    // Apply this only to the histogram, never to peak readouts.
+    if (tp >= -120 + .001 && tp < 50) { peak[Math.floor((tp + 150) * 5)]++; revision++; }
     if (dr > 0 && dr < 100) { psr[Math.floor(dr * 10)]++; revision++; }
   }
   const dialog = Object.fromEntries(trackers.map(([key, tracker]) => [key, tracker.spans]));
@@ -4314,13 +4323,26 @@ const distributionKernel = Array.from({ length: DISTRIBUTION_BINS }, (_, bin) =>
 
 function distributionProfile(bins) {
   const peaks = new Uint32Array(DISTRIBUTION_GROUPS);
+  let first = peaks.length, last = -1;
   for (let group = 0, bin = 0; group < peaks.length; group++) {
     const end = Math.floor((group + 1) * bins.length / peaks.length);
-    for (; bin < end; bin++) peaks[group] = Math.max(peaks[group], bins[bin]);
+    let peak = 0;
+    for (; bin < end; bin++) peak = Math.max(peak, bins[bin]);
+    if (peak) {
+      peaks[group] = peak;
+      if (last < 0) first = group;
+      last = group;
+    }
   }
   const density = new Float32Array(bins.length);
   let largest = 0;
-  for (let bin = 0; bin < density.length; bin++) {
+  // The six taps cover centre - 2 through centre + 3. Outside this
+  // support the new array already contains the exact interpolated zero.
+  if (last < 0) return { density, largest };
+  const stride = distributionKernel.length / peaks.length;
+  const start = Math.max(0, Math.floor((first - 3) * stride));
+  const end = Math.min(density.length, Math.ceil((last + 3) * stride));
+  for (let bin = start; bin < end; bin++) {
     const { indices, weights } = distributionKernel[bin];
     let value = 0;
     for (let i = 0; i < weights.length; i++) value += peaks[indices[i]] * weights[i];
@@ -4367,7 +4389,7 @@ const Distribution = React.memo(function Distribution({ profile, colors, zero, b
       // Canvas antialiasing covers a slightly wider fringe than a 2 px
       // native stroke. Keep this correction in CSS pixels, off the data path.
       const stroke = 1.95;
-      const gain = (DISTRIBUTION_RULE_LENGTH - 1.625) / largest;
+      const gain = (right - 1.625) / largest;
       const rows = new Float32Array(rowCount);
       for (let row = 0, bin = first; row < rows.length; row++) {
         const end = first + Math.floor((row + 1) * span / rows.length);
@@ -4379,13 +4401,13 @@ const Distribution = React.memo(function Distribution({ profile, colors, zero, b
       // Elide flat runs to 0.01 px, retaining the turning point before a
       // change. Extend both ends past the clip instead of tapering to zero.
       ctx.beginPath();
-      let x = right - gain * rows[0];
+      let x = right - 1 - gain * rows[0];
       ctx.moveTo(x, bottom + stroke);
       ctx.lineTo(x, bottom);
       for (let row = 1; row < rows.length; row++) {
-        const next = right - gain * rows[row];
+        const next = right - 1 - gain * rows[row];
         if (row + 2 < rows.length && Math.abs(next - x) < .01
-            && Math.abs(right - gain * rows[row + 1] - x) < .01) continue;
+            && Math.abs(right - 1 - gain * rows[row + 1] - x) < .01) continue;
         x = next;
         ctx.lineTo(x, bottom - step * row);
       }
@@ -4400,8 +4422,8 @@ const Distribution = React.memo(function Distribution({ profile, colors, zero, b
       ctx.stroke();
     }
     zoneRules(ctx,colors,y,top,bottom,right-DISTRIBUTION_RULE_LENGTH,right);
-    ctx.strokeStyle = bands.edge; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(right - .5, top); ctx.lineTo(right - .5, bottom); ctx.stroke();
+    ctx.strokeStyle = bands.edge; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(right - 1, top); ctx.lineTo(right - 1, bottom); ctx.stroke();
     ctx.restore();
   }, scaleRef);
   return h('div', { className: 'distribution' }, h('canvas', { ref: canvas, role: 'img', ...scaleHandlers(drag, scaleRef),
@@ -4444,13 +4466,13 @@ function drColor(value, palette, meter, out) {
   return out;
 }
 
-function drBands(ctx, stops, x1, y1, x2, y2, palette, opacity = .56, meter = false) {
+function drBands(ctx, stops, x1, y1, x2, y2, palette, opacity = .56, meter = false, shared = meter) {
   // The live canvas can apply uniform opacity at fill time. Reuse its
   // gradient for the outline instead of parsing every colour stop twice.
   const edge = ctx.createLinearGradient(x1, y1, x2, y2);
-  const fill = meter ? edge : ctx.createLinearGradient(x1, y1, x2, y2);
+  const fill = shared ? edge : ctx.createLinearGradient(x1, y1, x2, y2);
   function add(at, rgb) {
-    if (!meter) fill.addColorStop(at, 'rgba(' + rgb + ',' + opacity + ')');
+    if (!shared) fill.addColorStop(at, 'rgba(' + rgb + ',' + opacity + ')');
     edge.addColorStop(at, 'rgb(' + rgb + ')');
   }
   // A uniform interval needs only the stops at its two ends.
@@ -4459,7 +4481,7 @@ function drBands(ctx, stops, x1, y1, x2, y2, palette, opacity = .56, meter = fal
   for (const [at, value] of stops) {
     const color = drColor(value, palette, meter, scratch);
     const key = (color[0] << 16) | (color[1] << 8) | color[2];
-    if (meter && key === last) {
+    if (shared && key === last) {
       end = at;
       continue;
     }
@@ -4543,8 +4565,11 @@ function printDynamicsEdge(ctx, upper, lower, zero, stroke, ink, profile) {
     const half = pen * strip;
     ctx.fillRect(a - (first ? fringe : 0), baseline - half,
       b - a + (first ? fringe : 0) + (i < last ? fringe : 0), half);
-    ctx.moveTo(a - (first ? pen / 4 : 0), baseline + pen / 8);
-    ctx.lineTo(b + (i < last ? pen / 4 : 0), baseline + pen / 8);
+    // A wholly flat envelope is clipped to a single strip in the print
+    // raster. Trim its lower fringe only until the two outlines diverge.
+    const lowerY = baseline + pen / (first === 0 && i === last ? 16 : 8);
+    ctx.moveTo(a - (first ? pen / 4 : 0), lowerY);
+    ctx.lineTo(b + (i < last ? pen / 4 : 0), lowerY);
   }
   ctx.lineWidth = pen * .75;
   ctx.stroke();
@@ -4565,13 +4590,13 @@ function prepareDynamics(ctx, visible, x, y, width, palette, mode, profile, ink)
     return outline => { for (const paint of segments) paint(outline); };
   }
   const upper = [], lower = [], stops = [];
-  const meter = mode === 'meter';
+  const meter = mode === 'meter', overview = mode === 'overview';
   let lastStop = -1;
   for (const point of visible) {
     const u = x(point.plotTime ?? point.time);
     const level = finite(point.psr) ? Math.max(0, point.psr) : 0;
     const row = y(level), n = upper.length;
-    if (meter && n > 1 && row === upper[n - 1][1] && row === upper[n - 2][1]) {
+    if ((meter || overview) && n > 1 && row === upper[n - 1][1] && row === upper[n - 2][1]) {
       upper[n - 1][0] = lower[n - 1][0] = u;
     } else {
       upper.push([u, row]);
@@ -4593,8 +4618,8 @@ function prepareDynamics(ctx, visible, x, y, width, palette, mode, profile, ink)
   const opacity = .6;
   const span=palette.drSpan??24;
   const bands = ink==='horizontalInk'
-    ? drBands(ctx,Array.from({length:49},(_,i)=>[i/48,Math.abs(i-24)*span/24]),0,y(span),0,y(-span),palette,opacity,meter)
-    : drBands(ctx,ink==='flatInk'?[[0,10],[1,10]]:stops,0,0,width,0,palette,opacity,meter);
+    ? drBands(ctx,Array.from({length:49},(_,i)=>[i/48,Math.abs(i-24)*span/24]),0,y(span),0,y(-span),palette,opacity,meter,meter || overview)
+    : drBands(ctx,ink==='flatInk'?[[0,10],[1,10]]:stops,0,0,width,0,palette,opacity,meter,meter || overview);
   return outline => {
     if (outline && meter && ink!=='horizontalInk') {
       ctx.strokeStyle = bands.edge;
@@ -4608,9 +4633,7 @@ function prepareDynamics(ctx, visible, x, y, width, palette, mode, profile, ink)
     ctx.beginPath();
     for (const side of [upper, lower]) {
       ctx.moveTo(...side[0]);
-      if (mode !== 'overview') {
-        for (let i = 1; i < side.length; ++i) ctx.lineTo(side[i][0], side[i][1]);
-      } else smoothContour(ctx, side);
+      for (let i = 1; i < side.length; ++i) ctx.lineTo(side[i][0], side[i][1]);
       if (!outline) {
         ctx.lineTo(side.at(-1)[0], y(0));
         ctx.lineTo(side[0][0], y(0));
@@ -4622,7 +4645,7 @@ function prepareDynamics(ctx, visible, x, y, width, palette, mode, profile, ink)
       ctx.stroke();
     } else {
       ctx.fillStyle = bands.fill;
-      if (meter) {
+      if (meter || overview) {
         const alpha = ctx.globalAlpha;
         ctx.globalAlpha = alpha * opacity;
         ctx.fill();
@@ -4648,18 +4671,36 @@ function drawAlternateDistribution(ctx, density, largest, top, bottom, right, pa
     ? drBands(ctx, Array.from({ length: 49 }, (_, i) => [i / 48, Math.abs(i - 24) * drLimit / 24]), 0, top, 0, bottom, palette)
     : loudnessBands(ctx, top, bottom, row(reference), palette, PEAK_SERIES);
   ctx.beginPath();
-  const gain = largest > 0 ? (DISTRIBUTION_RULE_LENGTH - 1.625) / largest : 0;
-  for (let i = 0; i <= DISTRIBUTION_ROWS; i++) {
-    const fraction = i / DISTRIBUTION_ROWS;
-    const bin = psr ? Math.abs(fraction * 2 - 1) * drLimit * 10
-      : (peakTop + 150 - fraction * peakRange) * 5;
-    const lo = Math.floor(bin);
-    const amount = (density[lo]??0) + ((density[lo + 1]??0) - (density[lo]??0)) * (bin - lo);
-    ctx.lineTo(right - amount * gain, top + (bottom - top) * fraction);
+  // Leave room for both edges of the stroke at zero. PSR mirrors the
+  // two integer half-heights, including on a canvas with an odd height.
+  // TP uses a wider pen on the pooled bins. Reserve its outer
+  // half-width at the full-scale tip, independently of PSR.
+  const pen = psr ? 1.95 : 2.125;
+  const origin = right - (psr ? 1 : .9375);
+  const gain = largest > 0 ? Math.max(0, origin - (psr ? .625 : 1.625)) / largest : 0;
+  const half=Math.floor((bottom-top)/2);
+  const rows=psr?Math.max(2,2*half):DISTRIBUTION_ROWS;
+  const first=Math.round((peakTop-peakRange+150)*5);
+  const span=peakRange*5-1;
+  for(let i=0;i<=rows;++i){
+    let amount;
+    if(psr){
+      const bin=Math.abs(2*i/rows-1)*drLimit*10;
+      const lo=Math.floor(bin),a=density[lo]??0;
+      amount=a+((density[lo+1]??0)-a)*(bin-lo);
+    }else{
+      // Pool the 0.2 dBTP bins for each row from the bottom up. Keep
+      // at least one bin per row on a narrow, scrolled peak scale.
+      const lo=first+Math.floor((rows-i)*span/rows);
+      const end=first+Math.floor((rows-i+1)*span/rows);
+      amount=density[lo]??0;
+      for(let j=lo+1;j<end;j++)amount=Math.max(amount,density[j]??0);
+    }
+    ctx.lineTo(origin-amount*gain,top+(psr?i:(bottom-top)*i/rows));
   }
   ctx.lineTo(right + 2, bottom); ctx.lineTo(right + 2, top);
   ctx.fillStyle = bands.fill; ctx.fill();
-  ctx.strokeStyle = bands.edge; ctx.lineWidth = 1.95; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.strokeStyle = bands.edge; ctx.lineWidth = pen; ctx.lineJoin = 'round'; ctx.stroke();
   ctx.restore();
 }
 
@@ -4960,6 +5001,88 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
   ctx.fillText(referenceLabel, scaleLabelRight, referenceY + labelOffset);
 }
 
+// In an overview TP and PSR are mutually exclusive. Only project the
+// selected field, without allocating all six series for every bucket.
+function overviewSamples(points, start, end, width, sampling, key, alertThreshold) {
+  const capacity = GRAPH_POSITIONS * 2;
+  const hop = HISTORY_HOP_SECONDS;
+  const ticks = Math.round((end - start) / hop);
+  const n = points.length - 1;
+  // Keep the existing cached sampler for long sessions, compressed
+  // storage, discontinuities and manually shifted overview windows.
+  const fallback = () => visibleHistory(points, start, end, width, sampling);
+  if (n < 1 || ticks < 2 || n >= ticks || n > 4 * capacity || Math.abs(points[n].time - end) > 1e-6)
+    return fallback();
+  const origin = points[0].time;
+  if (origin - hop < start - 1e-6 || Math.abs(end - origin - n * hop) > 1e-6) return fallback();
+  const count = Math.min(n, capacity);
+  const step = points.length / count;
+  // Project the beginning of each completed hop onto the full navigator
+  // extent. The last reading is the right guard, not another time column.
+  const lead = Math.max(0, origin - hop - start) / ticks;
+  const x0 = origin - hop - lead;
+  const pitch = hop * step + lead / count;
+  const rows = [];
+  let first = 0;
+  for (let i = 0; i < count; ++i) {
+    const stop = i + 1 === count ? n : Math.floor((i + 1) * step);
+    const p = points[first];
+    if (p.gap || Math.abs(p.time - origin - first * hop) > 1e-6) return fallback();
+    let low = p[key], high = low, alertPeak = p.peak, paused = p.paused;
+    for (let j = first + 1; j < stop; ++j) {
+      const point = points[j];
+      if (point.gap || Math.abs(point.time - origin - j * hop) > 1e-6) return fallback();
+      low = Math.min(low, point[key]);
+      high = Math.max(high, point[key]);
+      alertPeak = Math.max(alertPeak, point.peak);
+      paused ||= point.paused;
+    }
+    let level = high;
+    if (sampling === 'sampleNearest' && n > count) {
+      const next = points[first+1][key];
+      level = finite(p[key]) && finite(next) ? p[key] + (next - p[key]) * (i * step - first) : p[key];
+    } else if (sampling === 'sampleSilence' && (key === 'peak' ? low < -120 : low <= 0)) level = low;
+    const row = { time: p.time, plotTime: x0 + i * pitch, alertPeak, paused, until: stop,
+      peak: key === 'peak' ? level : p.peak, psr: key === 'psr' ? level : p.psr };
+    const r = rows.length;
+    if (r >= 2 && alertPeak <= alertThreshold && rows[r-2][key] === level && rows[r-1][key] === level &&
+        rows[r-2].alertPeak === alertPeak && rows[r-1].alertPeak === alertPeak &&
+        !paused && !rows[r-1].paused && !rows[r-2].paused) rows[r-1] = row;
+    else rows.push(row);
+    first = stop;
+  }
+  rows.at(-1).plotEnd = end - hop;
+  return rows;
+}
+
+
+// A continuous miniature can use a single trace for the fill and edge.
+// The M outline closes at the floor, and gaps need individual caps; both
+// continue through the regular segmented path.
+function paintOverviewTrace(ctx, points, key, x, y, bottom, bands) {
+  if (!points.length) return false;
+  const edge = new Path2D();
+  let lastX;
+  for (const point of points) {
+    if (point.gap || !finite(point[key])) return false;
+    lastX = x(point.plotTime ?? point.time);
+    edge.lineTo(lastX, y(Math.max(-120, point[key])));
+    if (point.plotEnd != null && x(point.plotEnd) > lastX) {
+      lastX = x(point.plotEnd);
+      edge.lineTo(lastX, y(Math.max(-120, point[key])));
+    }
+  }
+  const area = new Path2D(edge);
+  area.lineTo(lastX, bottom);
+  area.lineTo(x(points[0].plotTime ?? points[0].time), bottom);
+  ctx.fillStyle = bands.fill;
+  ctx.fill(area);
+  ctx.strokeStyle = bands.edge;
+  ctx.stroke(edge);
+  return true;
+}
+
+
 const Overview = React.memo(function Overview({ points, active, fill, timeWindow, reference, scaleTop, theme, overlays }) {
   const { t, positionLabel } = useLocale();
   const { start: from, end: to, overviewStart: earliest, overviewEnd: latest, seek, goLive } = timeWindow;
@@ -4997,40 +5120,52 @@ const Overview = React.memo(function Overview({ points, active, fill, timeWindow
     if (!view) return;
     const { context: ctx, width, height } = view;
     const palette = dynamicPalette(canvasPalette(target, theme),overlays.drColors);
-    const top = 3, bottom = height - 3;
+    // The border occupies one pixel on each side of the overview.
+    // Use its full extent when projecting the main chart's level scale.
+    const dr = fill === PSR_SERIES, tp = fill === PEAK_SERIES;
+    const inset = dr ? .15 : 0;
+    const top = -1 + inset, bottom = height + 1 - inset;
     const span = Math.max(latest - earliest, .1);
     const x = time => (time - earliest) / span * width;
     const fraction = chartScale(fill, scaleTop, overlays.drLimit, overlays.peakTop,overlays.scaleRange,overlays.peakRange);
     const y = level => bottom - fraction(level) * (bottom - top);
-    const visible = visibleHistory(points, earliest, latest, width,overlays.sampling);
+    const visible = dr || tp
+      ? overviewSamples(points, earliest, latest, width, overlays.sampling, fill.key, overlays.alerts ? overlays.threshold : Infinity)
+      : visibleHistory(points, earliest, latest, width, overlays.sampling);
+    // Include the navigator border in the projected extent. Selection,
+    // drag coordinates and annotations retain their full time span.
+    const plotX = dr || tp ? time => (time - earliest) / span * (width + 2) - 1 : x;
     const left = clamp(x(from), 0, width), right = clamp(x(to), 0, width);
     ctx.fillStyle = palette.surface; ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = palette.overviewWindow; ctx.fillRect(left, 0, right - left, height);
     ctx.save();
     ctx.beginPath(); ctx.rect(0, top, width, bottom - top); ctx.clip();
     ctx.save();
-    clipHistoryTail(ctx, visible, x, top, bottom, fill === SERIES[1]);
+    clipHistoryTail(ctx, visible, plotX, top, bottom, fill === SERIES[1]);
     ctx.lineJoin = 'round';
     ctx.lineWidth = 1;
     if (fill === PSR_SERIES) {
-      const paintDynamics = prepareDynamics(ctx, visible, x, y, width, palette, 'overview',null,overlays.colors?.drInk);
+      const paintDynamics = prepareDynamics(ctx, visible, plotX, y, width, palette, 'overview',null,overlays.colors?.drInk);
       paintDynamics(0);
-      paintDynamics(.8);
+      paintDynamics(1.1);
     } else if (fill) {
-      const bands = historyColors(ctx,top,bottom,y,reference,palette,fill,overlays.colors,visible,x,width);
-      if(overlays.graphFill){
-        ctx.fillStyle=bands.fill;
-        traceHistory(ctx,visible,fill.key,x,y,bottom); ctx.fill();
+      const bands = historyColors(ctx,top,bottom,y,reference,palette,fill,overlays.colors,visible,plotX,width);
+      const shared = overlays.graphFill && (tp || fill === SERIES[1]) &&
+        paintOverviewTrace(ctx, visible, fill.key, plotX, y, bottom, bands);
+      if (!shared) {
+        if(overlays.graphFill){
+          ctx.fillStyle=bands.fill;
+          traceHistory(ctx,visible,fill.key,plotX,y,bottom); ctx.fill();
+        }
+        ctx.strokeStyle = bands.edge;
+        traceHistory(ctx, visible, fill.key, plotX, y, overlays.graphFill&&fill===SERIES[0]?bottom:null, false);
+        ctx.stroke();
       }
-      ctx.strokeStyle = bands.edge;
-      traceHistory(ctx, visible, fill.key, x, y, overlays.graphFill&&fill===SERIES[0]?bottom:null, false);
-      ctx.stroke();
     }
     for (const item of active) {
       if (item === fill) continue;
       const momentary = item.key === 'lufsMomentary';
       ctx.strokeStyle = (momentary||item.key==='lufsShortTerm') ? palette.momentary : palette.curves[item.key];
-      traceHistory(ctx, visible, item.key, x, y, overlays.graphFill && momentary ? bottom : null, false);
+      traceHistory(ctx, visible, item.key, plotX, y, overlays.graphFill && momentary ? bottom : null, false);
       ctx.stroke();
     }
     ctx.restore();
@@ -5041,6 +5176,7 @@ const Overview = React.memo(function Overview({ points, active, fill, timeWindow
       ctx.fillStyle = palette.axisLabel;
       ctx.fillRect(clamp(x(timeWindow.latest), 0, width - 1), 0, 1, height);
     }
+    ctx.fillStyle = palette.overviewWindow; ctx.fillRect(left, 0, right - left, height);
     ctx.strokeStyle = palette.overviewMarker; ctx.strokeRect(left + .5, .5, Math.max(0, right - left - 1), height - 1);
   });
   return h('div', { className: 'overview', tabIndex: 0, role: 'slider',
@@ -5587,7 +5723,7 @@ async function analyzePCM(source, kernelHalf, progress, cancelled) {
     const M=windowLU(mSamples,mTail),S=windowLU(sSamples,sTail),peakRatio=logPeak(psrSum/150);
     mMax=Math.max(mMax,M);sMax=Math.max(sMax,S);
     if(tick%10===0){integrated.add(M);if(tick>300)range.add(S);}
-    if(tick>1 && S>-71 && S<30) {const bin=Math.trunc((Math.fround(S)+70)*10);if(bin>=0&&bin<1000)distribution[bin]++;}
+    if(tick>1)addShortTermBin(distribution,S);
     const time=Math.min(duration,frame/rate);
     last={time,peak,lufsMomentary:M,lufsShortTerm:S,rmsMomentary:tick>=40?db(rm/(40*hop)):-150,
       rmsShortTerm:tick>=300?db(rs/(300*hop)):-150,psr:peakRatio>-70&&S>-70?Math.max(0,peakRatio-S):0,features:speech.word(tick*hop)};
@@ -5746,7 +5882,9 @@ async function processFile(file, job, progress, eco, windows) {
   const taps=eco?ECO_HALF:TP_HALF;
   const run=()=>analyzePCM(source,taps,progress,()=>job.cancelled);
   if(!globalThis.Worker)return run();
-  const url=URL.createObjectURL(new Blob([dialogueAccumulator.toString(),'\n',updateExtrema.toString(),'\n',analyzePCM.toString(),
+  const url=URL.createObjectURL(new Blob([
+    'const DISTRIBUTION_FLOOR='+DISTRIBUTION_FLOOR+';\n',addShortTermBin.toString(),'\n',
+    dialogueAccumulator.toString(),'\n',updateExtrema.toString(),'\n',analyzePCM.toString(),
     '\nonmessage=async e=>{try{postMessage({result:await analyzePCM(e.data[0],e.data[1],n=>postMessage({n}),()=>false)})}catch(e){postMessage({error:e.message})}}'],{type:'text/javascript'}));
   try {
     return await new Promise((resolve,reject)=>{
@@ -5912,7 +6050,10 @@ function dolbyCsv(data,outputName='',q={}){
   const labels={diaI:'Infinite Dialogue',diaS:'Short Term Dialogue',allI:'Infinite All',
     ebuI:'Integrated EBU R128',ebuLra:'Loudness Range',ebuTp:'True Peak'};
   const definitions=['Peak Count Threshold,'+p.countLimit];
-  for(const k of ['diaI','diaS','allI','ebuI','ebuLra','ebuTp']){
+  // Both modes monitor the ungated programme and true peak. Only list
+  // applicable warnings and write the actual tolerances, including whole LU.
+  const rules=dial?['diaI','diaS','allI','ebuTp']:['allI','ebuI','ebuLra','ebuTp'];
+  for(const k of rules){
     const rule=q.qc?.[k];
     if(!rule?.on)continue;
     const values=rule.values,[v,plus,minus]=values;
@@ -5920,7 +6061,7 @@ function dolbyCsv(data,outputName='',q={}){
     if(values.length===3)definitions.push(title+' Measurement Target Warning,Target,'+v+',Tolerance Plus,'+plus+',Tolerance Minus,'+minus);
     else definitions.push(title+' Warning,'+(values.length===2?'Min,'+v+',Max,'+plus:'Max,'+v));
     const [lo,hi]=values.length===3?[v-minus,v+plus]:values.length===2?values:[-Infinity,v];
-    checks.push({k,lo,hi});
+    checks.push({k,lo,hi,whole:k==='diaI'||k==='diaS'||k==='allI'});
   }
   lines.push(...definitions,'Log File Path,'+cell(q.shortPaths?sourceName(outputName):outputName),'',
     'Timecode,Date,Time of Day,Dialogue Present,Infinite Dialogue (LKFS),Short Term Dialogue (LKFS),Infinite All,Short Term All,Integrated EBU R128 (LUFS),Short Term EBU R128 (LUFS),Loudness Range EBU R128 (LU),True Peak (dBTP),Peak Count,LeqM,Warnings');
@@ -5961,9 +6102,14 @@ function dolbyCsv(data,outputName='',q={}){
     const currentLra=n>=span-1e-6?0:lra??0;
     const readings={diaI:dial&&talking?currentD:null,diaS:dial?priorDiaS:null,allI:prevI,
       ebuI:dial?null:prevI,ebuLra:dial?null:currentLra,ebuTp:peak};
-    for(const {k,lo,hi} of checks){
+    for(const {k,lo,hi,whole} of checks){
       const v=readings[k];
-      if(finite(v)&&v> -120&&(v<lo||v>hi))warnings.push(labels[k].replace('Dialogue','Dlg'));
+      if(!finite(v)||v<=-120)continue;
+      // Test the logged tenth first. Dolby dialogue and Infinite All
+      // then use whole LKFS, with halfway cases rounded away from zero.
+      const tenth=Math.round(Math.abs(Math.fround(v))*10)/10;
+      const level=Math.sign(v)*(whole?Math.round(tenth):tenth);
+      if(level<lo-1e-9||level>hi+1e-9)warnings.push(labels[k].replace('Dialogue','Dlg'));
     }
     lines.push([tc(base+n),day,now,...(dial?[talking?'"C"':'none',val(talking?currentD:undefined),val(priorDiaS)]:['NA','NA','NA']),
       val(prevI),val(prevS),...(dial?['NA','NA','NA']:[val(prevI),val(prevS),currentLra.toFixed(1)]),
@@ -6165,10 +6311,9 @@ function reportSVG(data,locale,logo,banner=false,q={}){
   });
   // Share the live graph's sampling mode, transforms and colours. Keep
   // labels outside the clip so the report stays readable on light paper.
-  const width=751+extra,height=136,scaleTop=data.scaleTop??pref.scaleTop;
+  const gridSpan=751+extra,scaleTop=data.scaleTop??pref.scaleTop;
   const palette=dynamicPalette(canvasPalette(document.querySelector('.console'),pref.theme),pref.drColors);
-  const x=v=>width*(v-origin)/span;
-  const sampled=reportHistory(points,origin,span,width,pref.sampling,columns);
+  const sampled=reportHistory(points,origin,span,gridSpan,pref.sampling,columns);
   const visible=sampled.length?sampled:points.slice(-2);
   const plot=reportPlot(tags);
   const showM=pref.enabled.includes(SERIES[0].key),showS=pref.enabled.includes(SERIES[1].key);
@@ -6178,7 +6323,14 @@ function reportSVG(data,locale,logo,banner=false,q={}){
     const index=panels.indexOf(dr?2:peaks?4:1);
     if(index<0)return;
     const fraction=chartScale(series,scaleTop,pref.drLimit,pref.peakTop,p.scaleRange,pref.peakRange);
-    const stroke = height / 120;
+    // A fixed data height is shared between the enabled panels. The
+    // unused title gutters stay clear when one or two charts are shown.
+    const plotHeight=363.2/panels.length,plotWidth=right-30;
+    // A circular one-unit pen on the page stays the same size for one,
+    // two or three panels. PSR has a separate calibrated print grid.
+    const height=dr?136*3/panels.length:plotHeight,width=dr?gridSpan:plotWidth,dy=plotHeight/height;
+    const x=v=>width*(v-origin)/span;
+    const stroke=dr?136/120:1;
     // Print calibration in stroke units, independent of the bitmap crop.
     // Use the same transform for both envelopes, the grid and the labels.
     const profile = dr ? printDynamicsProfile(visible, height, stroke, pref.drLimit, points.length) : null;
@@ -6187,10 +6339,8 @@ function reportSVG(data,locale,logo,banner=false,q={}){
       : v => height * (1 - fraction(v));
     const bottom=dr?y(0):height;
     const fill=peaks?pref.peakFill!==false:!loud||pref.graphFill;
-    // Stroke on the 900-column print grid, then fit the result to the
-    // chart. A circular pen in page coordinates widens steep transitions
-    // when the report panel is narrower than the print grid.
-    const gridWidth = columns * stroke;
+    // Density controls sample count without stretching the print pen.
+    const gridWidth = (REPORT_COLUMNS+extra) * stroke;
     // Anchor the first cap at the clip and extend the last beyond it.
     const pitch = gridWidth + stroke * (profile?.separated ? .278 : .275);
     const phase = profile?.separated ? stroke * .012 : 0;
@@ -6202,7 +6352,6 @@ function reportSVG(data,locale,logo,banner=false,q={}){
     const inside = v => fraction(v) >= -1e-9 && fraction(v) <= 1 + 1e-9;
     // Retain the calibrated pen coordinate system and 900-column sampler.
     // Equally spaced plot clips between header and metrics, with 27-unit gutters.
-    const plotHeight=(488-70.8-(panels.length-1)*27)/panels.length,plotWidth=right-30,dy=plotHeight/height;
     const row=70.8+index*(plotHeight+27);
     text(30,row-5,title,9,ink,600,'start',480);
     text(right,row-5,loud?primary.short+(showM&&showS?'  /  '+(pref.momentPriority?'S':'M'):''):dr?'PSR':'TP',9,muted,600,'end');
@@ -6213,16 +6362,47 @@ function reportSVG(data,locale,logo,banner=false,q={}){
     const bands=!dr&&historyColors(plot,0,height,y,reference,palette,series,colors,visible,x,width);
     const paintDynamics = dr && prepareDynamics(plot, dynamics, dynamicX, y, gridWidth, palette, 'print', profile,pref.drInk);
     function dynamicsLayer(pen) {
-      tags.push(`<g transform="scale(${width / gridWidth} 1)">`);
+      // The raster envelope occupies the interior of the chart. Its
+      // origin snaps to a half-unit print row, unlike the vector grid.
+      const middle=row+plotHeight/2;
+      // The calibrated centre is 0.304 px past the half-unit boundary at 4K.
+      // In the two-panel layout each raster is anchored towards the
+      // outer edge, 0.1 device pixel from the common centre at 4K.
+      const panelOffset = panels.length === 2 ? (index ? .025 : -.025) : 0;
+      const centre=Math.floor(middle*2)/2+.076+panelOffset;
+      const fit=(plotHeight-1)/plotHeight;
+      const offset=(centre-middle+.5)/dy;
+      tags.push(`<g transform="translate(0 ${offset}) scale(${width / gridWidth} ${fit})">`);
       paintDynamics(pen);
       tags.push('</g>');
     }
+    // Quantise the vector path on the page grid (1/256 pixel at 4K).
+    // Keep measurements, the time axis and the live canvas at full precision.
+    const pathY = v => Math.round((row + y(v)) * 1024) / 1024 - row;
+    // Collapse consecutive collinear samples before serialising dense paths.
+    // Never bridge a gap or remove the boundary of the final bucket.
+    function outlinePoints(key){
+      const path=[];
+      let lastX, lastY, dx, dy;
+      for(const p of visible){
+        const x0=x(p.plotTime??p.time);
+        const y0=!p.gap&&finite(p[key])?pathY(Math.max(-120,p[key])):NaN;
+        const nextX=x0-lastX,nextY=y0-lastY;
+        if(nextX>0&&dx>0&&Math.abs(nextY*dx-dy*nextX)<1e-10)path.pop();
+        path.push(p);
+        dx=nextX;dy=nextY;lastX=x0;lastY=y0;
+      }
+      return path;
+    }
+    const path=dr?null:outlinePoints(series.key);
     if(dr)dynamicsLayer(0);
     else if(fill){
-      traceHistory(plot,visible,series.key,x,y,height);
+      // The clip supplies the lower edge, including fractional rows.
+      traceHistory(plot,path,series.key,x,pathY,height+1);
       plot.fillStyle=bands.fill;plot.fill();
     }
-    for(const v of levels)if(inside(v)&&v!==reference)rule(0,y(v),width,palette.grid);
+    // Keep the fine TP grid, including the target row. Only label major ticks.
+    for(const v of levels)if(inside(v)&&(peaks||v!==reference))rule(0,y(v),width,palette.grid);
     if(!dr&&(peaks?pref.boldPeak:pref.boldTarget)&&inside(reference)){
       plot.strokeStyle=palette.target;plot.lineWidth=2;
       plot.beginPath();plot.moveTo(0,y(reference));plot.lineTo(width,y(reference));plot.stroke();
@@ -6230,14 +6410,12 @@ function reportSVG(data,locale,logo,banner=false,q={}){
     if(loud)zoneRules(plot,colors,y,0,height,0,width);
     // Small coverage correction for the fractional edges of a one-column pen.
     if(dr){if(q.outline!==false)dynamicsLayer(stroke);}
-    else {
-      if(!fill||q.outline!==false){
-        traceHistory(plot,visible,series.key,x,y,fill&&series===SERIES[0]?height:null,false);
-        plot.strokeStyle=bands.edge;plot.lineWidth=stroke;plot.stroke();
-      }
+    else if(q.outline!==false){
+      traceHistory(plot,path,series.key,x,pathY,fill&&series===SERIES[0]?height:null,false);
+      plot.strokeStyle=bands.edge;plot.lineWidth=stroke;plot.stroke();
       if(loud&&showM&&showS){
         const other=pref.momentPriority?SERIES[1]:SERIES[0];
-        traceHistory(plot,visible,other.key,x,y,fill&&!pref.momentPriority?height:null,false);
+        traceHistory(plot,outlinePoints(other.key),other.key,x,pathY,fill&&!pref.momentPriority?height:null,false);
         plot.strokeStyle=palette.momentary;plot.lineWidth=stroke;plot.stroke();
       }
     }
@@ -6255,13 +6433,14 @@ function reportSVG(data,locale,logo,banner=false,q={}){
     };
     if(!dr)label(reference,gold);
     if(loud&&colors?.zones&&colors.numbers)colors.breaks.forEach((v,i)=>{if(colors.enabled[i])label(v);});
-    levels.forEach(v=>label(v));
+    (peaks?peakTicks.major:levels).forEach(v=>label(v));
     const steps=Math.max(5,Math.floor(plotWidth/180));
     for(let i=0;i<=steps;i++)text(30+plotWidth*i/steps,row+plotHeight+10,labelTime(origin+span*i/steps),8,muted,400,i===0?'start':i===steps?'end':'middle');
   }
   graph(446,t('loudness')+' · '+(p.relative?'LU':'LUFS'),primary,scaleTicks(scaleTop,p.zero,p,p.lufs),p.lufs,p.zero);
   graph(646,t('dynamics')+' · LU',PSR_SERIES,drTicks(pref.drLimit));
-  graph(846,t('truePeak')+' · dBTP',PEAK_SERIES,peakScale(pref.peakTop,pref.peakRange,pref.peakStep).major,p.peak);
+  const peakTicks=peakScale(pref.peakTop,pref.peakRange,pref.peakStep);
+  graph(846,t('truePeak')+' · dBTP',PEAK_SERIES,[...peakTicks.major,...peakTicks.minor],p.peak);
   if(!data.region){
     const dx=(right-150)/layout.labels.length;
     text(30,536,t('channelPeaks')+' · dBTP',7,muted,600,'start',112);
@@ -6842,7 +7021,7 @@ function EventsPanel({data,locate}){
 
 function reportText(data,{ t, layoutName, meterNumber, fixed, number }) {
   const {profile,stats,dynamics,layout,name,sampleRate,points,banks}=data;
-  const lines=['Loudness Trace  ·  v0.1.10',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
+  const lines=['Loudness Trace  ·  v0.1.11',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
     t('target')+' '+number(profile.lufs)+' LUFS  ·  '+number(profile.peak)+' dBTP',
     t('inputGain')+' '+fixed(data.inputGain??0)+' dB',
     t('measuredTo',{time:timecode(points.at(-1)?.elapsed??points.at(-1)?.time)}),''];

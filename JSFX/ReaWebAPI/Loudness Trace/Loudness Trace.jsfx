@@ -1,8 +1,8 @@
 desc:Loudness Trace
-version: 0.1.10
+version: 0.1.11
 tags:analysis loudness meter
 author: zaibuyidao
-changelog: Resolve the system Desktop and Documents folders for normalized WAV exports with ReaWebAPI v0.3.10.18. Keep manual folder selection on older hosts.
+changelog: Improve true peak histogram accuracy and history overview rendering performance. Fix dynamics chart alignment in dual-chart exports.
 provides:
   Loudness Trace.json
   .webui/index.html
