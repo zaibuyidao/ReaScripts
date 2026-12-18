@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="94bbffdb680a2bd8e5454bde2a305b68c2102423">
+<index version="1" name="zaibuyidao Scripts" commit="e1ec9905ff14ce63df634c82b37c6a2fc4fce418">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -2133,6 +2133,34 @@ Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></chan
         <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/94bbffdb680a2bd8e5454bde2a305b68c2102423/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
         <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/94bbffdb680a2bd8e5454bde2a305b68c2102423/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
         <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/94bbffdb680a2bd8e5454bde2a305b68c2102423/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.8" time="2026-12-17T01:05:05Z">
+        <changelog><![CDATA[Add selection metering, dialogue readouts, bar layouts, LU scaling, pause modes, dual limits, presets, FX settings, module switches and copyable reports.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/660daec70033cb235a762a91130d8d8d4918fd64/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/660daec70033cb235a762a91130d8d8d4918fd64/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/660daec70033cb235a762a91130d8d8d4918fd64/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/660daec70033cb235a762a91130d8d8d4918fd64/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.9" author="zaibuyidao" time="2026-12-18T14:22:59Z">
+        <changelog><![CDATA[Add auto layout and immersive metering, independent TP monitoring, file normalization, BWF timecode, Dolby-style CSV, preset details, refresh and text controls, graph palettes and report sizing. Add true peak scales, dynamics colors, export ranges, graph and CSV options, Dolby CSV checks, WAV formats, BEXT metadata and multi-mono output.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/1d0926387ddb8df4e507e486d321f1d5872ea541/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/1d0926387ddb8df4e507e486d321f1d5872ea541/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/1d0926387ddb8df4e507e486d321f1d5872ea541/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/1d0926387ddb8df4e507e486d321f1d5872ea541/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.10" author="zaibuyidao" time="2026-12-18T15:17:43Z">
+        <changelog><![CDATA[Resolve the system Desktop and Documents folders for normalized WAV exports with ReaWebAPI v0.3.10.18. Keep manual folder selection on older hosts.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/6a800535e1fbc2e0ae9f675777942274eb57ad80/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/6a800535e1fbc2e0ae9f675777942274eb57ad80/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/6a800535e1fbc2e0ae9f675777942274eb57ad80/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/6a800535e1fbc2e0ae9f675777942274eb57ad80/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.11" author="zaibuyidao" time="2026-12-18T17:00:57Z">
+        <changelog><![CDATA[Improve true peak histogram accuracy and history overview rendering performance. Fix dynamics chart alignment in dual-chart exports.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/7869d700e560caa123df8af2c2c5885766c1de68/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/7869d700e560caa123df8af2c2c5885766c1de68/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/7869d700e560caa123df8af2c2c5885766c1de68/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/7869d700e560caa123df8af2c2c5885766c1de68/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
       </version>
     </reapack>
   </category>
@@ -12515,6 +12543,27 @@ Use the active project's master track for the first full Monitoring FX parameter
         <source type="script" file="api-reference/native-api.json">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/f40701e9d273492f6fcf2d04968c0e61ac31c219/ReaWebAPI/api-reference/native-api.json</source>
         <source main="main" type="script" file="api-reference/ReaWebAPI - API Reference.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/f40701e9d273492f6fcf2d04968c0e61ac31c219/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua</source>
         <source type="script" file="api-reference/reawebapihelp.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/f40701e9d273492f6fcf2d04968c0e61ac31c219/ReaWebAPI/api-reference/reawebapihelp.html</source>
+      </version>
+      <version name="0.3.10.18" author="zaibuyidao" time="2026-12-18T17:06:54Z">
+        <changelog><![CDATA[Added `reaper.fs.getKnownFolder` and `reaper.fs.getKnownFolders` to resolve 11 user directories individually or in batches on Windows, macOS and Linux.]]></changelog>
+        <source platform="win64" type="extension" file="reaper_reawebapi-x64.dll">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/extension/reaper_reawebapi-x64.dll</source>
+        <source platform="darwin-arm64" type="extension" file="reaper_reawebapi-arm64.dylib">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/extension/reaper_reawebapi-arm64.dylib</source>
+        <source platform="darwin64" type="extension" file="reaper_reawebapi-x86_64.dylib">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/extension/reaper_reawebapi-x86_64.dylib</source>
+        <source platform="linux64" type="extension" file="reaper_reawebapi-x86_64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/extension/reaper_reawebapi-x86_64.so</source>
+        <source platform="linux64" type="extension" file="reawebapi-webview-x86_64">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/extension/reawebapi-webview-x86_64</source>
+        <source platform="linux64" type="extension" file="reawebapi-video-x86_64/reawebapi-video-x86_64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/extension/reawebapi-video-x86_64/reawebapi-video-x86_64.so</source>
+        <source platform="linux-aarch64" type="extension" file="reaper_reawebapi-aarch64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/extension/reaper_reawebapi-aarch64.so</source>
+        <source platform="linux-aarch64" type="extension" file="reawebapi-webview-aarch64">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/extension/reawebapi-webview-aarch64</source>
+        <source platform="linux-aarch64" type="extension" file="reawebapi-video-aarch64/reawebapi-video-aarch64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/extension/reawebapi-video-aarch64/reawebapi-video-aarch64.so</source>
+        <source main="main" type="script" file="web/ReaWebAPI_Demo.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/web/ReaWebAPI_Demo.lua</source>
+        <source type="script" file="web/app.js">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/web/app.js</source>
+        <source type="script" file="web/app.json">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/web/app.json</source>
+        <source type="script" file="web/index.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/web/index.html</source>
+        <source type="script" file="web/logo.svg">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/web/logo.svg</source>
+        <source type="script" file="web/style.css">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/web/style.css</source>
+        <source type="script" file="api-reference/native-api.json">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/api-reference/native-api.json</source>
+        <source main="main" type="script" file="api-reference/ReaWebAPI - API Reference.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua</source>
+        <source type="script" file="api-reference/reawebapihelp.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/e1ec9905ff14ce63df634c82b37c6a2fc4fce418/ReaWebAPI/api-reference/reawebapihelp.html</source>
       </version>
     </reapack>
   </category>
