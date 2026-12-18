@@ -887,7 +887,7 @@
     .settings-panel [data-page="Speech"] .readings-table :is(th,td) { padding-block:3px; }
     .settings-panel [data-page="Graph"] select { max-width:55%; }
     .settings-panel :is([data-page="Graph"],[data-page="Timeline"]) { gap:5px; }
-/* ===== 0.1.12 · UI scaling, Mini focus and file controls ===== */
+/* ===== UI scaling, Mini focus and file controls ===== */
     .console[data-scale], .console.compact[data-scale] {
       width:calc(100vw / var(--ui-zoom)); height:calc(100dvh / var(--ui-zoom));
       min-height:0;
@@ -970,7 +970,7 @@ const LANGUAGES = {
   ko: '한국어', fr: 'Français', uk: 'Українська',
 };
 const MESSAGES = {
-  // ===== Delivery, scale and export settings · v0.1.12 =====
+  // ===== Delivery, scale and export settings =====
   tpScale12: {"en": "True peak scale", "zh-CN": "真峰值刻度", "zh-TW": "真峰值刻度", "ja": "トゥルーピークの目盛り", "ko": "트루 피크 눈금", "fr": "Échelle des crêtes vraies", "uk": "Шкала істинних піків"},
   offset12: {"en": "Scale offset", "zh-CN": "刻度偏移", "zh-TW": "刻度偏移", "ja": "目盛りのオフセット", "ko": "눈금 오프셋", "fr": "Décalage de l’échelle", "uk": "Зсув шкали"},
   tpFill12: {"en": "Fill true peak graph", "zh-CN": "填充真峰值曲线", "zh-TW": "填滿真峰值曲線下方", "ja": "ピークのグラフを塗りつぶす", "ko": "트루 피크 그래프 채우기", "fr": "Remplir la courbe de crête", "uk": "Заливка графіка піків"},
@@ -1019,7 +1019,7 @@ const MESSAGES = {
   shortCsv12: {"en": "Interval", "zh-CN": "间隔", "zh-TW": "間隔", "ja": "間隔", "ko": "간격", "fr": "Intervalle", "uk": "Інтервал"},
   save12: {"en": "Verify & save", "zh-CN": "复测并保存", "zh-TW": "複測並儲存", "ja": "再測定して保存", "ko": "다시 측정 후 저장", "fr": "Vérifier et sauver", "uk": "Перевірити й зберегти"},
   rawHint12: {"en": "This interval is longer than the clip. The CSV will have no data rows.", "zh-CN": "所选间隔超过片段长度，CSV 将没有数据行。", "zh-TW": "所選間隔超過片段長度，CSV 將不含資料列。", "ja": "区間が短いため、CSV に測定値は出力されません。", "ko": "선택한 간격이 구간보다 길어 CSV에 데이터 행이 없습니다.", "fr": "Intervalle trop long pour cet extrait. Le CSV sera sans données.", "uk": "Інтервал завеликий для уривка. У CSV не буде рядків даних."},
-  // ===== Monitoring, normalization and delivery · v0.1.12 =====
+  // ===== Monitoring, normalization and delivery =====
   tcReal: {"en": "Real time", "zh-CN": "实际时间", "zh-TW": "實際時間", "ja": "実時間", "ko": "실시간", "fr": "Temps réel", "uk": "Реальний час"},
   tcSeconds: {"en": "Seconds", "zh-CN": "秒数", "zh-TW": "秒數", "ja": "秒", "ko": "초", "fr": "Secondes", "uk": "Секунди"},
   tcSamples: {"en": "Samples", "zh-CN": "采样位置", "zh-TW": "取樣位置", "ja": "サンプル位置", "ko": "샘플 위치", "fr": "Échantillons", "uk": "Відліки"},
@@ -1068,7 +1068,7 @@ const MESSAGES = {
   dolby12: {"en": "Dolby Media Meter CSV", "zh-CN": "Dolby Media Meter 格式 CSV", "zh-TW": "Dolby Media Meter 格式 CSV", "ja": "Dolby Media Meter 形式の CSV", "ko": "Dolby Media Meter 형식 CSV", "fr": "CSV au format Dolby Media Meter", "uk": "CSV у форматі Dolby Media Meter"},
   stemCount: {"en": "Choose 2, 6, 8, 10 or 12 mono files.", "zh-CN": "选择 2、6、8、10 或 12 个单声道文件。", "zh-TW": "選擇 2、6、8、10 或 12 個單聲道檔案。", "ja": "モノラルファイルを 2、6、8、10、12 個のいずれかで選択してください。", "ko": "모노 파일을 2, 6, 8, 10개 또는 12개 선택하세요.", "fr": "Sélectionnez 2, 6, 8, 10 ou 12 fichiers mono.", "uk": "Виберіть 2, 6, 8, 10 або 12 монофайлів."},
   badChannels: {"en": "Supported layouts are mono, stereo, 5.1, 7.1, 7.1.2 and 7.1.4.", "zh-CN": "支持单声道、立体声、5.1、7.1、7.1.2 和 7.1.4。", "zh-TW": "支援單聲道、立體聲、5.1、7.1、7.1.2 及 7.1.4。", "ja": "モノラル、ステレオ、5.1、7.1、7.1.2、7.1.4 に対応しています。", "ko": "모노, 스테레오, 5.1, 7.1, 7.1.2, 7.1.4를 지원합니다.", "fr": "Formats pris en charge : mono, stéréo, 5.1, 7.1, 7.1.2 et 7.1.4.", "uk": "Підтримуються моно, стерео, 5.1, 7.1, 7.1.2 та 7.1.4."},
-  // ===== Metering, display, multi-mono and report tools · v0.1.11 =====
+  // ===== Metering, display, multi-mono and report tools =====
   continuous: {"en": "Continuous", "zh-CN": "连续测量", "zh-TW": "連續量測", "ja": "連続測定", "ko": "연속 측정", "fr": "Continu", "uk": "Безперервно"},
   systemTime: {"en": "System time", "zh-CN": "系统时间", "zh-TW": "系統時間", "ja": "システム時刻", "ko": "시스템 시각", "fr": "Heure système", "uk": "Системний час"},
   waitSignal: {"en": "Waiting for audio…", "zh-CN": "等待音频输入…", "zh-TW": "等待音訊輸入…", "ja": "音声入力を待機中…", "ko": "오디오 입력 대기 중…", "fr": "En attente du signal…", "uk": "Очікування сигналу…"},
@@ -6439,6 +6439,7 @@ const REPORT_TYPES=['PDF','SVG','PNG','CSV','dolby12','Report'];
 const CSV_INTERVALS=[100,400,1000,3000,5000,10000,30000,60000,0];
 const REPORT_DENSITIES=[1,2,4,8,16];
 const WAVE_FORMATS=['auto','8','16','24','32','float'];
+const WAVE_SYSTEM_DIRS={desk12:'desktop',docs12:'documents'};
 const WAVE_FOLDERS=['sourceFolder12','subdir12','desk12','docs12','custom','ask12'];
 const QC_RULES={
   diaI:[-24,1,1],diaS:[-27,-21],allI:[-24,1,1],ebuI:[-24,.5,.5],ebuLra:[8],ebuTp:[-3]
@@ -6482,9 +6483,21 @@ function waveNames(file,info,q){
     return {name:Array.from(safe).slice(0,108).join('')+suffix+stem+'.wav',blob};
   });
 }
+// Keep the system folder key in preferences. Resolve it again on export in case
+// the user moved the directory since the settings panel was opened.
+async function waveDirectory(file,q,fs){
+  if(q.wavDir==='sourceFolder12'||q.wavDir==='subdir12')return sourceDirectory(file);
+  const key=WAVE_SYSTEM_DIRS[q.wavDir];
+  if(key&&fs?.getKnownFolder){
+    try{return await fs.getKnownFolder(key);}
+    catch{return null;} // Let the normal save dialog handle unavailable system paths.
+  }
+  return q.wavPaths[q.wavDir];
+}
 async function saveWaves(file,result,q,locale,task){
   const batch=waveNames(file,result,q),fs=globalThis.reaper?.fs;
-  let folder=q.wavDir==='sourceFolder12'||q.wavDir==='subdir12'?sourceDirectory(file):q.wavPaths[q.wavDir];
+  let folder=await waveDirectory(file,q,fs);
+  if(task.cancelled)return false;
   if(!folder&&q.wavDir==='subdir12'&&fs?.makeDirectory){
     folder=await reaper.dialog.selectFolder({title:locale.t('src12')});
     if(!folder)return false;
@@ -6829,7 +6842,7 @@ function EventsPanel({data,locate}){
 
 function reportText(data,{ t, layoutName, meterNumber, fixed, number }) {
   const {profile,stats,dynamics,layout,name,sampleRate,points,banks}=data;
-  const lines=['Loudness Trace  ·  v0.1.12',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
+  const lines=['Loudness Trace  ·  v0.1.10',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
     t('target')+' '+number(profile.lufs)+' LUFS  ·  '+number(profile.peak)+' dBTP',
     t('inputGain')+' '+fixed(data.inputGain??0)+' dB',
     t('measuredTo',{time:timecode(points.at(-1)?.elapsed??points.at(-1)?.time)}),''];
@@ -7639,6 +7652,17 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
         onChange: event => setPreference(key, Number(event.target.value)) }));
   }
   const [page,setPage]=useState('Meter'),[title,rename]=useState('');
+  const [waveFolders,setWaveFolders]=useState({});
+  useEffect(()=>{
+    const fs=globalThis.reaper?.fs;
+    if(!open||page!=='Wav'||!fs?.getKnownFolders)return;
+    let active=true;
+    fs.getKnownFolders(Object.values(WAVE_SYSTEM_DIRS)).then(
+      folders=>{if(active)setWaveFolders(folders);},
+      ()=>{if(active)setWaveFolders({});}
+    );
+    return ()=>{active=false;};
+  },[open,page]);
   const audio=useRef(null),logoPicker=useRef(null);
   const p=preferences;
   const showPage=next=>{setPage(next);show(true);};
@@ -7891,20 +7915,27 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
       key:[tools.data.name,tools.data.run,p.tcFps,p.useBwf,tools.data.region?.start,tools.data.region?.end].join('/')});
     if(page==='Quality')return h(DeliveryQuality,{q,update,t,toggle});
     if(page==='Wav'){
-      const custom=['desk12','docs12','custom'].includes(q.wavDir);
+      const native=!!globalThis.reaper?.fs?.getKnownFolder;
+      const system=native&&WAVE_SYSTEM_DIRS[q.wavDir];
+      const path=system?waveFolders[system]:q.wavPaths[q.wavDir];
+      const selectable=id=>id==='custom'||!!WAVE_SYSTEM_DIRS[id];
       async function pick(id){
         try{
           const path=await reaper.dialog.selectFolder({title:t(id)});
           if(path)update({wavDir:id,wavPaths:{...q.wavPaths,[id]:path}});
         }catch{tools.notice('folderError');}
       }
-      const dir=id=>['desk12','docs12','custom'].includes(id)&&!q.wavPaths[id]?pick(id):update({wavDir:id});
+      const dir=id=>{
+        if(selectable(id)&&!(native&&WAVE_SYSTEM_DIRS[id])&&!q.wavPaths[id])return pick(id);
+        update({wavDir:id});
+      };
       return h(React.Fragment,null,
         select('wavBits','format',WAVE_FORMATS,v=>v==='auto'?'WAV · '+t('autoLayout'):v==='float'?'WAV 32-bit Float':'WAV '+v+'-bit PCM'),
         h('label',{className:'settings-choice'},t('destination12'),
           h('select',{id:'wav-dir',value:q.wavDir,onChange:e=>dir(e.target.value)},
-            WAVE_FOLDERS.map(v=>h('option',{key:v,value:v,disabled:!canWrite&&['desk12','docs12','custom'].includes(v)},t(v==='sourceFolder12'?'src12':v))))),
-        custom&&h('button',{className:'output-path',title:q.wavPaths[q.wavDir],onClick:()=>pick(q.wavDir)},q.wavPaths[q.wavDir]||t('chooseFolder')),
+            WAVE_FOLDERS.map(v=>h('option',{key:v,value:v,disabled:!canWrite&&selectable(v)},t(v==='sourceFolder12'?'src12':v))))),
+        selectable(q.wavDir)&&h('button',{className:'output-path',title:path||t('chooseFolder'),
+          onClick:()=>pick(system?'custom':q.wavDir)},path||t('chooseFolder')),
         flag('renameWav'),flag('writeBext'),flag('multiMono'),
         go('Normalize','normalize12'));
     }

@@ -1,8 +1,8 @@
 desc:Loudness Trace
-version: 0.1.9
+version: 0.1.10
 tags:analysis loudness meter
 author: zaibuyidao
-changelog: Add auto layout and immersive metering, independent TP monitoring, file normalization, BWF timecode, Dolby-style CSV, preset details, refresh and text controls, graph palettes and report sizing. Add true peak scales, dynamics colors, export ranges, graph and CSV options, Dolby CSV checks, WAV formats, BEXT metadata and multi-mono output.
+changelog: Resolve the system Desktop and Documents folders for normalized WAV exports with ReaWebAPI v0.3.10.18. Keep manual folder selection on older hosts.
 provides:
   Loudness Trace.json
   .webui/index.html
