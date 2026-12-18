@@ -1,5 +1,5 @@
 @description ReaWebAPI: Web Runtime for REAPER
-@version 0.3.10.12
+@version 0.3.10.18
 @author zaibuyidao
 @link https://github.com/zaibuyidao/ReaWebAPI
 @provides
@@ -22,4 +22,4 @@
   [script main] api-reference/ReaWebAPI - API Reference.lua https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua
   [script nomain] api-reference/reawebapihelp.html https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/reawebapihelp.html
 @changelog
-  Fix JSFX Web UIs failing to appear when REAPER restores the Monitoring FX chain at startup with a JSFX already selected.
+  Added `reaper.fs.getKnownFolder` and `reaper.fs.getKnownFolders` to resolve 11 user directories individually or in batches on Windows, macOS and Linux.

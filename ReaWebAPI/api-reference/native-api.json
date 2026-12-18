@@ -440,9 +440,11 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         }
       ],
+      "constraint": "With host file access, an explicit project handle can query an open inactive tab.",
       "reason": null,
       "write": false,
       "run": true,
@@ -521,6 +523,9 @@
           "direction": "in"
         }
       ],
+      "hostInteraction": true,
+      "constraint": "Forwards SDK arguments on the main thread. Time spent synchronizing the host is accounted for separately.",
+      "extraGrant": 0,
       "reason": null,
       "write": true,
       "run": true,
@@ -1016,9 +1021,11 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         }
       ],
+      "constraint": "With host file access, an explicit project handle can query an open inactive tab.",
       "reason": null,
       "write": false,
       "run": true,
@@ -1033,19 +1040,23 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "int*",
           "name": "num_markersOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "num_regionsOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
+      "constraint": "With host file access, an explicit project handle can query an open inactive tab.",
       "reason": null,
       "write": false,
       "run": true,
@@ -1060,9 +1071,11 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         }
       ],
+      "constraint": "With host file access, an explicit project handle can query an open inactive tab.",
       "reason": null,
       "write": false,
       "run": true,
@@ -1077,9 +1090,11 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         }
       ],
+      "constraint": "With host file access, an explicit project handle can query an open inactive tab.",
       "reason": null,
       "write": false,
       "run": true,
@@ -1094,7 +1109,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "bool",
@@ -1102,6 +1118,7 @@
           "direction": "in"
         }
       ],
+      "constraint": "With host file access, an explicit project handle can query an open inactive tab.",
       "reason": null,
       "write": false,
       "run": true,
@@ -1181,9 +1198,11 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         }
       ],
+      "constraint": "With host file access, an explicit project handle can query an open inactive tab.",
       "reason": null,
       "write": false,
       "run": true,
@@ -1323,7 +1342,7 @@
       ],
       "virtualDestructor": true,
       "hostInteraction": true,
-      "constraint": "Opens an enumerated device. Streaming output accepts a persistent timing value, updated through SetStreamDelay in hundredths of a millisecond.",
+      "constraint": "Opens an enumerated device. An out-of-range output ID returns null. Streaming output accepts a persistent timing value, updated through SetStreamDelay in hundredths of a millisecond.",
       "extraGrant": 512,
       "reason": null,
       "write": true,
@@ -3539,7 +3558,7 @@
           "fullWindowsCoordinates": true
         }
       ],
-      "constraint": "On Windows, accepts signed SDK coordinates for saved rectangles with representable extents.",
+      "constraint": "Accepts signed SDK coordinates for saved rectangles with representable extents.",
       "reason": null,
       "write": false,
       "run": true,
@@ -3680,27 +3699,32 @@
         {
           "type": "bool*",
           "name": "isrgnOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "posOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "rgnendOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "const char**",
           "name": "nameOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "markrgnindexnumberOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -3717,7 +3741,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "int",
@@ -3727,29 +3752,35 @@
         {
           "type": "bool*",
           "name": "isrgnOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "posOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "rgnendOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "const char**",
           "name": "nameOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "markrgnindexnumberOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
+      "constraint": "With host file access, an explicit project handle can query an open inactive tab.",
       "reason": null,
       "write": false,
       "run": true,
@@ -3764,7 +3795,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "int",
@@ -3774,34 +3806,41 @@
         {
           "type": "bool*",
           "name": "isrgnOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "posOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "rgnendOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "const char**",
           "name": "nameOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "markrgnindexnumberOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "colorOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
+      "constraint": "With host file access, an explicit project handle can query an open inactive tab.",
       "reason": null,
       "write": false,
       "run": true,
@@ -4064,22 +4103,26 @@
         {
           "type": "double*",
           "name": "valueOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "dVdSOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "ddVdSOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "dddVdSOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -4142,12 +4185,14 @@
         {
           "type": "int*",
           "name": "indexOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "index2Out",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -4173,12 +4218,14 @@
         {
           "type": "int*",
           "name": "indexOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "index2Out",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -7561,7 +7608,7 @@
         }
       ],
       "returnEncoding": "theme-color",
-      "constraint": "Returns documented integer colors. On Windows, indices -1 and -2 return copied LOGFONT fields or the supplied fallback.",
+      "constraint": "Returns documented integer colors. Indices -1 and -2 return copied LOGFONT fields or the supplied fallback. SWELL requires a matching font in the current theme buffer.",
       "extraGrant": 0,
       "reason": null,
       "write": false,
@@ -7585,7 +7632,7 @@
       "run": true,
       "registration": true,
       "extraGrant": 0,
-      "constraint": "Copies enumerable integer colors and the native structure size. On Windows, pass 'fonts' for timeline and item fonts or 'fields' for the verified scalar structure prefix, or {indices} for a checked batch of scalar slots.",
+      "constraint": "Copies enumerable integer colors and the native structure size. Pass 'fonts' for verified font records, 'fields' for named structure fields or {indices} for a checked batch of scalar slots.",
       "requires": [
         "EnumThemeColors",
         "GetThemeColor"
@@ -7740,7 +7787,8 @@
         {
           "type": "MediaItem_Take*",
           "name": "take",
-          "direction": "in"
+          "direction": "in",
+          "nullable": true
         }
       ],
       "reason": null,
@@ -7766,9 +7814,17 @@
         {
           "type": "const char*",
           "name": "parmname",
-          "direction": "in"
+          "direction": "in",
+          "encoding": "numeric-property",
+          "handleProperties": {
+            "P_TRACK": "MediaTrack*",
+            "P_DESTTRACK": "MediaTrack*",
+            "P_ITEM": "MediaItem*",
+            "P_TAKE": "MediaItem_Take*"
+          }
         }
       ],
+      "constraint": "Documented object properties return a typed document handle or null. Numeric properties return numbers.",
       "reason": null,
       "write": false,
       "run": true,
@@ -7829,27 +7885,32 @@
         {
           "type": "double*",
           "name": "timeOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "valueOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "shapeOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "tensionOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "bool*",
           "name": "selectedOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -7939,27 +8000,32 @@
         {
           "type": "double*",
           "name": "timeOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "valueOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "shapeOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "tensionOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "bool*",
           "name": "selectedOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -8267,7 +8333,7 @@
       "run": true,
       "registration": true,
       "extraGrant": 0,
-      "constraint": "Queries named theme icons or verified button states. Use {name,mode:'bitmap'} for an owned icon or background image, 'skin' for metadata or 'skinPreview' for sampled pixels. Pass {name,mode:'background'} to include verified background margins and alpha flags.",
+      "constraint": "Queries named theme icons or verified button states. Use {name,mode:'bitmap'} for an owned icon or background image, 'skin' for metadata or 'skinPreview' for sampled pixels. Pass {name,mode:'background'} to include verified background margins and alpha flags. Scale is a signed SDK integer, with 256 representing 1:1.",
       "requires": [
         "GetIconThemeStruct",
         "LICE__GetWidth",
@@ -8513,12 +8579,14 @@
         {
           "type": "int*",
           "name": "markeridxOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "regionidxOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -9057,7 +9125,8 @@
         {
           "type": "bool*",
           "name": "lengthIsQNOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -9720,7 +9789,8 @@
         {
           "type": "INT64*",
           "name": "render_skip_loopcnt",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -12181,15 +12251,18 @@
         {
           "type": "double*",
           "name": "posOut",
-          "direction": "out"
+          "direction": "inout",
+          "zeroOnNull": true
         },
         {
           "type": "double*",
           "name": "srcposOutOptional",
-          "direction": "out",
-          "omitOutput": true
+          "direction": "inout",
+          "omitOutput": true,
+          "zeroOnNull": true
         }
       ],
+      "constraint": "For idx = -1, pass the item position, or -1 and the source position, to find the next marker. Null initializes either position to zero. Use {omit:true} to omit the source position output.",
       "reason": null,
       "write": false,
       "run": true,
@@ -12247,12 +12320,14 @@
         {
           "type": "int*",
           "name": "fxindexOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "parmidxOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -12329,37 +12404,44 @@
         {
           "type": "double*",
           "name": "timeposOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "measureposOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "beatposOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "bpmOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "timesig_numOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "timesig_denomOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "bool*",
           "name": "lineartempoOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -12801,7 +12883,8 @@
         {
           "type": "int*",
           "name": "flags",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -13152,12 +13235,14 @@
         {
           "type": "double*",
           "name": "volumeOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "panOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -13301,12 +13386,14 @@
         {
           "type": "double*",
           "name": "volumeOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "panOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -13331,7 +13418,8 @@
         {
           "type": "int*",
           "name": "flagsOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -13421,17 +13509,20 @@
         {
           "type": "double*",
           "name": "pan1Out",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "pan2Out",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "panmodeOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -13456,12 +13547,14 @@
         {
           "type": "double*",
           "name": "volumeOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "panOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -15233,7 +15326,7 @@
       "run": true,
       "registration": true,
       "extraGrant": 0,
-      "constraint": "On Windows with UI access, a published font can be copied, borrowed or consumed once with {takeNativeFont:id} and SDK ownership flag 512.",
+      "constraint": "With UI access, use {nativeFont:id} for a copy (retained on SWELL), {borrowNativeFont:id} for a borrow, or {takeNativeFont:id} and ownership flag 512 for a one-time transfer.",
       "requires": [],
       "sdkLine": 4319
     },
@@ -18885,7 +18978,7 @@
           "direction": "in"
         }
       ],
-      "constraint": "Supports signed destination extents and fractional source geometry. Near-limit reverse sampling can use multiple samples if every sample stays in storage and the final 16.16 cursor fits. Null bitmaps, zero destination extents, and rectangles outside the destination leave pixels unchanged. Physical edge contact without pixel overlap also leaves pixels unchanged. Uses WDL's fixed-point blend ranges. For nearest-neighbor copy, add, and dodge with source alpha and separate unscaled software bitmaps, the actual source alpha can permit wider gain. For supported blend and channel-copy operations, mode flags are forwarded to the SDK. Channel copies can use different scales within pixel storage. The integer channel-copy path treats finite alpha as a zero/nonzero switch. Noninteger channel geometry follows the host resampler.",
+      "constraint": "Supports signed destination extents and fractional source geometry. Near-limit reverse sampling can use multiple samples if every sample stays in storage and the final 16.16 cursor fits. Null bitmaps, zero destination extents, and rectangles outside the destination leave pixels unchanged. Physical edge contact without pixel overlap also leaves pixels unchanged. Uses WDL's fixed-point blend ranges. For copy, add and dodge on nonoverlapping bitmaps, including mixed unscaled software and owned system bitmaps with valid physical pixel extents, source alpha can permit wider gain with nearest or bilinear sampling. Forwards mode flags and reserved blend operations to the SDK. Channel copies can use different scales within pixel storage. The integer channel-copy path treats finite alpha as a zero/nonzero switch. Noninteger channel geometry follows the host resampler.",
       "reason": null,
       "write": false,
       "run": true,
@@ -18999,7 +19092,7 @@
           "direction": "in"
         }
       ],
-      "constraint": "Accepts SDK mode integers. Unknown blends leave the Windows software bitmap unchanged. One-pixel endpoints can use SDK integer clipping. Axis-aligned copy and low-channel additive strokes can use wider gains when actual products fit. Clipped copies on unscaled software bitmaps can retain visible antialiased edges. Expanded work is limited to 33,554,432 for opaque axis-aligned copy and 20,971,520 for half-opacity and shallow diagonal copy, within the bitmap budget. Diagonal work counts visible pixels and spans. Fixed-point and storage checks still apply.",
+      "constraint": "Accepts SDK mode integers. Unknown blends leave the Windows software bitmap unchanged. One-pixel endpoints can use SDK integer clipping. Axis-aligned copy and low-channel additive strokes can use wider gains when actual products fit. Clipped copies on unscaled software bitmaps and owned top-down system bitmaps (including scaled bitmaps) can retain visible antialiased edges. Expanded work is limited to 33,554,432 for opaque axis-aligned copy and 20,971,520 for other expanded strokes. Diagonal and axis-aligned strokes in modes 0\u20135 accept quantized gains from 1/256 to 1. The bitmap budget still applies. Diagonal work counts visible pixels and spans. Fixed-point and storage checks still apply.",
       "reason": null,
       "write": false,
       "run": true,
@@ -19537,17 +19630,20 @@
         {
           "type": "int*",
           "name": "notecntOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "ccevtcntOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "textsyxevtcntOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -19871,37 +19967,44 @@
         {
           "type": "bool*",
           "name": "selectedOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "bool*",
           "name": "mutedOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "ppqposOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "chanmsgOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "chanOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "msg2Out",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "msg3Out",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -19931,12 +20034,14 @@
         {
           "type": "int*",
           "name": "shapeOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "beztensionOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -20092,37 +20197,44 @@
         {
           "type": "bool*",
           "name": "selectedOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "bool*",
           "name": "mutedOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "startppqposOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "endppqposOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "chanOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "pitchOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "velOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -21767,7 +21879,7 @@
       "returnEncoding": "opened-window",
       "windowRole": "OpenMediaExplorer",
       "hostInteraction": true,
-      "constraint": "Selects or plays an entry-local file or an authorized host path and returns success. On Windows, pass {file, returnWindow:true} for a borrowed Media Explorer window handle or null.",
+      "constraint": "Selects or plays an entry-local file or an authorized host path and returns success. Pass {file, returnWindow:true} for a borrowed Media Explorer window handle or null.",
       "extraGrant": 1040,
       "reason": null,
       "write": true,
@@ -21998,7 +22110,7 @@
         }
       ],
       "virtualDestructor": true,
-      "constraint": "Accepts an installed encoder tag, a configuration read from its host dialog, or {nativeEncoderConfig:id} published by a native encoder extension. Within a signed 32-bit byte rate, extended rates or more than 128 channels accept explicit WAVE, AIFF, CAF or WavPack, a matching {nativeEncoderProfile:id}, or an empty configuration when the host defaults to WAVE. An empty configuration uses the host encoder regardless of the filename suffix. Explicit FLAC supports 1\u2013999 Hz and up to eight channels. MP3 and Opus format tags or configurations read from the host dialog in the same document retain host resampling at 1\u2013999 Hz and above 1.536 MHz through 4 MHz, with up to two MP3 channels or eight Opus channels. A complete Vorbis configuration supports up to eight channels at 1\u2013399 Hz and up to 16 at 400\u2013999 Hz. A published profile matches the exact channel count, rate, and buildpeaks flag. The owned sink supports typed format, cue and source operations, DONE and SETQUANT. GIVE_TRACK_HINT requires a synchronous contract declared by the encoder for this exact sink instance. Release derived sources before DONE.",
+      "constraint": "Accepts an installed encoder tag, a configuration read from its host dialog, or {nativeEncoderConfig:id} published by a native encoder extension. Within a signed 32-bit byte rate, extended rates or more than 128 channels accept explicit WAVE, AIFF, CAF or WavPack, a matching {nativeEncoderProfile:id}, or an empty configuration when the host defaults to WAVE. An empty configuration uses the host encoder regardless of the filename suffix. Explicit FLAC supports 1\u2013999 Hz with up to eight channels. FLAC, MP3 and Opus accept four-byte tags or complete settings from the host dialog in the same document for up to eight channels above 1.536 MHz through 4 MHz. The factory may return null. MP3 and Opus retain host resampling at these rates and at 1\u2013999 Hz with up to eight requested channels. Write using the channel count reported by the encoder. A four-byte Vorbis tag or complete configuration accepts up to 255 channels through 4 MHz within the byte-rate limit. The encoder can return null at unsupported rates. A published profile matches the exact channel count, rate, and buildpeaks flag. The owned sink supports typed format, cue and source operations, DONE and SETQUANT. GIVE_TRACK_HINT requires a synchronous contract declared by the encoder for this exact sink instance. Release derived sources before DONE.",
       "extraGrant": 1024,
       "reason": null,
       "write": true,
@@ -22231,7 +22343,7 @@
           ]
         }
       ],
-      "constraint": "Builds peaks for an owned source. With host file access, supported borrowed audio sources, file-backed Opus and validated MIDI take sources use independent decoders. An unwrapped file-backed VIDEO source can build audio peaks when the original and its independent duplicate report the same available audio configuration. Up to 20 SECTION layers retain their bounds and reverse state for supported audio decoders. Finalize with mode 2 or release the active build. Stale borrowed builds are reclaimed before a new borrowed build starts.",
+      "constraint": "Builds peaks for an owned source. With host file access, supported borrowed audio sources, file-backed Opus, REX files with up to one SECTION layer and validated MIDI take sources use independent decoders. A file-backed VIDEO source with up to sixteen SECTION layers can build audio peaks when the original and its independent duplicate report the same available audio configuration. The default SECTION limit is 20 layers. WAVE, Opus and WavPack support 22 on macOS and Linux. The lower REX and VIDEO limits above still apply. Finalize with mode 2 or release the active build. Stale borrowed builds are reclaimed before a new borrowed build starts.",
       "extraGrant": 64,
       "reason": null,
       "write": false,
@@ -22806,7 +22918,7 @@
       "run": true,
       "registration": true,
       "extraGrant": 64,
-      "constraint": "Play accepts {source,track?,volume?,loop?,position?,outputChannel?} with an owned PCM source or an authorized copy of a file-backed WAVE, AIFF, FLAC, MP3 or Ogg Vorbis source. Output previews accept the SDK channel and mono flag. Track previews accept a track index or -1 with a validated track handle. Use out.preview for read, synchronized Update, fade or stop. Accepts an independent copy of an in-project MIDI take source and signed volume from -64 to 64. Use midiTempo for a fixed BPM. With host file access, supported borrowed audio decoders include Opus and WavPack and may have up to 22 SECTION wrappers. Also accepts an unwrapped file-backed VIDEO source when the host confirms that it and its duplicate contain only audio. Use negative measure_align for immediate playback or pass a nonnegative value up to 131072.5. Pass null for the hosting project, or an inactive project with a numeric outputChannel under host file access.",
+      "constraint": "Play accepts {source,track?,volume?,loop?,position?,outputChannel?} with an owned PCM source or an authorized copy of a file-backed WAVE, AIFF, FLAC, MP3 or Ogg Vorbis source. Output previews accept the SDK channel and mono flag. Track previews accept a track index or -1 with a validated track handle. Use out.preview for read, synchronized Update, fade or stop. Accepts an independent copy of an in-project MIDI take source and signed volume from -64 to 64. Use midiTempo for a fixed BPM. With host file access, supported borrowed audio decoders include Opus and WavPack and may have up to 22 SECTION wrappers. WAVE, Opus and WavPack support 23 on macOS and Linux. REX files with up to one SECTION layer require an independent copy with the same path, decoder, channel count and sample rate. Also accepts a file-backed VIDEO source with up to sixteen SECTION layers when both decoders have matching audio stream classifications, channel counts and positive sample rates. Use negative measure_align for immediate playback or pass a nonnegative value up to 1048576.5. Pass null for the hosting project, or an inactive project with a numeric outputChannel under host file access.",
       "requires": [
         "StopPreview",
         "StopTrackPreview2",
@@ -22940,7 +23052,7 @@
         }
       ],
       "returnEncoding": "metronome-source",
-      "constraint": "Returns a borrowed metronome source or copies typed project configuration at verified SDK offsets. With Native write access, use {offset,value} to update supported grid, metronome, ripple editing, project time and measure offsets, sample-rate and render settings, including RENDER_SETTINGS at projrenderstems and RENDER_ADDTOPROJ at projrenderaddtoproj. With Native action access, autoxfade accepts 0 or 1 in the active project and preserves the other flags. projrecmode accepts 0 for selected-item auto-punch, 1 for normal recording and 2 for time-selection auto-punch. projmeasoffs accepts an integer from -1000000 to 1000000. projbpm accepts 1 to 960 BPM for a project without tempo markers. projmaxlen sets the time limit in seconds and projmaxlenuse enables it with 1 or disables it with 0. For timecode, projfrbase accepts an integer from 1 to 1000 and projfrdrop accepts 0 for integer, 1 for fractional drop-frame or 2 for fractional non-drop-frame.",
+      "constraint": "Returns a borrowed metronome source or copies typed project configuration at verified SDK offsets. With Native write access, use {offset,value} to update supported grid, metronome, ripple editing, project time and measure offsets, sample-rate and render settings, including RENDER_SETTINGS at projrenderstems and RENDER_ADDTOPROJ at projrenderaddtoproj. With Native action access, autoxfade and projshowgrid accept 0 or 1 for automatic crossfades and grid visibility respectively, preserving all other flags. projgroupover takes 0 or 1 (1 disables item grouping). projsellock accepts a full mask. The master switch (0x4000) and options 0\u201312 may change together. Preserve all other bits. projgridframe accepts a complete mask. Use 0 (normal), 1 (frame) or 64 (measure), optionally combined with 8 (swing). An explicit inactive project requires host file access and leaves the foreground toggle unchanged. projrecmode accepts 0 for selected-item auto-punch, 1 for normal recording and 2 for time-selection auto-punch. projmeasoffs accepts an integer from -1000000 to 1000000. projbpm accepts 1 to 960 BPM. With a tempo map, stop playback. The first marker must be at zero and match the base tempo. When the edit cursor is elsewhere, the first marker is updated directly, preserving its time signature and ramp. projmaxlen sets the time limit in seconds and projmaxlenuse enables it with 1 or disables it with 0. For timecode, projfrbase accepts an integer from 1 to 10000 and projfrdrop accepts 0 for integer, 1 for fractional drop-frame or 2 for fractional non-drop-frame.",
       "extraGrant": 512,
       "reason": null,
       "write": false,
@@ -23821,7 +23933,7 @@
       "run": true,
       "registration": true,
       "extraGrant": 256,
-      "constraint": "Sends a validated OSC packet from inline bytes, a UTF-8 string with NUL delimiters, or a managed {buffer,offset} range. With {mode:'immediateBundle',data}, validates the entire immediate bundle and sends its messages in packet order within the task SDK call budget. The default raw mode passes packets with up to 64 bundle layers to the host in one call. Length is in bytes.",
+      "constraint": "Sends a validated OSC packet from inline bytes, a UTF-8 string with NUL delimiters, or a managed {buffer,offset} range. With {mode:'immediateBundle',data}, validates the entire immediate bundle and sends its messages in packet order within the task SDK call budget. The default raw mode passes the complete packet and its timetags to the host in one call. Nesting is bounded by packet size (up to 16 MiB). Length is in bytes.",
       "requires": [],
       "sdkLine": 5895
     },
@@ -26868,12 +26980,14 @@
         {
           "type": "int*",
           "name": "inputPinsOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "outputPinsOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -27026,12 +27140,14 @@
         {
           "type": "double*",
           "name": "minvalOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "maxvalOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -27066,22 +27182,26 @@
         {
           "type": "double*",
           "name": "stepOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "smallstepOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "largestepOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "bool*",
           "name": "istoggleOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -27116,17 +27236,20 @@
         {
           "type": "double*",
           "name": "minvalOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "maxvalOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "midvalOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -27355,7 +27478,8 @@
         {
           "type": "int*",
           "name": "high32Out",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -27423,7 +27547,8 @@
         {
           "type": "int*",
           "name": "numberOfPresetsOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -28057,7 +28182,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "double",
@@ -28065,6 +28191,7 @@
           "direction": "in"
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -28079,7 +28206,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "double",
@@ -28087,6 +28215,7 @@
           "direction": "in"
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -28101,7 +28230,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "double",
@@ -28109,6 +28239,7 @@
           "direction": "in"
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -28169,7 +28300,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "double",
@@ -28177,6 +28309,7 @@
           "direction": "in"
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -28191,14 +28324,17 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "bool*",
           "name": "dropFrameOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -28230,7 +28366,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "int",
@@ -28240,29 +28377,35 @@
         {
           "type": "double*",
           "name": "qn_startOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "qn_endOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "timesig_numOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "timesig_denomOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "tempoOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -28316,7 +28459,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "double",
@@ -28326,19 +28470,23 @@
         {
           "type": "int*",
           "name": "timesig_numOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "timesig_denomOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "tempoOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -28404,7 +28552,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "double",
@@ -28412,6 +28561,7 @@
           "direction": "in"
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -28443,7 +28593,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "double",
@@ -28451,6 +28602,7 @@
           "direction": "in"
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -29033,22 +29185,26 @@
         {
           "type": "int*",
           "name": "bandtypeOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "bandidxOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "paramtypeOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "normvalOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -29237,12 +29393,14 @@
         {
           "type": "int*",
           "name": "inputPinsOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "int*",
           "name": "outputPinsOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -29395,12 +29553,14 @@
         {
           "type": "double*",
           "name": "minvalOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "maxvalOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -29435,22 +29595,26 @@
         {
           "type": "double*",
           "name": "stepOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "smallstepOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "largestepOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "bool*",
           "name": "istoggleOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -29485,17 +29649,20 @@
         {
           "type": "double*",
           "name": "minvalOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "maxvalOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         },
         {
           "type": "double*",
           "name": "midvalOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -29724,7 +29891,8 @@
         {
           "type": "int*",
           "name": "high32Out",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -29792,7 +29960,8 @@
         {
           "type": "int*",
           "name": "numberOfPresetsOut",
-          "direction": "out"
+          "direction": "out",
+          "omitOutput": true
         }
       ],
       "reason": null,
@@ -30429,9 +30598,11 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -30446,9 +30617,11 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -30569,9 +30742,11 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -30586,7 +30761,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "int",
@@ -30594,6 +30770,7 @@
           "direction": "in"
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -30608,7 +30785,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "int",
@@ -30616,7 +30794,7 @@
           "direction": "in"
         }
       ],
-      "constraint": "Converts the REAPER 7.86 native time_t result to SDK seconds. Other host versions use the declared double ABI.",
+      "constraint": "Converts the REAPER 7.86 native time_t result to SDK seconds. Other host versions use the declared double ABI. An open inactive tab can be queried with host file access.",
       "extraGrant": 0,
       "reason": null,
       "write": false,
@@ -30634,9 +30812,11 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -30651,7 +30831,8 @@
         {
           "type": "ReaProject*",
           "name": "proj",
-          "direction": "in"
+          "direction": "in",
+          "inactiveProject": true
         },
         {
           "type": "int",
@@ -30659,6 +30840,7 @@
           "direction": "in"
         }
       ],
+      "constraint": "An open inactive tab can be queried with host file access.",
       "reason": null,
       "write": false,
       "run": true,
@@ -31508,7 +31690,7 @@
           ]
         }
       ],
-      "constraint": "Blits owned bitmaps. Accepts a source handle or {bitmap,margins?,outside?,alphaFlags?} with WDL's blend, filter and region flags. Gain follows the LICE_ScaledBlit fixed-point bounds. Setting the low 16 bits of alphaFlags selects constant-alpha bounds for whole and sliced backgrounds. Large sliced destinations redistribute inner margins before advisory scaling and clip visible bands, including overlapping inner margins. The blits and coordinates must fit signed arithmetic limits.",
+      "constraint": "Blits owned bitmaps. Accepts a source handle or {bitmap,margins?,outside?,alphaFlags?} with WDL's blend, filter and region flags. Gain follows the LICE_ScaledBlit fixed-point bounds. For whole backgrounds with bilinear filtering, copy, add and dodge can use the source alpha bound on nonoverlapping bitmaps, including mixed unscaled software and owned system bitmaps with valid physical pixel extents. Setting the low 16 bits of alphaFlags selects constant-alpha bounds for whole and sliced backgrounds. Large sliced destinations redistribute inner margins before advisory scaling and clip visible bands, including overlapping inner margins. The blits and coordinates must fit signed arithmetic limits.",
       "extraGrant": 0,
       "reason": null,
       "write": false,
