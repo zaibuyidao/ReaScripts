@@ -1,7 +1,8 @@
 desc:Loudness Trace
-version: 0.1.8
+version: 0.1.9
 tags:analysis loudness meter
-changelog: Add selection metering, dialogue readouts, bar layouts, LU scaling, pause modes, dual limits, presets, FX settings, module switches and copyable reports.
+author: zaibuyidao
+changelog: Add auto layout and immersive metering, independent TP monitoring, file normalization, BWF timecode, Dolby-style CSV, preset details, refresh and text controls, graph palettes and report sizing. Add true peak scales, dynamics colors, export ranges, graph and CSV options, Dolby CSV checks, WAV formats, BEXT metadata and multi-mono output.
 provides:
   Loudness Trace.json
   .webui/index.html
@@ -12,7 +13,7 @@ options:gmem=LoudnessTraceMeter_v1
 import .webui/reaweb_jsfx.inc
 slider1:0<-70368744177664,70368744177664,1>-ReaWebAPI transport v1
 slider2:peak_eco=0<0,1,1{Standard,Eco}>-True Peak mode
-slider3:channel_layout=0<0,3,1{Stereo,5.1,7.1,Mono}>-Channel layout
+slider3:channel_layout=0<0,6,1{Stereo,5.1,7.1,Mono,7.1.2,7.1.4,Auto}>-Channel layout
 in_pin:Left
 in_pin:Right
 in_pin:Center
@@ -21,6 +22,22 @@ in_pin:Left surround / rear
 in_pin:Right surround / rear
 in_pin:Left side
 in_pin:Right side
+in_pin:Left top side / front
+in_pin:Right top side / front
+in_pin:Left top rear
+in_pin:Right top rear
+in_pin:TP 13
+in_pin:TP 14
+in_pin:TP 15
+in_pin:TP 16
+in_pin:TP 17
+in_pin:TP 18
+in_pin:TP 19
+in_pin:TP 20
+in_pin:TP 21
+in_pin:TP 22
+in_pin:TP 23
+in_pin:TP 24
 out_pin:Left
 out_pin:Right
 out_pin:Center
@@ -29,6 +46,22 @@ out_pin:Left surround / rear
 out_pin:Right surround / rear
 out_pin:Left side
 out_pin:Right side
+out_pin:Left top side / front
+out_pin:Right top side / front
+out_pin:Left top rear
+out_pin:Right top rear
+out_pin:TP 13
+out_pin:TP 14
+out_pin:TP 15
+out_pin:TP 16
+out_pin:TP 17
+out_pin:TP 18
+out_pin:TP 19
+out_pin:TP 20
+out_pin:TP 21
+out_pin:TP 22
+out_pin:TP 23
+out_pin:TP 24
 
 @init
 function filter_sample(sample,state) instance(a1,a2,b0,b1,b2) local(current,result) (
@@ -111,10 +144,10 @@ function init_peak_kernel() local(i) (
 function reset_peak_window() (
   peak_active_kernel=peak_eco ? peak_eco_kernel : peak_kernel;
   peak_taps=peak_eco ? 12 : 31;
-  memset(peak_history,0,512);
-  memset(peak_blocks,0,8); memset(peak_current_db,-150,8);
-  memset(peak_display_db,-150,8);
-  memset(peak_held,-150,8); memset(peak_until,0,8);
+  memset(peak_history,0,1536);
+  memset(peak_blocks,0,24); memset(peak_current_db,-150,24);
+  memset(peak_display_db,-150,24);
+  memset(peak_held,-150,24); memset(peak_until,0,24);
   memset(psr_peak_ring,0,300);
   peak_head=0; peak_frames=0;
   peak_readout_block=0; peak_readout_dirty=0;
@@ -122,7 +155,7 @@ function reset_peak_window() (
 );
 function reset_dynamics() (
   reset_peak_window();
-  memset(peak_maxima,0,8); memset(peak_max_db,-150,8);
+  memset(peak_maxima,0,24); memset(peak_max_db,-150,24);
   tp_max=-150; peak_readout_max=-150;
   memset(range_counts,0,range_bins);
   memset(range_levels,0,range_bins);
@@ -384,24 +417,45 @@ function dialogue_windows(slot) local(i,pos,sum) (
   );
 );
 
+function configure_windows() (
+  m_samples=max(1,floor(m_ms*meter_hop/10+0.5));
+  s_samples=max(1,floor(s_ms*meter_hop/10+0.5));
+  m_split=meter_hop-m_samples%meter_hop;
+  s_split=meter_hop-s_samples%meter_hop;
+  m_part=s_part=0;
+);
+function window_lufs(samples,split,tails) local(sum,pos,blocks) (
+  blocks=floor(samples/meter_hop);
+  pos=(hist_pos+600-blocks)%600;
+  sum=split<meter_hop ? tails[(pos+599)%600] : 0;
+  loop(blocks, sum+=histogram_energy[pos]; pos=(pos+1)%600;);
+  sum>0 ? max(-150,-0.691+10*log10(sum/samples)) : -150;
+);
+// REAPER exposes a channel count, not a speaker mask. Auto uses the
+// common VST3 bed order and leaves unsupported counts in stereo.
+function input_layout() (
+  channel_layout!=6 ? channel_layout :
+  num_ch==1 ? 3 : num_ch==6 ? 1 : num_ch==8 ? 2 : num_ch==10 ? 4 : num_ch==12 ? 5 : 0;
+);
+function layout_width(id) (id==5 ? 12 : id==4 ? 10 : id==2 ? 8 : id==1 ? 6 : id==3 ? 1 : 2;);
 function histogram_reset() (
-  applied_layout=channel_layout;
+  applied_layout=input_layout();
   voice_reset();
   measured_rate=srate;
   pause_armed=0; resume_skip=0; measured_end=0;
-  meter_channels=applied_layout==2 ? 8 : applied_layout==1 ? 6 : applied_layout==3 ? 1 : 2;
+  meter_channels=layout_width(applied_layout);
   init_weights();
-  memset(filter_states,0,32);
-  memset(histogram_energy,0,300); memset(histogram_bytes,0,histogram_size);
-  memset(rms_energy,0,300); rms_chunk=0;
+  memset(filter_states,0,48);
+  memset(histogram_energy,0,2100); memset(histogram_bytes,0,histogram_size);
+  rms_chunk=0;
   rms_m=rms_s=-150;
   meter_hop=max(1,floor(srate/100));
-  hist_hop=meter_hop; reset_dialogue_power();
+  hist_hop=meter_hop; configure_windows(); reset_dialogue_power();
   peak_release_db=release_speed*meter_hop/srate;
-  hist_pos=0; hist_frames=0; meter_tick=0; hist_chunk=0; hist_sum=0;
+  hist_pos=0; hist_frames=0; meter_tick=0; hist_chunk=0;
   momentary_lufs=short_lufs=max_momentary_lufs=max_short_lufs=plr_value=-150;
   memset(integrated_counts,0,2*integrated_bins);
-  momentary_sum=0; integrated_sum=0; integrated_count=0; integrated_lufs=-150;
+  integrated_sum=0; integrated_count=0; integrated_lufs=int_eight=int_ten=-150;
   integrated_last=0; relative_gate_lufs=-150;
   power_head=0; power_pages=0;
   reset_dynamics();
@@ -439,7 +493,11 @@ function save_measurement(state) local(i,n) (
   state[22]=range_random;
   state[23]=range_low;
   state[24]=range_high;
+  // Tail words default to zero in older projects.
+  state[414]=input_db;
+  state[412]=m_ms; state[413]=s_ms;
   state[28]=archive_floor;
+  state[29]=int_eight; state[30]=int_ten; state[31]=190;
   state[25]=momentary_lufs; state[26]=short_lufs; state[27]=psr_value;
   // At most four 100 ms updates fall in a 32-hop replay tail.
   i=n=0;
@@ -451,16 +509,24 @@ function save_measurement(state) local(i,n) (
   );
   memcpy(state+340,project_times,32);
   memcpy(state+372,complete_windows,32);
+  memcpy(state+416,peak_maxima+8,16);
   memcpy(state+32,peak_maxima,8);
   memcpy(state+40,peak_max_db,8);
   memcpy(state+48,short_levels,224);
   memcpy(state+272,histogram_recent_bin,67);
 );
 
+function peak_db(amplitude) (
+  amplitude>0 ? max(-150,20*log10(amplitude)) : -150;
+);
+
 function restore_measurement(state) local(i,n) (
+  m_ms=state[412]>=10 && state[412]<=1500 ? floor(state[412]+0.5) : 400;
+  s_ms=state[413]>=10 && state[413]<=6000 ? floor(state[413]+0.5) : 3000;
+  input_db=max(-60,min(60,state[414])); analysis_factor=10^(input_db/20);
   short_run=state[0];
   short_tick=state[1];
-  applied_layout=state[2];
+  applied_layout=state[2]; meter_channels=layout_width(applied_layout);
   measured_rate=state[3];
   integrated_lufs=state[4];
   integrated_sum=state[5];
@@ -483,8 +549,12 @@ function restore_measurement(state) local(i,n) (
   range_random=state[22];
   range_low=state[23];
   range_high=state[24]; archive_floor=state[28];
+  int_eight=state[31]==190 ? state[29] : -150;
+  int_ten=state[31]==190 ? state[30] : state[4];
   memcpy(project_times,state+340,32);
   memcpy(complete_windows,state+372,32);
+  memcpy(peak_maxima+8,state+416,16);
+  i=8; loop(16,peak_max_db[i]=peak_db(peak_maxima[i]);i+=1;);
   memcpy(peak_maxima,state+32,8);
   memcpy(peak_max_db,state+40,8);
   memcpy(short_levels,state+48,224);
@@ -502,9 +572,9 @@ function restore_measurement(state) local(i,n) (
 // Restart filter memory after a seek without discarding the cumulative bank.
 function restart_windows() (
   voice_reset(); reset_peak_window(); reset_dialogue_power();
-  memset(filter_states,0,32);
-  memset(histogram_energy,0,600);
-  hist_pos=hist_frames=hist_chunk=hist_sum=rms_chunk=momentary_sum=0;
+  memset(filter_states,0,48);
+  memset(histogram_energy,0,2100); configure_windows();
+  hist_pos=hist_frames=hist_chunk=rms_chunk=0;
   momentary_lufs=short_lufs=rms_m=rms_s=-150;
   meter_tick=0; meter_sent=-2; resume_skip=pause_armed=0;
   hist_dirty=1; hist_updates=20;
@@ -512,10 +582,10 @@ function restart_windows() (
 
 function select_measurement(index) local(state) (
   index!=measurement_bank ? (
-    save_measurement(measurement_slots+measurement_bank*416);
+    save_measurement(measurement_slots+measurement_bank*432);
     bind_measurement(index);
-    state=measurement_slots+index*416;
-    !state[0] || state[2]!=channel_layout || state[3]!=srate ? (
+    state=measurement_slots+index*432;
+    !state[0] || state[2]!=input_layout() || state[3]!=srate ? (
       memset(peak_reset_tokens,0,3);
       histogram_reset();
     ) : (
@@ -542,10 +612,6 @@ function write_level(address, level) local(raw,encoded) (
     encoded+=(raw<encoded ? -1 : raw>encoded ? 1 : level<0 ? -1 : 1);
   );
   write_u32(address,encoded);
-);
-
-function peak_db(amplitude) (
-  amplitude>0 ? max(-150,20*log10(amplitude)) : -150;
 );
 
 // Gated statistics use single-precision linear powers. Keep the live M/S
@@ -592,7 +658,39 @@ function insert_power(value) local(page,next,size,lo,hi,mid,part,i) (
   page;
 );
 
-function integrated_step() local(energy,index,relative,gate,sum,count,page,i) (
+// Single sorted power pool for both relative gates. LRA has its own cutoff.
+function gated_average(relative) local(gate,sum,count,page,i) (
+  sum=0; count=0; page=power_head;
+  while(page && page[3+page[1]]<relative) (page=page[0];);
+  page && page[4]<relative ? (
+    i=page[1];
+    while(i>0 && page[3+i]>=relative) (
+      sum+=page[3+i]; count+=1; i-=1;
+    );
+    page=page[0];
+  );
+  while(page) (
+    sum+=page[2]; count+=page[1]; page=page[0];
+  );
+  integrated_last ? (
+    gate=max(0,floor((70+10*log10(relative))*100));
+    gate<integrated_last && integrated_energies[gate]<relative*integrated_counts[gate] ? gate+=1;
+    loop(max(0,integrated_last-gate),
+      sum+=integrated_energies[gate]; count+=integrated_counts[gate]; gate+=1;
+    );
+  );
+  count>0 && sum>0 ? 10*log10(power32(sum/count)) : -150;
+);
+function show_integral() local(mean) (
+  integrated_count>0 && integrated_sum>0 ? (
+    mean=integrated_sum/integrated_count;
+    int_eight<=-150 ? int_eight=gated_average(mean*0.15848931924611134);
+    integrated_lufs=gate_depth==8 ? int_eight : gate_depth==10 ? int_ten : 10*log10(power32(mean));
+    relative_gate_lufs=gate_depth ? 10*log10(mean)-gate_depth : -150;
+    plr_value=max(0,tp_max-integrated_lufs);
+  );
+);
+function integrated_step() local(energy,index,mean) (
   momentary_lufs>=-70 ? (
     energy=power32(10^(momentary_lufs/10));
     // Keep collecting after the page pool fills. Only additional blocks use
@@ -603,33 +701,10 @@ function integrated_step() local(energy,index,relative,gate,sum,count,page,i) (
       integrated_last=max(integrated_last,index+1);
     );
     integrated_sum+=energy; integrated_count+=1;
-    relative=integrated_sum/integrated_count*0.1;
-    relative_gate_lufs=10*log10(relative);
-    energy>relative ? (
-      sum=0; count=0; page=power_head;
-      while(page && page[3+page[1]]<relative) (page=page[0];);
-      page && page[4]<relative ? (
-        i=page[1];
-        while(i>0 && page[3+i]>=relative) (
-          sum+=page[3+i]; count+=1; i-=1;
-        );
-        page=page[0];
-      );
-      while(page) (
-        sum+=page[2]; count+=page[1]; page=page[0];
-      );
-      integrated_last ? (
-        gate=max(0,floor((70+10*log10(relative))*100));
-        gate<integrated_last && integrated_energies[gate]<relative*integrated_counts[gate] ? gate+=1;
-        loop(max(0,integrated_last-gate),
-          sum+=integrated_energies[gate]; count+=integrated_counts[gate]; gate+=1;
-        );
-      );
-      count>0 && sum>0 ? (
-        integrated_lufs=10*log10(power32(sum/count));
-        plr_value=max(0,tp_max-integrated_lufs);
-      );
-    );
+    mean=integrated_sum/integrated_count;
+    energy>mean*.1 ? int_ten=gated_average(mean*.1);
+    energy>mean*.15848931924611134 ? int_eight=gated_average(mean*.15848931924611134);
+    show_integral();
   );
 );
 
@@ -647,33 +722,37 @@ function interpolated_peak(history, sample) local(phase, peak) (
 function measure_sample() local(channel,sample,weight,state,history,weighted,weighted_energy,raw_energy,peak,channel_peak,i) (
   peak_head=(peak_head+31)&31;
   channel=0; weighted_energy=0; raw_energy=0;
-  loop(meter_channels,
-    sample=spl(channel);
+  loop(peak_channels,
+    sample=spl(channel)*analysis_factor;
     history=peak_history+64*channel+peak_head;
     history[0]=history[32]=sample;
     channel_peak=interpolated_peak(history,sample);
     peak_blocks[channel]=max(peak_blocks[channel],channel_peak);
-    peak_readout_block=max(peak_readout_block,channel_peak);
-    raw_energy+=sample*sample;
-    channel!=3 ? (
+    channel<meter_channels ? (
+      peak_readout_block=max(peak_readout_block,channel_peak);
+      raw_energy+=sample*sample;
+    );
+    channel<meter_channels && channel!=3 ? (
       state=filter_states+4*channel;
       weighted=highpass.filter_sample(shelf.filter_sample(sample,state),state+2);
       // 5.1 surrounds and 7.1 sides carry +1.5 dB. 7.1 rear channels use unity.
-      weight=channel>=4 && (applied_layout==1 || channel>=6) ? surround_energy_weight : 1;
+      weight=channel>=4 && (applied_layout==1 || channel==6 || channel==7) ? surround_energy_weight : 1;
       weighted_energy+=weight*(weighted*weighted);
       channel<3 ? dia_chunk+=weighted*weighted;
     );
     channel+=1;
   );
-  voice_push(meter_channels==1 ? spl0 : meter_channels==2 ? spl0+spl1 : spl2+.25*(spl0+spl1));
+  voice_push(analysis_factor*(meter_channels==1 ? spl0 : meter_channels==2 ? spl0+spl1 : spl2+.25*(spl0+spl1)));
   hist_frames+1==dia_phase ? (dia_ring[meter_tick&511]=dia_chunk; dia_chunk=0;);
   hist_chunk+=weighted_energy;
+  hist_frames>=m_split ? m_part+=weighted_energy;
+  hist_frames>=s_split ? s_part+=weighted_energy;
   rms_chunk+=raw_energy;
   peak_frames+=1;
   peak_frames==meter_hop ? (
     channel=0; peak=0;
-    loop(meter_channels,
-      peak=max(peak,peak_blocks[channel]);
+    loop(peak_channels,
+      channel<meter_channels ? peak=max(peak,peak_blocks[channel]);
       peak_maxima[channel]=max(peak_maxima[channel],peak_blocks[channel]);
       peak_current_db[channel]=peak_db(peak_blocks[channel]);
       // The strip releases at 60 dB/s on the PCM clock, even if a WebUI
@@ -837,7 +916,7 @@ function range_step(level) local(energy,relative,gate,count,low_rank,high_rank,b
   );
 );
 
-function send_short_history() local(tick, count, i, slot) (
+function send_short_history() local(tick, count, i, slot, lane) (
   // Exclude previous-session samples when graph recall was disabled.
   count=min(max(0,short_tick-archive_floor),32);
   write_u32(short_packet,short_run);
@@ -852,7 +931,7 @@ function send_short_history() local(tick, count, i, slot) (
   write_level(short_packet+36,max_momentary_lufs);
   write_level(short_packet+40,max_short_lufs);
   write_level(short_packet+44,plr_value);
-  write_u32(short_packet+48,9); // v9 adds time-aligned front-channel dialogue energies.
+  write_u32(short_packet+48,12); // v12 extends the channel data without moving the first eight lanes.
   write_u32(short_packet+52,applied_layout);
   i=0;
   loop(8,
@@ -871,7 +950,20 @@ function send_short_history() local(tick, count, i, slot) (
   tick=short_tick-count;
   write_level(short_packet+168,relative_gate_lufs);
   write_u32(short_packet+204,archive_floor);
-  i=208;
+  write_u32(short_packet+208,m_ms);
+  write_u32(short_packet+212,s_ms);
+  write_u32(short_packet+216,floor(input_db*10+600.5));
+  write_u32(short_packet+220,peak_channels);
+  write_u32(short_packet+224,channel_layout);
+  // Interleave only the extra lanes. Stereo packets carry no empty extensions.
+  i=228; lane=8;
+  loop(max(0,peak_channels-8),
+    write_level(short_packet+i,peak_current_db[lane]);
+    write_level(short_packet+i+4,peak_max_db[lane]);
+    write_level(short_packet+i+8,peak_display_db[lane]);
+    write_level(short_packet+i+12,peak_hold_ms<0 ? peak_max_db[lane] : peak_held[lane]);
+    i+=16;lane+=1;
+  );
   loop(count,
     slot=tick%32;
     write_level(short_packet+i,short_levels[slot]);
@@ -916,27 +1008,35 @@ function remember_point(tick,slot) local(tier,step,loc,ts) (
     tier+=1;
   );
 );
-function archive_page(out,run,tier,first) local(step,available,n,loc,i) (
+function archive_page(out,run,tier,first) local(step,available,n,loc,i,other,dormant,valid,alt) (
+  other=measurement_slots+(1-measurement_bank)*432;
+  valid=other[0]>0 && other[2]==applied_layout && other[3]==srate;
+  dormant=valid && run==other[0] && run!=short_run;
   out[0]=0;
   run==short_run && first==0 ? (
     // On editor attachment send the complete distribution and the dormant
     // bank's comparison values, even when the audio position is stationary.
-    out[0]=1013; out[1]=short_run; out[2]=short_tick;
+    out[0]=1016; out[1]=short_run; out[2]=short_tick;
     i=0;loop(1000,
       loc=histogram_bytes+4*i;
       out[3+i]=loc[0]+256*loc[1]+65536*loc[2]+16777216*loc[3];i+=1;
     );
-    loc=measurement_slots+(1-measurement_bank)*416;
-    out[1003]=loc[0]>0 && loc[2]==applied_layout && loc[3]==srate;
-    out[1004]=loc[4]; out[1005]=loc[25]; out[1006]=loc[26]; out[1007]=loc[23]; out[1008]=loc[24];
-    out[1009]=loc[27]; out[1010]=loc[9]; out[1011]=loc[12]; out[1012]=loc[13]; out[1013]=loc[15];
-  ) : run==short_run && tier>=0 && tier<=3 && tier==floor(tier) && first>=1 && first==floor(first) ? (
+    loc=measurement_slots+(1-measurement_bank)*432;
+    out[1003]=valid;
+    alt=loc[4];
+    valid && loc[31]==190 && loc[6]>0 ? (
+      alt=gate_depth==8 ? loc[29] : gate_depth==10 ? loc[30] : 10*log10(power32(loc[5]/loc[6]));
+    );
+    out[1004]=alt; out[1005]=loc[25]; out[1006]=loc[26]; out[1007]=loc[23]; out[1008]=loc[24];
+    out[1009]=loc[27]; out[1010]=valid && alt>=-70 ? max(0,loc[14]-alt) : loc[9]; out[1011]=loc[12]; out[1012]=loc[13]; out[1013]=loc[15];
+    out[1014]=loc[0]; out[1015]=loc[1]; out[1016]=loc[28];
+  ) : (run==short_run || dormant) && tier>=0 && tier<=3 && tier==floor(tier) && first>=1 && first==floor(first) ? (
     step=graph_step(tier);
-    available=floor(short_tick/step);
+    available=floor((dormant ? other[1] : short_tick)/step);
     n=min(256,available-first+1);
-    n>0 && first>available-8192 && first*step>archive_floor ? (
-      out[0]=8*n+2; out[1]=short_run; out[2]=first;
-      loc=graph_base+65536*tier;
+    n>0 && first>available-8192 && first*step>(dormant ? other[28] : archive_floor) ? (
+      out[0]=8*n+2; out[1]=run; out[2]=first;
+      loc=(dormant ? 8388608+(1-measurement_bank)*262144 : graph_base)+65536*tier;
       i=0; loop(n,
         memcpy(out+3+i*8,loc+8*((first+i-1)&8191),8);
         i+=1;
@@ -946,35 +1046,19 @@ function archive_page(out,run,tier,first) local(step,available,n,loc,i) (
   out[0]+1;
 );
 
-function histogram_sample() local(energy,psr_peak,offset,count,slot,bin,chunk,rms_sum) (
+function histogram_sample() local(psr_peak,offset,count,slot,bin,chunk,rms_sum) (
   measure_sample();
   hist_frames+=1;
   hist_frames==meter_hop ? (
-    // Recompute the 400 ms window directly after updating the energy ring.
-    hist_sum+=hist_chunk-histogram_energy[hist_pos];
     histogram_energy[hist_pos]=hist_chunk;
-    rms_energy[hist_pos]=rms_chunk;
-    rms_chunk=0;
-    hist_pos=(hist_pos+1)%300; hist_frames=0; hist_chunk=0;
-    momentary_sum=0;
-    chunk=(hist_pos+260)%300;
-    loop(40,
-      momentary_sum+=histogram_energy[chunk];
-      chunk=(chunk+1)%300;
-    );
+    m_tail[hist_pos]=m_part; s_tail[hist_pos]=s_part;
+    rms_energy[hist_pos%300]=rms_chunk;
+    hist_pos=(hist_pos+1)%600; hist_frames=hist_chunk=rms_chunk=m_part=s_part=0;
     meter_tick+=1;
-    // Rebase the 3 s sum at every rotation and near silence. This prevents
-    // the residue of a loud passage from persisting in the next quiet one.
-    hist_pos==0 || hist_sum<0.000001*meter_hop ? (
-      hist_sum=momentary_sum;
-      loop(260,
-        hist_sum+=histogram_energy[chunk];
-        chunk=(chunk+1)%300;
-      );
-    );
-    energy=hist_sum/(300*meter_hop);
-    short_lufs=energy>0 ? max(-150,-0.691+10*log10(energy)) : -150;
-    momentary_lufs=momentary_sum>0 ? max(-150,-0.691+10*log10(momentary_sum/(40*meter_hop))) : -150;
+    // Keep the 10 ms output cadence and the original 100 ms gating schedule.
+    // Sum each window independently, including any partial oldest block.
+    momentary_lufs=window_lufs(m_samples,m_split,m_tail);
+    short_lufs=window_lufs(s_samples,s_split,s_tail);
     max_short_lufs=max(max_short_lufs,short_lufs);
     max_momentary_lufs=max(max_momentary_lufs,momentary_lufs);
     meter_tick%10==0 && !pause_integrals ? (
@@ -1006,7 +1090,7 @@ function histogram_sample() local(energy,psr_peak,offset,count,slot,bin,chunk,rm
     dialogue_windows(slot);
     // Low 18 bits are the detector word. Bit 18 is reserved for archive validity.
     voice_levels[slot]=voice_features()+524288*pause_integrals+1048576*(meter_tick%10==0);
-    project_times[slot]=monitoring_fx ? -99999999 : project_sample_time;
+    project_times[slot]=(monitoring_fx || !host_running) ? -99999999 : project_sample_time;
     complete_windows[slot]=meter_tick>=300;
     remember_point(short_tick+1,slot);
     momentary_levels[slot]=momentary_lufs;
@@ -1053,28 +1137,78 @@ function serialize_dialogue(loc,count,reading) local(i,idx,flags,codes,m,s) (
   );
 );
 
+// Upper tiers are exact subsamples of the lower ones. Save only the prefix
+// outside the next finer ring. No averaging, interpolation or time shift.
+function serialize_ring(loc,tier,count,reading,ticks,mode)
+  local(step,last,ix,tick,address,fine,flags,m,s,codes,a,b,packed,k,skip) (
+  step=graph_step(tier);
+  last=floor(ticks/step);
+  fine=graph_step(tier-1);
+  skip=tier>0 ? max(0,(floor(ticks/fine)-8192)*fine) : ticks;
+  ix=last-count;
+  loop(count,
+    ix+=1; tick=ix*step;
+    address=loc+((ix-1)&8191)*8;
+    tick>skip ? (
+      reading ? memcpy(address,loc-65536+((tick/fine-1)&8191)*8,8);
+    ) : (
+      // Keep times, flags and both dialogue codes intact even in compact mode.
+      flags=floor(address[7]);
+      mode==3 ? (
+        file_var(0,address[0]);
+        k=1; loop(3,
+          !reading ? (
+            a=floor(min(4095,max(0,(address[k]+150)*20+.5)));
+            b=floor(min(4095,max(0,(address[k+1]+150)*20+.5)));
+            packed=a*4096+b;
+          );
+          file_var(0,packed);
+          reading ? (address[k]=floor(packed/4096)*.05-150; address[k+1]=(packed&4095)*.05-150;);
+          k+=2;
+        );
+      ) : file_mem(0,address,7);
+      file_var(0,flags);
+      reading ? address[7]=flags;
+      flags&1048576 ? (
+        codes=floor((address[7]-flags)*4294967296+.5);
+        m=floor(codes/65536); s=codes-m*65536;
+        file_var(0,m); file_var(0,s);
+        reading ? address[7]=flags+min(65535,max(0,m))/65536+min(65535,max(0,s))/4294967296;
+      );
+    );
+  );
+);
+
 function serialize_banks() local(reading,magic,selected,bank,state,valid,serial,tier,n,ix,loc,
   page,used,count,levels,level,weight,head,old,run,flags) (
   reading=file_avail(0)>=0;
-  magic=save_graphs ? 15083 : 15082; selected=measurement_bank; flags=save_graphs;
+  selected=measurement_bank; flags=save_graphs;
+  // Auto stores the graph section only when at least one bank has retained points.
+  !reading && auto_graphs && !pending_restore && short_tick<=archive_floor ? (
+    state=measurement_slots+432*(1-selected);
+    (!state[0] || state[1]<=state[28]) ? flags=0;
+  );
+  magic=15085; // Extended TP maxima. Earlier archives retain their original stride.
   !reading || file_avail(0)>0 ? (
     file_var(0,magic); file_var(0,selected); file_var(0,flags);
-    (magic==15081 || magic==15082 || magic==15083) && (selected==0 || selected==1) ? (
+    (magic==15081 || magic==15082 || magic==15083 || magic==15084 || magic==15085) && (selected==0 || selected==1) ? (
       measurement_slots=62000; bank_stride=4194304; range_capacity=360000;
       range_bins=20001; integrated_bins=10240; range_path=147000; power_capacity=3456;
       reading ? (
         restore_bank=selected; pending_restore=1;
-        memset(measurement_slots,0,832);
-      ) : !pending_restore && short_run>0 ? save_measurement(measurement_slots+selected*416);
+        save_graphs=min(3,max(0,floor(flags)));
+        memset(measurement_slots,0,864);
+      ) : !pending_restore && short_run>0 ? save_measurement(measurement_slots+selected*432);
       bank=0;
       loop(2,
         bind_measurement(bank);
-        state=measurement_slots+bank*416;
+        state=measurement_slots+bank*432;
         valid=state[0]>0;
         file_var(0,valid);
         valid==1 ? (
           // The compact record omits the 32-frame tail and its project times.
-          file_mem(0,state,magic==15082 ? 48 : 416);
+          file_mem(0,state,magic==15082 || (magic==15085 && !flags) ? 48 : 416);
+          magic==15085 ? file_mem(0,state+416,16);
           reading ? (
             // The high bank bit is not exactly representable in a float.
             run_serial=run_serial%1073741823+1;
@@ -1135,9 +1269,9 @@ function serialize_banks() local(reading,magic,selected,bank,state,valid,serial,
             count=min(8192,floor(state[1]/graph_step(tier)));
             loc=graph_base+tier*65536;
             count>0 ? (
-              flags ? (
+              magic==15084 || (magic==15085 && flags>1) ? serialize_ring(loc,tier,count,reading,state[1],flags) : flags ? (
                 file_mem(0,loc,8*count);
-                magic==15083 ? serialize_dialogue(loc,count,reading);
+                magic==15083 || magic==15085 ? serialize_dialogue(loc,count,reading);
               ) : reading ? memset(loc,0,8*count);
             );
             tier+=1;
@@ -1157,15 +1291,18 @@ reaweb_jsfx_init(0,65536);
 pcm=0;
 surround_energy_weight=10^(1.5/10);
 first_samples=32768;
-histogram_energy=33000;
-rms_energy=histogram_energy+300;
+// Shared 10 ms energy history and the two fractional-window tails.
+// 33000..35099, clear of the packet buffer and the per-bank state.
+histogram_energy=33000; rms_energy=33600;
+m_tail=33900; s_tail=34500;
+m_ms=400; s_ms=3000;
 histogram_last_bin=999;
 histogram_size=4*(histogram_last_bin+1);
 histogram_recent_bin=124544;
 histogram_recent_count=histogram_recent_bin+32;
 peak_reset_tokens=histogram_recent_count+32;
 memset(peak_reset_tokens,0,3);
-short_levels=35700;
+short_levels=35400;
 momentary_levels=short_levels+32;
 rms_m_levels=momentary_levels+32;
 rms_s_levels=rms_m_levels+32;
@@ -1174,21 +1311,23 @@ psr_levels=peak_levels+32;
 voice_levels=psr_levels+32;
 project_times=voice_levels+32;
 complete_windows=project_times+32;
-// 208 + 32 * 52 = 1872 words, ending before range_counts.
-short_packet=36100; archive_reply=63000;
-peak_held=59900; peak_until=59908;
+// 484 + 32 * 52 = 2148 words, ending before range_counts.
+short_packet=35700; archive_reply=63000;
+peak_held=59900; peak_until=59924;
 dia_m=60512; dia_s=60544;
 release_speed=60; peak_hold_ms=-1;
-reset_mask=15; save_graphs=1; loop_enabled=loop_begin=loop_end=0;
+continuous=0; input_db=0; analysis_factor=1;
+reset_mask=15; save_graphs=1; gate_depth=10; loop_enabled=loop_begin=loop_end=0;
 integrated_bins=10240;
 range_bins=20001;
-peak_history=58100;
-filter_states=peak_history+512;
-peak_blocks=filter_states+32;
-peak_maxima=peak_blocks+8;
-peak_current_db=peak_maxima+8;
-peak_max_db=peak_current_db+8;
-peak_kernel=peak_max_db+8;
+// Use the shared gap after voice_base+8192 and before bank B's first array.
+peak_history=4210000;
+filter_states=peak_history+1536;
+peak_blocks=filter_states+48;
+peak_maxima=peak_blocks+24;
+peak_current_db=peak_maxima+24;
+peak_max_db=peak_current_db+24;
+peak_kernel=peak_max_db+24;
 peak_eco_kernel=peak_kernel+124;
 psr_peak_ring=peak_eco_kernel+48;
 psr_avg_ring=psr_peak_ring+150;
@@ -1198,17 +1337,17 @@ voice_base=4200000;
 // The SDK reserves local words 65536–98303.
 range_path=147000;
 measurement_slots=62000;
-!pending_restore ? memset(measurement_slots,0,832);
+!pending_restore ? memset(measurement_slots,0,864);
 bank_stride=4194304;
 range_capacity=max(0,min(360000,floor((bank_stride-172000)/6)));
 bind_measurement(0);
 power_capacity=max(0,min(3456,floor((bank_stride-power_base)/512)));
-reaweb_jsfx_touch(measurement_slots,832);
-reaweb_jsfx_touch(histogram_energy,600);
+reaweb_jsfx_touch(measurement_slots,864);
+reaweb_jsfx_touch(histogram_energy,2100);
 reaweb_jsfx_touch(short_levels,288);
 reaweb_jsfx_touch(voice_base,8192);
 reaweb_jsfx_touch(histogram_recent_bin,67);
-reaweb_jsfx_touch(60000,576); reaweb_jsfx_touch(short_packet,1872); reaweb_jsfx_touch(archive_reply,2051);
+reaweb_jsfx_touch(60000,576); reaweb_jsfx_touch(short_packet,2148); reaweb_jsfx_touch(archive_reply,2051);
 reaweb_jsfx_touch(8388608,524288);
 // Preallocate both banks before the first audio block.
 init_bank=0;
@@ -1225,7 +1364,7 @@ loop(2,
 );
 bind_measurement(0);
 reaweb_jsfx_touch(range_path,512);
-reaweb_jsfx_touch(peak_history,peak_display_db+8-peak_history);
+reaweb_jsfx_touch(peak_history,peak_display_db+24-peak_history);
 init_peak_kernel();
 // ITU-R BS.1770-5 Annex 2. Two phases and their reflected pairs, in Q13.
 peak_eco_kernel[0]=14/8192;
@@ -1264,11 +1403,11 @@ slider1=reaweb_jsfx_handshake(slider1);
 pending_restore ? (
   pending_restore=0;
   bind_measurement(restore_bank);
-  restore_state=measurement_slots+416*restore_bank;
+  restore_state=measurement_slots+432*restore_bank;
   // Initialize only shared windows. The aggregate arrays have just been loaded.
-  restore_state[0] && restore_state[3]==srate && restore_state[2]==channel_layout ? (
-    restore_measurement(restore_state);
-    init_weights(); meter_channels=applied_layout==2 ? 8 : applied_layout==1 ? 6 : applied_layout==3 ? 1 : 2;
+  restore_state[0] && restore_state[3]==srate && restore_state[2]==input_layout() ? (
+    restore_measurement(restore_state); show_integral();
+    init_weights(); meter_channels=layout_width(applied_layout);
     hist_hop=meter_hop=max(1,floor(srate/100)); peak_release_db=release_speed*meter_hop/srate;
     restart_windows();
     momentary_lufs=restore_state[25]; short_lufs=restore_state[26]; psr_value=restore_state[27];
@@ -1305,17 +1444,49 @@ reaweb_jsfx_service()==1 ? (
     monitoring_fx && monitor_state>=0 ? monitor_playing=monitor_state;
   ) : reaweb_jsfx_id==4 ? (
     requested_bank=reaweb_jsfx_value(0);
-    requested_bank==0 || requested_bank==1 ? select_measurement(requested_bank) : command_ok=0;
+    requested_bank==0 || requested_bank==1 ? (select_measurement(requested_bank); show_integral();) : command_ok=0;
   ) : reaweb_jsfx_id==5 ? (
     reset_mask=floor(min(15,max(0,reaweb_jsfx_value(1))));
     release_speed=min(120,max(5,reaweb_jsfx_value(2)));
     peak_release_db=release_speed*meter_hop/srate;
     new_hold=max(-1,min(30000,reaweb_jsfx_value(3)));
-    new_hold!=peak_hold_ms ? memset(peak_until,0,8);
+    new_hold!=peak_hold_ms ? memset(peak_until,0,24);
     peak_hold_ms=new_hold;
     loop_enabled=reaweb_jsfx_value(4);
     loop_begin=reaweb_jsfx_value(5); loop_end=reaweb_jsfx_value(6);
-    save_graphs=reaweb_jsfx_value(7)!=0;
+    auto_graphs=reaweb_jsfx_value(7)>=4;
+    save_graphs=floor(min(3,max(0,reaweb_jsfx_value(7)-4*auto_graphs)));
+    requested_gate=reaweb_jsfx_value(0)>=9 ? reaweb_jsfx_value(9) : 10;
+    requested_gate==0 || requested_gate==8 || requested_gate==10 ? (
+      gate_depth=requested_gate; show_integral();
+      peak_readout_dirty=1;
+    );
+    reaweb_jsfx_value(0)>=11 ? (
+      new_m=floor(min(1500,max(10,reaweb_jsfx_value(10)))+0.5);
+      new_s=floor(min(6000,max(10,reaweb_jsfx_value(11)))+0.5);
+      // Reconnecting a WebUI or loading a different project's stored UI
+      // preferences must not reset an existing bank. Only an explicit Apply
+      // changes a bank that already contains measurements.
+      apply_windows=reaweb_jsfx_value(0)>=12 && reaweb_jsfx_value(12)==1;
+      (new_m!=m_ms || new_s!=s_ms) && (apply_windows || !short_tick) ? (
+        m_ms=new_m; s_ms=new_s;
+        // Do not mix differently sized windows within an active measurement.
+        histogram_reset(); capture=0;
+      );
+    );
+    // Continuous and System Time follow incoming samples, not transport edits.
+    reaweb_jsfx_value(0)>=15 ? (
+      next_free=reaweb_jsfx_value(13)==1;
+      next_free!=continuous ? (resume_skip=0; pause_armed=0;);
+      continuous=next_free;
+      next_db=max(-600,min(600,floor(reaweb_jsfx_value(14)+0.5)))/10;
+      // Keep stored A/B calibrations on reconnect. A deliberate change starts a fresh run.
+      next_db!=input_db && (!short_tick || reaweb_jsfx_value(15)==1) ? (
+        input_db=next_db; analysis_factor=10^(input_db/20);
+        histogram_reset(); capture=0; collected=pending=head=tail=0;
+      );
+    );
+    show_all_peaks=reaweb_jsfx_value(0)>=16 && reaweb_jsfx_value(16)==1;
     pause_integrals=reaweb_jsfx_value(8)==1;
     pause_all=reaweb_jsfx_value(8)==2;
   ) : reaweb_jsfx_id==6 ? (
@@ -1335,13 +1506,14 @@ measurements_active && !previous_measurements ? (
   hist_dirty=1; hist_updates=20; meter_sent=-2;
 );
 meter_active=pcm_active || measurements_active;
-capture=meter_active && (monitoring_fx ? monitor_playing : (play_state&1));
+host_running=monitoring_fx ? monitor_playing : (play_state&1);
+capture=meter_active && (continuous || host_running);
 transport_changed=!monitoring_fx && epoch!=reaweb_jsfx_clock_epoch;
 rate_changed=measured_rate!=srate;
-new_segment=capture && (monitoring_fx ? !was_meter_active : (!was_capturing || transport_changed));
+new_segment=capture && !continuous && (monitoring_fx ? !was_meter_active : (!was_capturing || transport_changed));
 block_seconds=samplesblock/max(1,srate);
 meter_active && (!monitoring_fx || capture) ? (
-  short_run==0 || applied_layout!=channel_layout || rate_changed ? histogram_reset()
+  short_run==0 || applied_layout!=input_layout() || rate_changed ? histogram_reset()
   : new_segment && !pause_all ? (
     // REAPER can replay audio that was processed ahead of the audible pause point.
     // Preserve the run only when the host has identified that pause and resume.
@@ -1359,6 +1531,20 @@ meter_active && (!monitoring_fx || capture) ? (
       (reset_mask&reset_reason) || (at_start && (reset_mask&8)) ? histogram_reset() : restart_windows();
     );
   );
+);
+// Extra pins feed only the individual TP strips. They must never affect
+// programme TP, PLR, PSR, RMS, speech or the integrated loudness gates.
+next_channels=max(meter_channels,show_all_peaks ? min(24,num_ch) : 0);
+next_channels!=peak_channels ? (
+  clear_from=min(next_channels,peak_channels);
+  clear_count=24-clear_from;
+  memset(peak_history+64*clear_from,0,64*clear_count);
+  memset(peak_blocks+clear_from,0,clear_count);
+  memset(peak_current_db+clear_from,-150,clear_count);
+  memset(peak_display_db+clear_from,-150,clear_count);
+  memset(peak_held+clear_from,-150,clear_count);
+  memset(peak_until+clear_from,0,clear_count);
+  peak_channels=next_channels; peak_readout_dirty=1;
 );
 project_sample_time=play_position;
 capture && !monitoring_fx && resume_skip<samplesblock ? measured_end=play_position+block_seconds;
@@ -1388,7 +1574,7 @@ hist_dirty && (hist_updates>=20 || !capture) && reaweb_jsfx_stream_active(1) ? (
 );
 
 @sample
-// Analysis is a tap. The effect leaves both output samples untouched.
+// Gain affects the analysis tap only. All output channels are untouched.
 capture && !pause_all ? (
   project_sample_time+=1/srate;
   resume_skip>0 ? resume_skip-=1 : histogram_sample();
@@ -1396,8 +1582,8 @@ capture && !pause_all ? (
 capture && pcm_active && pending<8 ? (
   collected==0 ? first_samples[tail]=sample_index;
   packet=pcm+4096*tail;
-  packet[2*collected]=spl0;
-  packet[2*collected+1]=spl1;
+  packet[2*collected]=spl0*analysis_factor;
+  packet[2*collected+1]=spl1*analysis_factor;
   collected+=1;
   collected==packet_frames ? (
     pending+=1;
