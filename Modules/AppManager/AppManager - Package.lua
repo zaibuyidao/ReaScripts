@@ -1,13 +1,13 @@
 -- @description ReaWebAPI App Manager
 -- @author zaibuyidao
--- @version 0.1.1
+-- @version 0.1.2
 -- @changelog
---   Initial release.
+--   Read ReaWebAPI v0.3.10.19 registrations and HTML metadata.
+--   Recognize managed Web Apps and JSFX WebUIs, including migrated identities.
 -- @links
 --   ReaWebAPI https://github.com/zaibuyidao/ReaWebAPI
 -- @metapackage
 -- @provides
---   [nomain] app.json
 --   [nomain] index.html
 --   [nomain] locales.json
 --   [nomain] lua/*.lua
@@ -16,5 +16,5 @@
 --   Lightweight manager for registered ReaWebAPI apps and JSFX WebUIs in REAPER.
 --   Browse and search registrations, inspect details, open folders and remove registrations
 --   without deleting application files or user data.
---   Requires the ReaWebAPI extension, installed separately.
+--   Requires ReaWebAPI v0.3.10.19 or later, installed separately.
 --   Run ReaWebAPI_AppManager.lua from the REAPER Action List.

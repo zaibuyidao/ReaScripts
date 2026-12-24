@@ -2,7 +2,7 @@
 local r = reaper
 for _, name in ipairs({'ReaWeb_Open','ReaWeb_Close','ReaWeb_IsOpen','ReaWeb_IsReady','ReaWeb_Send','ReaWeb_Receive'}) do
   if not r.APIExists(name) then
-    r.MB('Requires ReaWebAPI v0.3.9.28 or later. Install the extension separately.', 'ReaWebAPI_AppManager', 0)
+    r.MB('Requires ReaWebAPI v0.3.10.19 or later. Install the extension separately.', 'ReaWebAPI_AppManager', 0)
     return
   end
 end

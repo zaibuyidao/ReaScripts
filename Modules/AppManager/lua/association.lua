@@ -37,14 +37,15 @@ function M.new(r, json, read)
       if not name:find('[/\\]') then files[windows and name:lower() or name] = name end
     end
     for name in pairs(files) do
-      if name:match('%.jsfx$') then
-        local sidecar = files[name:gsub('%.jsfx$','.json')]
+      if name:lower():match('%.jsfx$') then
+        local sidecar = files[name:sub(1,-6)..'.json']
         local raw = sidecar and read(directory .. '/' .. sidecar)
         if raw then
           local ok, data = pcall(json.decode,raw)
           local ui = ok and type(data)=='table' and data.schema==1 and data.JSFX_WebUI
           local entry = type(ui)=='table' and ui.entry
-          if type(entry)=='string' and entry:match('%.html$') and not entry:match('^[/\\]') and not entry:match('^%a:') then
+          if type(entry)=='string' and (ui.enabled==nil or ui.enabled==true)
+            and entry:lower():match('%.html?$') and not entry:match('^[/\\]') and not entry:match('^%a:') then
             local target = normalize(directory .. '/' .. entry)
             if below(directory,target) then result[target] = true end
           end

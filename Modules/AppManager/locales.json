@@ -366,11 +366,11 @@
       "origin.json 경로"
     ],
     "identityPath": [
-      "identity.json path",
-      "identity.json 路径",
-      "identity.json 路徑",
-      "identity.json の場所",
-      "identity.json 경로"
+      "Identity file",
+      "身份文件路径",
+      "身分檔案路徑",
+      "識別ファイルの場所",
+      "식별 파일 경로"
     ],
     "dataPath": [
       "Data folder",
@@ -443,11 +443,11 @@
       "삭제할 등록 파일"
     ],
     "preserve": [
-      "App files, Data, WindowState, identity.json and browser storage are kept. Launching the app again can register it again.",
-      "应用文件、Data、WindowState、identity.json 和浏览器存储全部保留。再次启动应用时可重新登记。",
-      "應用檔案、Data、WindowState、identity.json 與瀏覽器儲存空間全部保留。再次啟動應用時可重新登記。",
-      "アプリ本体、Data、WindowState、identity.json、ブラウザーストレージは保持されます。次回起動時に再登録できます。",
-      "앱 파일, Data, WindowState, identity.json 및 브라우저 저장소는 유지됩니다. 앱을 다시 실행하면 재등록할 수 있습니다."
+      "Only origin.json is removed. App files, identity markers, Data, WindowState and browser storage are kept. A new App ID on relaunch can leave previous data unlinked.",
+      "仅移除 origin.json，保留应用文件、身份标记、Data、WindowState 和浏览器存储。再次启动时可能获得新 App ID，原数据不会自动关联。",
+      "僅移除 origin.json，保留應用檔案、身分標記、Data、WindowState 和瀏覽器儲存空間。再次啟動時可能取得新 App ID，原資料不會自動關聯。",
+      "origin.json のみ解除します。アプリ本体、識別マーカー、Data、WindowState、ブラウザーのデータは残ります。次回起動時に新しい App ID が割り当てられると、以前のデータは自動で引き継がれません。",
+      "origin.json만 삭제합니다. 앱 파일, 식별 표시, Data, WindowState 및 브라우저 저장소는 유지됩니다. 다시 실행할 때 새 App ID가 할당되면 기존 데이터가 자동으로 연결되지 않습니다."
     ],
     "continueRemove": [
       "Continue to confirmation",
@@ -805,6 +805,41 @@
       "已要求開啟目錄。",
       "フォルダーを開くよう要求しました。",
       "폴더 열기를 요청했습니다."
+    ],
+    "description": [
+      "Description",
+      "简介",
+      "簡介",
+      "説明",
+      "설명"
+    ],
+    "sourceRegistration": [
+      "ReaWebAPI registration (origin.json)",
+      "ReaWebAPI 登记记录（origin.json）",
+      "ReaWebAPI 登記記錄（origin.json）",
+      "ReaWebAPI の登録情報（origin.json）",
+      "ReaWebAPI 등록 정보(origin.json)"
+    ],
+    "sourceJsfxIdentity": [
+      "Matching JSFX identity marker",
+      "匹配的 JSFX 身份标记",
+      "相符的 JSFX 身分標記",
+      "一致する JSFX 識別マーカー",
+      "일치하는 JSFX 식별 표시"
+    ],
+    "identityChanged": [
+      "This directory now belongs to another App ID.",
+      "此目录当前的 App ID 与登记不符。",
+      "此目錄目前的 App ID 與登記不符。",
+      "このフォルダーの現在の App ID は登録と異なります。",
+      "현재 이 폴더의 App ID가 등록 정보와 다릅니다."
+    ],
+    "identityUnavailable": [
+      "The identity marker is missing or invalid. Reopen the app and refresh the list.",
+      "身份标记缺失或无效。请重新打开应用后刷新列表。",
+      "身分標記遺失或無效。請重新開啟應用後重新整理清單。",
+      "識別マーカーがないか無効です。アプリを開き直して一覧を更新してください。",
+      "식별 표시가 없거나 유효하지 않습니다. 앱을 다시 열고 목록을 새로 고치세요."
     ]
   }
 }

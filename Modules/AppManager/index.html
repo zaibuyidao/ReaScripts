@@ -10,6 +10,10 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
+    <meta name="application-name" content="ReaWebAPI_AppManager" />
+    <meta name="reawebapi-version" content="0.1.2" />
+    <meta name="author" content="ReaWebAPI" />
+    <meta name="description" content="Browse and manage registered Web Apps and JSFX WebUIs in REAPER." />
     <title>ReaWebAPI_AppManager</title>
     <!-- 样式 / Styles: theme tokens, compact layout, table and dialogs. -->
     <style id="app-styles">
@@ -1347,6 +1351,10 @@
             ? t("unknown")
             : String(value);
         const nativeKeys = {
+          "ReaWebAPI registration": "sourceRegistration",
+          "Matching JSFX identity marker": "sourceJsfxIdentity",
+          "App identity changed": "identityChanged",
+          "App identity unavailable": "identityUnavailable",
           "Matching JSFX source and WebUI association entry":
             "sourceAssociation",
           "Matching persistent ordinary WebUI identity marker":
@@ -1607,6 +1615,8 @@
             t("versionAuthor"),
             `${app.version || "—"} / ${app.author || "—"}`,
           );
+          if (app.description)
+            field(fields, t("description"), app.description);
           field(fields, t("validation"), nativeText(app.validation));
           if (app.metadataWarning)
             field(fields, t("metadataWarning"), app.metadataWarning);
