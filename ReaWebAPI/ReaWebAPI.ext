@@ -1,5 +1,5 @@
 @description ReaWebAPI: Web Runtime for REAPER
-@version 0.3.10.18
+@version 0.3.10.19
 @author zaibuyidao
 @link https://github.com/zaibuyidao/ReaWebAPI
 @provides
@@ -14,7 +14,6 @@
   [linux-aarch64 extension] reawebapi-video-aarch64/reawebapi-video-aarch64.so https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/extension/reawebapi-video-aarch64/reawebapi-video-aarch64.so
   [script main] web/ReaWebAPI_Demo.lua https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/web/ReaWebAPI_Demo.lua
   [script nomain] web/app.js https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/web/app.js
-  [script nomain] web/app.json https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/web/app.json
   [script nomain] web/index.html https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/web/index.html
   [script nomain] web/logo.svg https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/web/logo.svg
   [script nomain] web/style.css https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/web/style.css
@@ -22,4 +21,10 @@
   [script main] api-reference/ReaWebAPI - API Reference.lua https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua
   [script nomain] api-reference/reawebapihelp.html https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/reawebapihelp.html
 @changelog
-  Added `reaper.fs.getKnownFolder` and `reaper.fs.getKnownFolders` to resolve 11 user directories individually or in batches on Windows, macOS and Linux.
+  ReaWebAPI now manages installation IDs automatically. Copying a complete App folder creates an independent installation when the original binding is valid. Moves preserve the marker and the new portable window layout.
+  Retired `app.json`. Put `application-name`, `reawebapi-version`, `author` and `description` in the main HTML header. Use `reaper.app.getInfo()` for one metadata snapshot.
+  For ordinary Apps, pass `crossOriginIsolation`, `dawKeyboard` and `videoHighRefreshRate` to `ReaWeb_OpenEx` or `reaper.window.open`. Update launchers that previously relied on file settings before use.
+  JSFX Web UI reads all three options from `JSFX_WebUI` in the [association JSON](jsfx-webui.md#launch-settings). No launcher is required. The SDK includes the `JSFXWebUIAssociation` type and updated examples.
+  Moves preserve a valid main page. Ambiguous missing paths cannot focus another copy. JSFX editors follow an updated `entry` after reopening. The SDK preflight and Runtime agree on HTML names, and the offline manual includes the JSFX association example.
+  Fixed a Linux startup timeout for isolated Apps and JSFX Web UI. ReaWebAPI now ignores duplicate WebKitGTK notifications for the same load and still asks the host to approve page reloads.
+  For upgrades, launch the original installation in place before moving it. A unique matching legacy binding can retain its previous storage. Keep the existing App data and browser profile backed up.
