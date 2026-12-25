@@ -239,11 +239,10 @@
       margin-top: 7px;
       margin-bottom: calc(var(--history-label-space) + var(--overview-height) - 1px);
     }
-    .meter-body .readout-style { min-width:0; }
     .meter-data .dia-range dt { white-space:nowrap; }
     .file-mode .selection-badge { top:53px; }
     .bar-values+span { font-family:var(--mono); }
-    .meter-body:has(.meter-data:only-child) { grid-template-columns:160px !important; }
+    .meter-body:has(.meter-data:only-child) { grid-template-columns:var(--data-width) !important; }
     .meter-body:has(.meter-housing:only-child) { grid-template-columns:162px !important; }
     .settings-panel .limit-value { width:96px; border-radius:5px; padding:5px; }
     .settings-panel [data-page="Setups"] .settings-options { display:flex; gap:5px; }
@@ -343,7 +342,6 @@
     button:disabled { opacity: .42; cursor: default; }
     :is(button, select, canvas, input):focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
     .console {
-      --readout-unit: clamp(1px, min(100vw / var(--default-editor-width), 100dvh / var(--default-editor-height)), 1.5px);
       color: var(--ink); background: var(--surface); color-scheme: var(--theme-scheme);
       display: flex; flex-direction: column;
     }
@@ -366,7 +364,8 @@
       --triangle-left: 101px;
       --triangle-depth: 15.588px;
       --main-meter-width: calc(var(--triangle-left) + var(--triangle-depth) + var(--meter-side-space) + var(--main-meter-end));
-      --meter-panel-width: clamp(445px, 40vw, 462px);
+      --data-width: clamp(160px,calc(160px + (100vw / var(--ui-zoom) - 1050px) * .14),300px);
+      --meter-panel-width: calc(285px + var(--data-width));
       --history-scale-gap: 12px;
       flex: 1; display: grid; grid-template-columns: var(--meter-panel-width) minmax(0, 1fr); min-height: 0;
     }
@@ -418,7 +417,7 @@
     .settings-panel [data-page="Normalize"] .settings-choice button:not(.switch) { font-size:11px; }
     .stereo-peak-readings .above-limit { color: var(--warning); }
     .stereo-peak-scale { position: relative; min-height: 0; }
-    .stereo-peak-scale, .distribution canvas { touch-action: none; cursor: ns-resize; }
+    .stereo-peak-scale, .distribution canvas { touch-action: none; cursor: default; user-select: none; }
     .stereo-peak-tick {
       position: absolute; left: calc(var(--peak-label-gutter) - 2.5px); right: 0;
       display: flex; justify-content: space-between; height: 0; pointer-events: none;
@@ -500,11 +499,6 @@
       width: 32px; transform: translateX(-50%); text-align: center;
     }
     .meter-units small { display: block; padding-top: 3px; }
-    .meter-data {
-      display: flex; flex-direction: column; gap: 12px; padding: 8px 0 16px;
-      width: 160px; justify-self: center; color: var(--readout-ink);
-      font: 12px/1.2 "Segoe UI", sans-serif;
-    }
     .main-reading {
       position: absolute; left: calc(var(--bar-left) + var(--bar-width) / 2); bottom: 39px;
       transform: translateX(-50%); text-align: center; line-height: 1;
@@ -513,106 +507,194 @@
     }
     .main-reading output { color: var(--main-reading); font: 640 18px/1.2 var(--mono); letter-spacing: -.08em; white-space: nowrap; }
     .main-reading output.over-target { color: var(--warning); }
-    .reading-bank, .loudness-readings { display: grid; gap: 12px; }
-    .meter-data h2 {
-      margin: 0 0 5px; color: var(--readout-muted, var(--muted));
-      font: 650 10px/1.3 "Segoe UI", sans-serif; text-transform: uppercase; letter-spacing: .12em;
+    /* ===== Readout center · proportions come from the available column height ===== */
+    .meter-data {
+      container: readings / size; width:var(--data-width); justify-self:center; min-height:0;
+      color:var(--readout-ink); font-family:"Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      font-variant-numeric:tabular-nums; line-height:1.15;
+      --accent:var(--footer-focus); --dim:var(--readout-muted,var(--muted));
+      --track:color-mix(in srgb,var(--accent) 17%,var(--surface));
+      --edge:color-mix(in srgb,var(--accent) 22%,var(--surface));
+      --face:color-mix(in srgb,var(--accent) 6%,var(--surface));
     }
-    .meter-data dt, .meter-data .peak-name { color: var(--readout-muted, var(--muted)); font-size: 11px; }
-    .meter-data .readout-value { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
-    .meter-data .readout-number { font: 650 calc(17px * var(--value-size,1))/1 var(--mono); letter-spacing: -.045em; }
-    .meter-data .readout-value small { color: var(--readout-muted, var(--muted)); font: 550 9px/1 "Segoe UI", sans-serif; }
-    .meter-data[data-readout-style="focus"] .integrated {
-      display: grid; align-content: center; gap: 12px; min-height: calc(107 * var(--readout-unit));
-      padding: 12px 12px 13px; border: 1px solid var(--readout-focus-border, var(--readout-border)); border-radius: 8px;
-      background: var(--readout-integrated); color: var(--readout-integrated-ink, var(--readout-ink));
+    .readout-stack {
+      --pad:5.5cqw; --gap:1.65cqh; --head:clamp(18px,4.4cqh,11cqw + 16px);
+      --caption:min(8.2cqw,calc(6.7px + .92cqh));
+      --unit:min(6.25cqw,calc(5.6px + .79cqh));
+      --digits:min(14.4cqw,calc(8px + 2.1cqh)); --digit-cap:15cqw;
+      height:100%; display:grid; grid-template: minmax(0, 60fr) minmax(0, 31fr) minmax(0, 7fr) / minmax(0,1fr);
+      row-gap:var(--gap); padding-block:1cqh; font-size:var(--caption);
     }
-    .meter-data[data-readout-style="focus"] .integrated dt { color: inherit; font-size: 12px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; }
-    .meter-data[data-readout-style="focus"] .integrated .readout-number { font-size: calc(34px * var(--value-size,1)); }
-    .meter-data[data-readout-style="focus"] .readout-value small { font-size: 11px; }
-    .meter-data[data-readout-style="focus"] .integrated small { color: inherit; font-size: 14px; }
-    .meter-data[data-readout-style="focus"] .short-term {
-      display: flex; align-items: center; justify-content: space-between; gap: 4px;
-      min-height: calc(49 * var(--readout-unit)); border-bottom: 1px solid var(--line);
+    .reading-bank, .level-readings, .dynamics-readings, .peak-bank,
+    .loudness-readings, .dynamics-values { display:grid; min-height:0; grid-template-columns:minmax(0,1fr); }
+    .reading-bank { grid-template-rows:minmax(0,34fr) minmax(0,66fr); gap:var(--gap); }
+    .readout-stack.dual-readout .reading-bank { grid-template-rows:minmax(0,41fr) minmax(0,59fr); }
+    .level-readings,.dynamics-readings { grid-template-rows:var(--head) minmax(0,1fr); }
+    .readout-stack h2 {
+      margin:0; display:flex; gap:3.6cqw; align-items:center; padding-bottom:.75cqh;
+      color:var(--accent); font-size:min(7.7cqw,calc(6px + .94cqh)); font-weight:650;
+      letter-spacing:.09em; text-transform:uppercase;
     }
-    .meter-data[data-readout-style="focus"] .short-term dt { font-weight: 700; }
-    .dynamics-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 10px 0; }
-    .dynamics-values .reading-line { display: grid; justify-items: center; gap: 7px; }
-    .dynamics-values .reading-line + .reading-line { border-left: 1px solid var(--line); }
-    .dynamics-values .readout-number { font-size: calc(16px * var(--value-size,1)); }
-    .peak-bank { display: grid; gap: 4px; }
-    .peak-bank h2 { margin-bottom: 3px; }
+    .readout-stack h2 i { flex:1; height:1px; background:var(--edge); }
+    .readout-stack h2 small { font-size:.93em; letter-spacing:.055em; color:var(--dim); }
+    .reading-line, .reset-peak { position:relative; min-width:0; min-height:0; }
+    .readout-stack :is(dt,.peak-name) { color:var(--dim); font-weight:550; line-height:1.1; }
+    .readout-stack dd { min-width:0; flex:none; }
+    .readout-value { display:inline-flex; align-items:baseline; gap:2cqw; white-space:nowrap; }
+    .readout-number {
+      font:650 min(var(--digit-cap),calc(var(--digits) * var(--value-size)))/1 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+      font-variant-numeric:tabular-nums; letter-spacing:-.04em;
+    }
+    .readout-stack :is(.peak-name,.short-term dt,.programme dt) { text-wrap:balance; }
+    html:is(:lang(en),:lang(fr),:lang(uk),:lang(ja),:lang(ko)) .readout-stack :is(.reset-peak,.short-term,.programme),
+    html:is(:lang(en),:lang(fr),:lang(uk)) [data-readout-style=ledger] .integrated {
+      --digit-cap:12.35cqw; font-size:min(var(--caption),6.7cqw);
+    }
+    html:is(:lang(en),:lang(fr),:lang(uk)) [data-readout-style=focus] .short-term dt { font-size:min(var(--caption),6.1cqw); }
+    html:lang(ja) .reset-peak[data-peak=TP] .peak-name { font-size:5.95cqw; }
+    html:lang(fr) [data-readout-style=focus] .short-term { --digit-cap:11.4cqw; }
+    html:lang(fr) [data-readout-style=focus] .short-term dt { font-size:min(5.85cqw,var(--caption)); }
+    html:lang(ja) .reset-peak[data-peak=TP] { --digit-cap:11.55cqw; }
+    .readout-value small { font-size:var(--unit); font-weight:550; color:var(--dim); }
+    .readout-stack .integrated { color:var(--accent); }
+    .peak-bank {
+      grid-template-rows:var(--head) repeat(3,minmax(0,1fr));
+      background:linear-gradient(var(--face),var(--face)) bottom / 100% calc(100% - var(--head)) no-repeat;
+      border-radius:0 0 1.6cqw 1.6cqw;
+    }
+    .peak-bank .reset-peak, .readout-stack .short-term, .readout-stack .programme {
+      display:flex; align-items:center; justify-content:space-between; gap:2cqw;
+      padding:0 var(--pad); font-size:inherit; text-align:left;
+    }
     .peak-bank .reset-peak {
-      display: flex; align-items: center; justify-content: space-between; gap: 4px;
-      min-height: calc(32 * var(--readout-unit)); padding: 5px 8px; border-radius: 5px;
-      background: var(--readout-peak-bg, var(--readout-surface)); border: 1px solid var(--readout-peak-border, var(--peak-border));
+      font-variant-numeric:tabular-nums; white-space:normal; border:0; border-radius:0;
+      background:transparent; color:var(--readout-ink);
     }
-    .peak-bank .readout-number { font-size: calc(15px * var(--value-size,1)); }
-    .peak-bank .reset-peak:disabled { opacity: 1; }
-    .peak-bank .reset-peak:hover:not(:disabled) { border-color: var(--button-hover); }
-    .meter-data[data-readout-style="profile"] { gap: 15px; }
-    .meter-data[data-readout-style="profile"] .reading-bank { gap: 15px; }
-    .meter-data[data-readout-style="profile"] :is(.loudness-readings, .dynamics-values) {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0;
-      border-block: 1px solid var(--line); padding: 0;
-    }
-    .meter-data[data-readout-style="profile"] :is(.loudness-readings, .dynamics-values) .reading-line {
-      display: grid; align-content: center; justify-items: start; gap: 6px; padding: 7px 6px;
-      min-height: calc(51 * var(--readout-unit));
-    }
-    .meter-data[data-readout-style="profile"] .reading-line + .reading-line { border-left: 1px solid var(--line); }
-    .meter-data[data-readout-style="profile"] .integrated .readout-number { color: var(--amber); }
-    .meter-data[data-readout-style="profile"] .dynamics-values { margin-top: 7px; }
-    .meter-data[data-readout-style="profile"] .dynamics-values .reading-line {
-      min-height: calc(43 * var(--readout-unit)); gap: 3px;
-    }
-    .meter-data[data-readout-style="profile"] .peak-bank .readout-number { font-size: calc(16px * var(--value-size,1)); }
-    .range-readout {
-      padding: 10px 9px 9px; border: 1px solid var(--readout-border); border-radius: 6px;
-      background: var(--readout-peak-bg, var(--readout-surface));
-    }
-    .range-readout .reading-line { display: flex; align-items: center; justify-content: space-between; }
-    .range-readout .readout-number { font-size: calc(22px * var(--value-size,1)); color: var(--amber); }
-    .percentile-range { margin-top: 11px; color: var(--readout-muted, var(--muted)); }
-    .percentile-endpoints { display: flex; justify-content: space-between; gap: 4px; font-size: 10px; }
-    .percentile-endpoints b { color: var(--readout-ink); font: 650 11px/1 var(--mono); white-space: nowrap; }
-    .percentile-track { position: relative; height: 5px; margin: 7px 0 5px; background: var(--line); border-radius: 2px; }
-    .percentile-track span { position: absolute; inset-block: 0; background: var(--range-bracket); border-radius: inherit; }
-    .percentile-ticks { display: grid; grid-template-columns: repeat(3, 1fr); font-size: 9px; }
-    .percentile-ticks :nth-child(2) { text-align: center; }
-    .percentile-ticks :last-child { text-align: right; }
-    .meter-data[data-readout-style="ledger"], .meter-data[data-readout-style="ledger"] .reading-bank { gap: 16px; }
-    .meter-data[data-readout-style="ledger"] :is(.loudness-readings, .dynamics-values, .peak-bank) {
-      display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0;
-    }
-    .meter-data[data-readout-style="ledger"] h2 { margin: 0; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
-    .meter-data[data-readout-style="ledger"] :is(.reading-line, .reset-peak) {
-      display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: calc(38 * var(--readout-unit));
-      padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent;
-    }
-    .meter-data[data-readout-style="ledger"] :is(dt, .peak-name) {
-      min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;
-    }
-    .meter-data[data-readout-style="ledger"] .readout-value {
-      display: grid; grid-template-columns: auto 24px; flex: none; text-align: left;
-    }
-    .meter-data[data-readout-style="ledger"] .readout-number { font-size: calc(16px * var(--value-size,1)); text-align: right; }
-    .meter-data[data-readout-style="ledger"] .integrated .readout-number { color: var(--amber); }
-    .meter-data[data-readout-style="ledger"] .reset-peak:hover:not(:disabled) {
-      background: var(--readout-peak-bg, var(--button-surface)); border-color: var(--button-hover);
-    }
+    .peak-bank .reset-peak + .reset-peak { border-top:1px solid var(--edge); }
+    .reset-peak:disabled { opacity:1; }
+    .reset-peak:hover:not(:disabled) { background:color-mix(in srgb,var(--accent) 10%,transparent); }
+    .reset-peak:active:not(:disabled) { background:var(--track); }
+    .reset-peak:focus-visible { outline-offset:-2px; }
     .readout-style {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin-top: auto; padding: 2px;
-      border: 1px solid var(--readout-border); border-radius: 6px;
+      display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; padding:2px;
+      border-radius:4.6cqw; background:var(--face); box-shadow:inset 0 0 0 1px var(--edge);
     }
     .readout-style button {
-      min-height: 24px; padding: 2px 5px; background: transparent; border-color: transparent;
-      border-radius: 4px; color: var(--readout-muted, var(--muted));
+      min-height:0; min-width:0; padding:0; border:0; border-radius:3.6cqw;
+      font-size:min(var(--caption),7.5cqw); font-weight:600; background:transparent; color:var(--dim);
     }
-    .readout-style button[aria-pressed="true"] {
-      color: var(--readout-ink); background: var(--readout-peak-bg, var(--button-surface));
-      border-color: var(--readout-focus-border, var(--button-border));
+    .readout-style button:hover { color:var(--readout-ink); }
+    .readout-style button[aria-pressed=true] {
+      color:var(--surface); background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 78%,var(--ink)),var(--accent));
+      box-shadow:inset 0 1px 0 #fff2,0 1px 3px #0002;
     }
+
+    /* Profile · percentile span, short-term and integrated levels. */
+    [data-readout-style=profile] :is(.loudness-readings,.dynamics-values) {
+      grid-template-columns:repeat(2,minmax(0,1fr)); background:var(--face); border-radius:3.5cqw;
+    }
+    [data-readout-style=profile] :is(.loudness-readings,.dynamics-values) .reading-line,
+    [data-readout-style=focus] .dynamics-values .reading-line {
+      display:grid; grid-template-columns:100%; justify-items:center; align-content:center; gap:.9cqh; text-align:center; padding:0;
+    }
+    [data-readout-style=profile] .loudness-readings .reading-line { --digits:min(16cqw,calc(7px + 2.8cqh)); --digit-cap:16.8cqw; }
+    [data-readout-style=profile] .reading-line:nth-child(2),
+    [data-readout-style=focus] .dynamics-values .reading-line + .reading-line { border-left:1px solid var(--edge); }
+    [data-readout-style=profile] .dual-readout .loudness-readings .reading-line:not(.programme) { gap:.48cqh; }
+    [data-readout-style=profile] .loudness-readings .integrated {
+      background:linear-gradient(165deg,var(--track),transparent); border-top-right-radius:inherit;
+    }
+    [data-readout-style=profile] .dual-readout .loudness-readings { grid-template-rows:64% 36%; }
+    [data-readout-style=profile] .loudness-readings .programme {
+      display:flex; justify-content:space-between; align-items:center; grid-column:1/-1;
+      border-top:1px solid var(--edge); padding:0 var(--pad); --digits:min(13cqw,calc(7px + 1.9cqh));
+    }
+    [data-readout-style=profile] .dynamics-readings { grid-template-rows:var(--head) minmax(0,64fr) minmax(0,36fr); }
+    .range-readout {
+      display:grid; grid-template-rows:39% 61%; padding:0 var(--pad) 1.35cqh;
+      border-radius:3.5cqw 3.5cqw 0 0; background:linear-gradient(145deg,var(--track),var(--face) 78%);
+      box-shadow:inset 0 1px 0 var(--edge);
+    }
+    .range-readout .reading-line {
+      height:100%; display:flex; align-items:center; justify-content:space-between; color:var(--accent);
+      --digits:min(20cqw,calc(10px + 3.3cqh));
+    }
+    .range-readout .reading-line { --digit-cap:26cqw; }
+    .range-readout dt { color:var(--readout-ink); font-weight:650; letter-spacing:.08em; }
+    .percentile-range { display:grid; align-items:center; color:var(--dim); font-size:var(--unit); }
+    .percentile-endpoints,.percentile-ticks { display:flex; align-items:baseline; justify-content:space-between; }
+    .percentile-endpoints b { color:var(--readout-ink); font-size:min(7.5cqw,var(--caption)); font-weight:600; }
+    .percentile-track {
+      position:relative; height:clamp(4px,1.15cqh,10px); background:var(--track); border-radius:2px;
+    }
+    .percentile-track::before {
+      content:""; position:absolute; inset:calc(100% + .6cqh) -1px auto 0; height:.75cqh;
+      background:repeating-linear-gradient(to right,var(--dim) 0 1px,transparent 1px 5%); opacity:.55;
+    }
+    .percentile-track span { position:absolute; inset-block:0; background:var(--accent); border-radius:2px; }
+    .percentile-track span::before, .percentile-track span::after {
+      content:""; position:absolute; top:-35%; height:170%; width:2px; background:var(--readout-ink); border-radius:1px;
+    }
+    .percentile-track span::after { right:0; }
+    .percentile-ticks { position:relative; font-size:.95em; padding-top:.65cqh; }
+    .percentile-ticks :nth-child(2) { position:absolute; left:50%; transform:translateX(-50%); }
+    [data-readout-style=profile] .dynamics-values { border-radius:0 0 3.5cqw 3.5cqw; border-top:1px solid var(--edge); }
+
+    /* Focus · calibrated arc with a fixed target tick on the selected scale. */
+    [data-readout-style=focus] .readout-stack .reading-bank { grid-template-rows:minmax(0,68fr) minmax(0,32fr); }
+    [data-readout-style=focus] .level-readings { grid-template-rows:minmax(0,1fr); }
+    [data-readout-style=focus] .loudness-readings {
+      grid-template-rows:minmax(0,77fr) minmax(0,23fr); border-radius:4cqw;
+      background:radial-gradient(ellipse at 50% 30%,var(--track),var(--face) 80%); box-shadow:inset 0 1px 0 var(--edge);
+    }
+    [data-readout-style=focus] .dual-readout .loudness-readings { grid-template-rows:62% 19% 19%; }
+    [data-readout-style=focus] .integrated { container-type:size; }
+    .integrated-dial { position:absolute; inset:0; width:100%; height:100%; color:var(--dim); }
+    [data-readout-style=focus] .integrated dt, [data-readout-style=focus] .integrated .readout-value {
+      position:absolute; left:50%; top:50%; translate:-50% -50%;
+    }
+    [data-readout-style=focus] .integrated dt {
+      margin-top:calc(-1 * min(8cqw,11.5cqh)); font-size:min(7.5cqw,10.8cqh); font-weight:400;
+      text-transform:uppercase; letter-spacing:.09em; white-space:nowrap;
+    }
+    [data-readout-style=focus] .integrated .readout-value {
+      margin-top:min(15cqw,21.8cqh); display:grid; justify-items:center; gap:min(3cqw,4cqh);
+      --digits:min(20cqw,29cqh); --digit-cap:min(23.5cqw,33.5cqh);
+    }
+    [data-readout-style=focus] .integrated small { font-size:min(8.75cqw,12.6cqh); letter-spacing:.055em; }
+    .dial-target { display:none; }
+    @container (max-aspect-ratio:1/1) {
+      [data-readout-style=focus] .integrated dt { margin-top:calc(-25cqh - 16.5cqw); font-size:8cqw; }
+      [data-readout-style=focus] .integrated .readout-value { margin-top:10cqw; --digits:min(24cqw,calc(15cqw + 5.6cqh)); }
+      .dial-target {
+        position:absolute; top:calc(75% + 16.5cqw); transform:translateY(-50%);
+        left:0; width:100%; display:flex; justify-content:center; align-items:baseline; gap:4cqw;
+        color:var(--dim); font-size:7cqw;
+      }
+      .dial-target b { color:var(--readout-ink); font-weight:600; }
+    }
+    [data-readout-style=focus] :is(.short-term,.programme) { border-top:1px solid var(--edge); }
+    [data-readout-style=focus] .short-term dt { font-weight:700; }
+    [data-readout-style=focus] .dynamics-values {
+      grid-template-columns:repeat(3,minmax(0,1fr)); border-radius:3cqw; background:var(--face);
+      --digits:min(12.5cqw,calc(7.5px + 1.95cqh)); --digit-cap:13cqw;
+    }
+
+    /* Ledger · aligned numeric and unit columns. */
+    [data-readout-style=ledger] .readout-stack .reading-bank { grid-template-rows:minmax(0,42fr) minmax(0,58fr); }
+    [data-readout-style=ledger] .dual-readout .reading-bank { grid-template-rows:repeat(2,minmax(0,1fr)); }
+    [data-readout-style=ledger] :is(.loudness-readings,.dynamics-values) { grid-auto-rows:minmax(0,1fr); }
+    [data-readout-style=ledger] :is(.reading-line,.reset-peak) {
+      display:flex; justify-content:space-between; align-items:center; padding:0 3cqw; gap:2cqw;
+    }
+    [data-readout-style=focus] .dynamics-values .readout-number[data-digits="5"] { --digit-cap:11.7cqw; }
+    [data-readout-style=ledger] .integrated { background:var(--face); border-radius:1.8cqw; }
+    [data-readout-style=ledger] .readout-value { display:grid; grid-template-columns:auto 16cqw; }
+    [data-readout-style=ledger] .readout-number { text-align:right; }
+    [data-readout-style=ledger] .dual-readout .integrated dt { font-size:min(6.55cqw,var(--caption)); }
+    [data-readout-style=ledger] .peak-bank { background:none; }
+    [data-readout-style=ledger] .reading-line + .reading-line { border-top:1px solid var(--edge); }
+
     .distribution { position: relative; min-width: 0; min-height: 235px; margin: 4px 0 8px var(--meter-gap); }
     :is(.distribution, .plot-area, .overview) canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
@@ -791,7 +873,7 @@
     .console[data-alert~="overload"] .meter-actions button.tp-toggle { border-color: var(--peak-alert); box-shadow: inset 0 -2px var(--peak-alert); }
     .compact .workspace { display:grid; min-height:0; grid-template-columns:1fr;grid-template-rows:minmax(0,1fr); }
     .compact .meter-panel { padding-right: 10px; overflow: visible; }
-    .compact .meter-body { min-width: 0; grid-template-columns: minmax(158px,1fr) 160px; }
+    .compact .meter-body { min-width: 0; grid-template-columns: minmax(158px,1fr) var(--data-width); }
     .compact .meter-housing { width: 162px; justify-self:center; }
     .compact .control-bar { padding-inline: 7px; gap: 5px; }
     .compact .control-bar :is(.channel-layout, .legend, .history-range, .target-shortcut, .meter-actions>button:not(.reset)) { display: none; }
@@ -883,26 +965,12 @@
     .settings-panel .settings-choice select { max-width: 58%; }
     .settings-panel .panel-body > * { flex-shrink: 0; }
     html:not(:lang(en)) .meter-data h2 { letter-spacing: .06em; }
-    html:not(:lang(en)) .readout-style button { padding-inline: 1px; font-size: 11px; }
-    html:not(:lang(en)) .meter-data[data-readout-style="focus"] .integrated dt { letter-spacing: .06em; }
     html:is(:lang(ja),:lang(uk),:lang(fr)) .compact .control-bar :is(.mini-switch,.tools-open,.reset) {
       padding-inline: 4px; font-size: 11px;
     }
     .history-range { white-space: nowrap; }
     .control-bar .duration-input { width: 106px; }
 
-    /* Programme + dialogue readout, shared by the full and Mini layouts. */
-    .meter-data .dual-readout .programme {
-      display:flex; align-items:center; justify-content:space-between; gap:4px;
-    }
-    .meter-data[data-readout-style="profile"] .dual-readout .reading-line.programme {
-      display:flex; grid-column:1/-1; padding:5px 6px; border:0; border-top:1px solid var(--line);
-      min-height:calc(30 * var(--readout-unit)); align-items:center;
-    }
-    .meter-data[data-readout-style="focus"] .dual-readout { gap:5px; }
-    .meter-data[data-readout-style="focus"] .dual-readout .integrated { min-height:calc(90 * var(--readout-unit)); gap:7px; }
-    .meter-data[data-readout-style="focus"] .dual-readout .short-term { min-height:calc(36 * var(--readout-unit)); }
-    .meter-data[data-readout-style="ledger"] .dual-readout .reading-line { min-height:calc(31 * var(--readout-unit)); }
     .window-ms { display:inline-flex; align-items:center; gap:6px; }
     .window-ms input { width:76px; text-align:right; font-variant-numeric:tabular-nums; }
     .window-ms input:invalid { outline:1px solid currentColor; }
@@ -915,7 +983,6 @@
     .console[data-scale], .console.compact[data-scale] {
       width:calc(100vw / var(--ui-zoom)); height:calc(100dvh / var(--ui-zoom));
       min-height:0;
-      --readout-unit:clamp(1px,min(100vw / var(--ui-zoom) / var(--default-editor-width),100dvh / var(--ui-zoom) / var(--default-editor-height)),1.5px);
     }
     .compact[data-focus=integrated] .reading-line.integrated,
     .compact[data-focus=shortTerm] .reading-line.short-term,
@@ -924,7 +991,7 @@
     .compact[data-focus=momentMax] [data-peak=M],
     .compact[data-focus=shortMax] [data-peak=S],
     .compact[data-focus=peakMax] [data-peak=TP] {
-      outline:1.5px solid color-mix(in srgb, var(--ink) 48%, var(--surface)); outline-offset:-1.5px;
+      color:var(--accent);
     }
     #analysis-db { width:80px; }
     #choose-folder { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
@@ -963,11 +1030,9 @@
     }
     .compact .file-strip span { min-width:0; max-width:none; flex:1; }
     .compact .file-strip button { min-height:23px; white-space:nowrap; }
-    .console .workspace { --meter-panel-width:clamp(445px,calc(40vw / var(--ui-zoom)),462px); }
+    .compact .workspace { --data-width: clamp(160px,calc(160px + (100vw / var(--ui-zoom) - 338px) * .48),300px); }
     .settings-options.window-actions button { flex:1; white-space:normal; }
     .compact:has(.file-strip) .meter-body { grid-template-rows:minmax(0,1fr); }
-    .compact:has(.file-strip) .meter-data { padding:4px 0; gap:7px; }
-    .compact:has(.file-strip) .meter-data .reading-bank { gap:10px; }
   </style>
 </head>
 <body>
@@ -1097,7 +1162,7 @@ const MESSAGES = {
   uiSizing: {"en": "Interface & Mini view", "zh-CN": "界面与迷你模式", "zh-TW": "介面與迷你模式", "ja": "表示とミニビュー", "ko": "화면 및 미니 보기", "fr": "Interface et vue mini", "uk": "Інтерфейс і мінірежим"},
   uiScale: {"en": "Interface scale", "zh-CN": "界面缩放", "zh-TW": "介面縮放", "ja": "表示倍率", "ko": "화면 배율", "fr": "Échelle de l’interface", "uk": "Масштаб інтерфейсу"},
   miniFocus: {"en": "Mini focus", "zh-CN": "迷你模式突出显示", "zh-TW": "迷你模式醒目顯示", "ja": "ミニ表示の強調項目", "ko": "미니 보기 강조 항목", "fr": "Accent en vue mini", "uk": "Виділити в мінірежимі"},
-  focusHintMini: {"en": "Outlines the selected reading in Mini view. The scale adapts to the available space.", "zh-CN": "迷你模式下用边框突出所选读数。缩放比例会随窗口可用空间调整。", "zh-TW": "迷你模式會以外框標示所選讀數。顯示比例會配合視窗大小調整。", "ja": "ミニ表示で選んだ値を枠で強調します。表示倍率はウィンドウの大きさに合わせて調整されます。", "ko": "미니 보기에서 선택한 측정값을 테두리로 강조합니다. 배율은 창 크기에 맞게 조정됩니다.", "fr": "La valeur choisie est encadrée en vue mini. Le zoom s’adapte à la place disponible.", "uk": "У мінірежимі вибраний показник виділено рамкою. Масштаб підлаштовується під розмір вікна."},
+  focusHintMini: {"en": "Mini view highlights the selected reading in the theme’s accent color. The scale adapts to the available space.", "zh-CN": "精简模式下，所选读数以主题强调色显示。缩放比例会随窗口可用空间调整。", "zh-TW": "精簡模式下，選取的讀數會以主題強調色顯示。顯示比例會配合視窗大小調整。", "ja": "ミニ表示では、選択した測定値をテーマのアクセントカラーで強調します。表示倍率はウィンドウの大きさに合わせて調整されます。", "ko": "미니 보기에서 선택한 측정값을 테마의 강조색으로 표시합니다. 배율은 창 크기에 맞게 조정됩니다.", "fr": "En vue mini, la valeur sélectionnée apparaît dans la couleur d’accent du thème. Le zoom s’adapte à la place disponible.", "uk": "У мінірежимі вибраний показник виділяється акцентним кольором теми. Масштаб підлаштовується під розмір вікна."},
   backdrop: {"en": "Graph background", "zh-CN": "曲线背景", "zh-TW": "曲線背景", "ja": "グラフの背景", "ko": "그래프 배경", "fr": "Fond du graphique", "uk": "Тло графіка"},
   zoneBackdrop: {"en": "Shade level bands", "zh-CN": "显示分区底色", "zh-TW": "顯示分區底色", "ja": "レベル帯を塗り分ける", "ko": "레벨 구간 배경색", "fr": "Colorer les plages de niveau", "uk": "Підсвітити діапазони"},
   zoneNumbers: {"en": "Label thresholds", "zh-CN": "显示阈值刻度", "zh-TW": "顯示臨界值刻度", "ja": "しきい値を目盛りに表示", "ko": "눈금에 기준값 표시", "fr": "Afficher les seuils sur l’axe", "uk": "Позначити пороги на шкалі"},
@@ -3114,66 +3179,109 @@ function axisLabel(label, sample) {
   return h('span', { className: 'scale-label', 'data-label-sample': sample }, h('span', null, label));
 }
 
-function Row({ name, label = name, value, unit, tint }) {
-  const { meterNumber } = useLocale();
-  const formatted = meterNumber(value);
-  return h('div', { className: `reading-line${tint ? ` ${tint}` : ''}` }, h('dt', { title: name }, label),
-    h('dd', { className: 'readout-value' }, h('span', { className: 'readout-number' }, formatted), unit && h('small', null, unit)));
+// ===== React readout center · one set of measurements, three presentations =====
+function ReadoutHeading({name,unit}){
+  const {t}=useLocale();
+  return h('h2',null,t(name),h('i',{'aria-hidden':true}),unit&&h('small',null,unit));
 }
 
-function PeakButton({ kind, value, unit, onReset, disabled, showMax }) {
-  const { t, meterNumber } = useLocale();
-  const formatted = meterNumber(value);
-  const action = t('reset' + kind);
-  return h('button', { type: 'button', className: 'reset-peak', 'data-peak':kind, disabled, onClick: onReset,
-    title: action, 'aria-label': `${action} (${formatted} ${unit})` },
-    h('span', { className: 'peak-name' }, t(showMax ? 'ledger'+kind : ({ M:'momentLabel', S:'shortLabel', TP:'peakLabel' })[kind])),
-    h('span', { className: 'readout-value' }, h('span', { className: 'readout-number' }, formatted), h('small', null, unit)));
+function dialPoint(fraction,radius){
+  const angle=(fraction-.5)*220*Math.PI/180;
+  return [(75+Math.sin(angle)*radius).toFixed(3),(74-Math.cos(angle)*radius).toFixed(3)];
+}
+const DIAL_PATH='M'+dialPoint(0,61)+' A61 61 0 1 1 '+dialPoint(1,61);
+const DIAL_MARKS=Array.from({length:41},(_,i)=>
+  'M'+dialPoint(i/40,i%5?68:65.5)+'L'+dialPoint(i/40,71)).join('');
+const IntegratedDial=React.memo(function IntegratedDial({value,top,span,target}){
+  const position=finite(value)&&value> -69.95?clamp(levelScale(value,top,span),0,1):null;
+  const mark=levelScale(target,top,span);
+  const [x,y]=dialPoint(position??0,61);
+  return h('svg',{className:'integrated-dial',viewBox:'0 0 150 103',fill:'none','aria-hidden':true},
+    h('path',{d:DIAL_MARKS,stroke:'currentColor',strokeWidth:1.2,opacity:.55}),
+    h('path',{d:DIAL_PATH,stroke:'var(--track)',strokeWidth:2.5,strokeLinecap:'round'}),
+    position>0&&h('path',{d:DIAL_PATH,pathLength:1,stroke:'var(--accent)',strokeWidth:2.5,
+      strokeDasharray:position+' 1',strokeLinecap:'round'}),
+    mark>=0&&mark<=1&&h('path',{d:'M'+dialPoint(mark,55)+'L'+dialPoint(mark,66),
+      stroke:'var(--readout-ink)',strokeWidth:1.8}),
+    position!=null&&h('circle',{cx:x,cy:y,
+      r:2.6,fill:'var(--accent)',stroke:'var(--readout-ink)',strokeWidth:1}));
+});
+
+function ReadingValue({value,unit}){
+  const {meterNumber}=useLocale();
+  const text=meterNumber(value);
+  return h('span',{className:'readout-value'},
+    h('span',{className:'readout-number','data-digits':text.length},text),unit&&h('small',null,unit));
+}
+function Row({name,label=name,value,unit,tint,dial,zero=0}){
+  const {t,tickLabel}=useLocale();
+  return h('div',{className:'reading-line '+tint},
+    h('dt',{title:name},label),h('dd',null,h(ReadingValue,{value:value-zero,unit}),
+      dial&&h(IntegratedDial,{...dial,value}),
+      dial&&h('span',{className:'dial-target'},t('target'),h('b',null,tickLabel(dial.target)+' LUFS'))));
+}
+function PeakButton({kind,value,unit,onReset,disabled,ledger,zero=0}){
+  const {t,meterNumber}=useLocale();
+  const action=t('reset'+kind),key=({M:'momentLabel',S:'shortLabel',TP:'peakLabel'})[kind];
+  return h('button',{type:'button',className:'reset-peak','data-peak':kind,disabled,onClick:onReset,title:action,
+    'aria-label':action+' ('+meterNumber(value-zero)+' '+unit+')'},
+    h('span',{className:'peak-name',title:ledger?t('ledger'+kind):undefined},t(key)),h(ReadingValue,{value:value-zero,unit}));
 }
 
-function PercentileRange({ low, high, unit }) {
-  const { t, fixed } = useLocale();
-  const valid = finite(low) && finite(high) && high >= low;
-  const floor = valid ? Math.min(-36, Math.floor(low / 18) * 18) : -36;
-  const ceiling = valid ? Math.max(0, Math.ceil(high / 18) * 18) : 0;
-  const percent = value => 100 * (value - floor) / (ceiling - floor);
-  return h('div', { className: 'percentile-range' },
-    h('div', { className: 'percentile-endpoints' },
-      h('span', { title: t('p10') }, 'P10 ', h('b', null, fixed(valid ? low : undefined))),
-      h('span', { title: t('p95') }, 'P95 ', h('b', null, fixed(valid ? high : undefined)))),
-    h('div', { className: 'percentile-track', 'aria-hidden': true },
-      valid && h('span', { style: { left: `${percent(low)}%`, width: `${percent(high) - percent(low)}%` } })),
-    h('div', { className: 'percentile-ticks', 'aria-hidden': true },
-      h('span', null, fixed(floor, 0)), h('span', null, fixed((floor + ceiling) / 2, 0)), h('span', null, `${fixed(ceiling, 0)} ${unit}`)));
+function PercentileRange({low,high,unit}){
+  const {t,fixed}=useLocale();
+  const valid=finite(low)&&finite(high)&&high>=low;
+  const floor=valid?Math.min(-36,Math.floor(low/18)*18):-36;
+  const ceiling=valid?Math.max(0,Math.ceil(high/18)*18):0;
+  const percent=value=>100*(value-floor)/(ceiling-floor);
+  const end=(key,value)=>h('span',{title:t(key).replace('LUFS',unit)},key.toUpperCase()+' ',h('b',null,fixed(valid?value:undefined)));
+  return h('div',{className:'percentile-range'},
+    h('div',{className:'percentile-endpoints'},end('p10',low),end('p95',high)),
+    h('div',{className:'percentile-track','aria-hidden':true},
+      valid&&h('span',{style:{left:percent(low)+'%',width:(percent(high)-percent(low))+'%'}})),
+    h('div',{className:'percentile-ticks','aria-hidden':true},
+      h('span',null,fixed(floor,0)),h('span',null,fixed((floor+ceiling)/2,0)),h('span',null,fixed(ceiling,0)+' '+unit)));
 }
 
-function ReadingBank({ dual,programI,dialogI,readoutStyle, integrated, shortTerm, low, high, psr, plr, profile, dialogRange, dialogPercent, dialogActive }) {
-  const { t } = useLocale();
-  const showProfile = readoutStyle === 'profile';
-  const showLedger = readoutStyle === 'ledger';
+function ReadoutCenter({dynamics,profile,scaleTop,style,onStyle,resetPeak,disabled}){
+  const {t}=useLocale();
+  const {dual,programI,dialogI,dialogRange,dialogPercent,dialogActive,integrated,short:shortTerm,
+    low,high,psr,plr,momentaryMax,shortMax,truePeakReadout}=dynamics??{};
+  const focus=style==='focus',ledger=style==='ledger',distribution=style==='profile';
+  const dialogue=finite(dialogPercent);
   const unit=profile.relative?'LU':'LUFS',zero=profile.zero;
-  const lufsUnit = showProfile ? null : unit;
-  const heading=finite(dialogPercent)?'DIA '+Math.floor(dialogPercent+1e-7)+'%':t('integratedLabel');
-  const dynamicsUnit = readoutStyle === 'focus' ? null : 'LU';
-  const integratedRow = h(Row, { name: finite(dialogPercent)?t(dialogActive||dual?'diaI':'normalMeter'):t('integratedHint'), label: heading, value: (dual?dialogI:integrated)-zero, unit: lufsUnit, tint: 'integrated' });
-  const shortRow = h(Row, { name: t('shortHint'), label: readoutStyle === 'focus' ? t('shortLabel').replace('-', ' ').toUpperCase() : t('shortLabel'),
-    value: shortTerm-zero, unit: lufsUnit, tint: 'short-term' });
-  const range = h(Row, { name: t('lra'), tint: 'lra', label: 'LRA', value: high - low, unit: dynamicsUnit });
-  return h('div', { className: 'reading-bank' },
-    h('section', { 'aria-label': t('loudness')+' · '+unit },
-      (showProfile || showLedger) && h('h2', null, t('loudness') + (showProfile ? ' · '+unit : '')),
-      h('dl', { className: 'loudness-readings'+(dual?' dual-readout':'') },
-        showProfile ? shortRow : integratedRow, showProfile ? integratedRow : shortRow,
-        dual&&h(Row,{name:t('integratedHint'),label:t('integratedLabel'),value:programI-zero,unit:lufsUnit,tint:'programme'}))),
-    h('section', { className: 'dynamics-readings', 'aria-label': t('dynamics')+' · LU' },
-      h('h2', null, t('dynamics') + (readoutStyle === 'focus' ? ' · LU' : '')),
-      showProfile && h('div', { className: 'range-readout' }, h('dl', null, range), h(PercentileRange, { low:low-zero, high:high-zero, unit })),
-      h('dl', { className: 'dynamics-values' },
-        !showProfile && range,
-        finite(dialogPercent)
-          ? h(Row, { name:t('diaLra'),label:'LRA DIA',tint:'dia-range',value:dialogRange,unit:dynamicsUnit })
-          : h(Row, { name:t('psr'), label:'PSR', tint:'psr',value:psr,unit:dynamicsUnit }),
-        h(Row, { name: t('plr'), label: 'PLR', tint:'plr', value: plr, unit: dynamicsUnit }))));
+  const loudness={top:scaleTop,span:profile.scaleRange,target:profile.lufs};
+  const loud=(tint,name,label,value)=>h(Row,{tint,name,label,value,zero,
+    unit:distribution&&tint!=='programme'?null:unit,
+    dial:focus&&tint==='integrated'?loudness:null});
+  const integratedRow=loud('integrated',dialogue?t(dialogActive||dual?'diaI':'normalMeter'):t('integratedHint'),
+    dialogue?'DIA '+Math.floor(dialogPercent+1e-7)+'%':t('integratedLabel'),dual?dialogI:integrated);
+  const shortRow=loud('short-term',t('shortHint'),focus?t('shortLabel').replace('-',' ').toUpperCase():t('shortLabel'),shortTerm);
+  const metric=(tint,label,value)=>h(Row,{tint,name:t(tint==='dia-range'?'diaLra':tint),label,value,
+    unit:ledger||distribution&&tint==='lra'?'LU':null});
+  const range=metric('lra','LRA',high-low);
+  const maximum=(kind,index,value)=>h(PeakButton,{kind,value,disabled,ledger,onReset:()=>resetPeak.current(index),
+    unit:kind==='TP'?'dBTP':unit,zero:kind==='TP'?0:zero});
+  return h('section',{className:'meter-data','data-readout-style':style,'aria-label':t('meterReadings')},
+    h('div',{className:'readout-stack'+(dual?' dual-readout':'')},
+      h('div',{className:'reading-bank'},
+        h('section',{className:'level-readings','aria-label':t('loudness')+' · '+unit},
+          !focus&&h(ReadoutHeading,{name:'loudness',unit:distribution?unit:null}),
+          h('dl',{className:'loudness-readings'},
+            distribution?shortRow:integratedRow,distribution?integratedRow:shortRow,
+            dual&&loud('programme',t('integratedHint'),t('integratedLabel'),programI))),
+        h('section',{className:'dynamics-readings','aria-label':t('dynamics')+' · LU'},
+          h(ReadoutHeading,{name:'dynamics',unit:ledger?null:'LU'}),
+          distribution&&h('div',{className:'range-readout'},h('dl',null,range),h(PercentileRange,{low:low-zero,high:high-zero,unit})),
+          h('dl',{className:'dynamics-values'},!distribution&&range,
+            dialogue?metric('dia-range','LRA DIA',dialogRange):metric('psr','PSR',psr),metric('plr','PLR',plr)))),
+      h('section',{className:'peak-bank','aria-label':t('maxima')},
+        h(ReadoutHeading,{name:'maxima'}),
+        maximum('M',0,momentaryMax),maximum('S',1,shortMax),maximum('TP',2,truePeakReadout)),
+      h('div',{className:'readout-style',role:'group','aria-label':t('readoutStyle')},
+        Object.entries(READOUT_STYLES).map(([id,[label,title]])=>h('button',{
+          key:id,type:'button',title:t(title),'aria-pressed':style===id,onClick:()=>onStyle(id),
+        },t(label))))));
 }
 
 function TruePeakStrip({ layout, truePeak, truePeakDisplay, truePeakMax, truePeakHold, target, peakTop, peakRange=PEAK_SPAN, peakStep, peakDrag }) {
@@ -3267,27 +3375,16 @@ function LevelColumn({ level, markerLevel, rangeLow, rangeHigh, profile, short, 
 
 function MeterPanel({ modules, dynamics, layout, profile, short, showStereoPeak, peakTop, peakDrag, histogram, scaleRef, scaleTop, scaleDrag, resetPeak, resetDisabled, readoutStyle, onReadoutStyle }) {
   const { t } = useLocale();
-  const { momentary, short: shortTerm, momentaryMax, shortMax, truePeak, truePeakDisplay, truePeakMax, truePeakReadout,
-    integrated, low, high, psr, plr } = dynamics ?? {};
+  const { momentary, short: shortTerm, truePeak, truePeakDisplay, truePeakMax, low, high } = dynamics ?? {};
   const level = short ? shortTerm : momentary;
   const markerLevel = short ? momentary : shortTerm;
-  const showMax = readoutStyle === 'ledger';
   return h('aside', { className: 'meter-panel', 'aria-label': t('meterReadings') },
     h('div', { className: 'meter-body',style:{gridTemplateColumns:modules.columns} },
       showStereoPeak && h(TruePeakStrip, { layout, truePeak, truePeakDisplay, truePeakMax, truePeakHold:dynamics?.truePeakHold, target: profile.peak, peakTop, peakDrag,peakRange:profile.peakRange,peakStep:profile.peakStep }),
       modules.main&&h(LevelColumn, { level, markerLevel, profile, short, scaleRef, scaleTop, scaleDrag,
         rangeLow: low, rangeHigh: high }),
-      modules.data&&h('div', { className: 'meter-data', 'data-readout-style': readoutStyle },
-        h(ReadingBank, { profile,dual:dynamics?.dual,programI:dynamics?.programI,dialogI:dynamics?.dialogI, dialogRange:dynamics?.dialogRange,dialogPercent:dynamics?.dialogPercent,dialogActive:dynamics?.dialogActive, readoutStyle, integrated, shortTerm, low, high, psr, plr }),
-        h('section', { className: 'peak-bank', 'aria-label': t('maxima') },
-          h('h2', null, t('maxima')),
-          h(PeakButton, { kind: 'M', value: momentaryMax-profile.zero, unit: profile.relative?'LU':'LUFS', onReset: () => resetPeak.current(0), disabled: resetDisabled, showMax }),
-          h(PeakButton, { kind: 'S', value: shortMax-profile.zero, unit: profile.relative?'LU':'LUFS', onReset: () => resetPeak.current(1), disabled: resetDisabled, showMax }),
-          h(PeakButton, { kind: 'TP', value: truePeakReadout, unit: 'dBTP', onReset: () => resetPeak.current(2), disabled: resetDisabled, showMax })),
-        h('div', { className: 'readout-style', role: 'group', 'aria-label': t('readoutStyle') },
-          Object.entries(READOUT_STYLES).map(([id, [label, title]]) => h('button', {
-            key: id, type: 'button', title: t(title), 'aria-pressed': readoutStyle === id, onClick: () => onReadoutStyle(id),
-          }, t(label))))),
+      modules.data&&h(ReadoutCenter,{dynamics,profile,scaleTop,style:readoutStyle,
+        onStyle:onReadoutStyle,resetPeak,disabled:resetDisabled}),
       histogram));
 }
 
@@ -3629,7 +3726,8 @@ function graphCache(points, ratio, mode, total) {
   return cache;
 }
 
-function visibleHistory(points, start, end, width, mode = 'sampleMax', positions = GRAPH_POSITIONS) {
+function visibleHistory(points, start, end, width, mode = 'sampleMax', reportColumns) {
+  const positions = reportColumns ?? GRAPH_POSITIONS;
   if (!points.length || !(end > start) || width <= 0) return [];
   const hop = HISTORY_HOP_SECONDS;
   const ticks = Math.max(2, Math.round((end - start) / hop));
@@ -3638,27 +3736,48 @@ function visibleHistory(points, start, end, width, mode = 'sampleMax', positions
   const available = Math.round((points.at(-1).time - origin) / hop) + 1;
   const total = Math.floor(available * ratio);
   const clock = (end - origin) / hop;
-  const cursor = Math.round(clock);
-  const firstTick = Math.max(0, cursor - ticks);
-  const duration = Math.min(cursor, available) - firstTick;
-  if (duration <= 0) return [];
+  const dx = (end - start) / (ticks - 1);
   const align = tick => Math.floor(Math.floor(tick * ratio) / ratio);
-  const left = align(firstTick), length = align(duration);
-  const first = Math.floor(left * ratio), count = Math.min(total - first, Math.floor(length * ratio));
-  if (count < 1) return [];
+  let first, stop, x0, advance;
+  if (reportColumns == null && start > origin) {
+    // Keep the same pitch as the first full window. Only the cache indices
+    // are integers: snapping the viewport itself makes the trace jump.
+    const length = align(Math.min(ticks, available));
+    const count = Math.floor(length * ratio);
+    if (!count || start >= points.at(-1).time) return [];
+    advance = (length + 2) * dx / count;
+    const left = (start - origin) * ratio / hop;
+    // Keep the first join and the M stroke's closing leg outside the clip.
+    // A real recording start or a gap still gets its normal vertical edge.
+    // Older history can hold only one measurement per second.
+    const step = points[0].step > hop ? points[nearestIndex(points, start) - 1]?.step : hop;
+    const guard = Math.max(1, Math.ceil((step || hop) * ratio / hop)) +
+      Math.ceil(2 * (end - start) / (width * advance));
+    first = Math.max(0, Math.floor(left) - guard);
+    stop = Math.min(total, Math.ceil(clock * ratio));
+    x0 = start + (first - left) * advance;
+  } else {
+    // Retain the original endpoint alignment for partial windows and reports.
+    const cursor = Math.round(clock);
+    const firstTick = Math.max(0, cursor - ticks);
+    const duration = Math.min(cursor, available) - firstTick;
+    if (duration <= 0) return [];
+    const left = align(firstTick), length = align(duration);
+    first = Math.floor(left * ratio);
+    const count = Math.min(total - first, Math.floor(length * ratio));
+    if (count < 1) return [];
+    stop = first + count;
+    x0 = start + (ticks + left - clock) * dx;
+    advance = (length + 2) * dx / count;
+  }
   const cache = graphCache(points, ratio, mode, total);
   const { samples } = cache;
   const blockSize = total - cache.start;
   const step = Math.floor(blockSize / ratio) / blockSize;
   const offset = Math.floor(cache.start / ratio);
   const visible = [];
-  // Place the leading and trailing guards outside the viewport. Keep the
-  // fractional part of the playhead for smooth scrolling between hops.
-  const dx = (end - start) / (ticks - 1);
-  const x0 = start + (ticks + left - clock) * dx;
-  const advance = (length + 2) * dx / count;
   const lower = tick => nearestIndex(points, origin + tick * hop - 1e-6);
-  for (let i = first; i < first + count; i++) {
+  for (let i = first; i < stop; i++) {
     let sample = samples.get(i);
     if (!sample || (i >= cache.start && sample.block !== total)) {
       const recent = i >= cache.start;
@@ -3685,7 +3804,7 @@ function visibleHistory(points, start, end, width, mode = 'sampleMax', positions
     visible.push({ ...row, until: sample.until, plotTime: x0 + (i - first) * advance });
   }
   if (samples.size > 2 * positions) {
-    for (const i of samples.keys()) if (i < first || i >= first + count) samples.delete(i);
+    for (const i of samples.keys()) if (i < first || i >= stop) samples.delete(i);
   }
   // A compressed last bucket can end before the last displayed hop.
   // Extend its level to the graph boundary without synthesizing a reading.
@@ -7030,7 +7149,7 @@ function EventsPanel({data,locate}){
 
 function reportText(data,{ t, layoutName, meterNumber, fixed, number }) {
   const {profile,stats,dynamics,layout,name,sampleRate,points,banks}=data;
-  const lines=['Loudness Trace  ·  v0.1.13',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
+  const lines=['Loudness Trace  ·  v0.1.14',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
     t('target')+' '+number(profile.lufs)+' LUFS  ·  '+number(profile.peak)+' dBTP',
     t('inputGain')+' '+fixed(data.inputGain??0)+' dB',
     t('measuredTo',{time:timecode(points.at(-1)?.elapsed??points.at(-1)?.time)}),''];
@@ -7681,11 +7800,11 @@ function workspaceModules(p) {
   const main=p.showMain||(mini&&!p.showData);
   const data=p.showData,dist=!mini&&p.showDistribution,peak=!mini&&p.showStereoPeak;
   const history=!mini&&p.showHistory;
-  const columns=[peak&&'var(--peak-strip)',main&&'var(--main-meter-width)',data&&'minmax(160px,1fr)',dist&&'var(--distribution-column)'].filter(Boolean);
-  const fixedWidth=(main?162:0)+(data?160:0)+(dist?118:0)+5;
-  const width=peak?'calc(var(--peak-strip) + '+fixedWidth+'px)':fixedWidth+'px';
+  const columns=[peak&&'var(--peak-strip)',main&&'var(--main-meter-width)',data&&'minmax(var(--data-width),1fr)',dist&&'var(--distribution-column)'].filter(Boolean);
+  const fixedWidth=(main?162:0)+(dist?118:0)+5;
+  const width='calc('+fixedWidth+'px'+(data?' + var(--data-width)':'')+(peak?' + var(--peak-strip)':'')+')';
   const full=main&&data&&dist;
-  return {main,data,dist,peak,history,columns:mini&&data&&main?'minmax(158px,1fr) 160px':columns.join(' '),
+  return {main,data,dist,peak,history,columns:mini&&data&&main?'minmax(158px,1fr) var(--data-width)':columns.join(' '),
     grid:mini||full&&history?undefined:columns.length?(history?width+' minmax(0,1fr)':width):'minmax(0,1fr)'};
 }
 
@@ -8704,7 +8823,6 @@ function App() {
     'data-scale':preferences.uiScale,'data-tight':uiZoom<.4?'':undefined,'data-focus':compact?preferences.miniFocus:'off','data-under':under.join(' '),'data-alert':warnings.join(' '),style: {
     zoom:uiZoom,'--ui-zoom':uiZoom,'--value-size':preferences.valueSize/100,
     '--ruler-size':preferences.rulerSize/100,'--tp-size':preferences.tpSize/100,
-    '--default-editor-width': DEFAULT_EDITOR_SIZE.width, '--default-editor-height': DEFAULT_EDITOR_SIZE.height,
     '--panel-zoom':panelZoom,
   } },
     h('div', { className: `workspace${showStereoPeak&&!compact ? ' with-stereo-peak' : ''}`,

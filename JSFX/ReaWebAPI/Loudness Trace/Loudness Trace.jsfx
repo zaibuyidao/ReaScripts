@@ -1,8 +1,8 @@
 desc:Loudness Trace (ReawebAPI)
-version: 0.1.13
+version: 0.1.14
 tags:analysis loudness meter
 author: zaibuyidao
-changelog: Dock Settings and Tools to the right with full-height page navigation. Allow smaller editor windows and remember their size.
+changelog: Redesign Profile, Focus and Ledger to scale with the editor height. Simplify the readouts to emphasize numeric values. Keep the arrow cursor when dragging the true peak scale and histogram.
 provides:
   Loudness Trace.json
   .webui/index.html
