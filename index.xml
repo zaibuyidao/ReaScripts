@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="26ddbec48f7f31444d4a015d847e33e5b4898285">
+<index version="1" name="zaibuyidao Scripts" commit="6b02233c7887ac0ba33ba04cb68660b2b420a968">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -2182,6 +2182,13 @@ Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></chan
         <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/26ddbec48f7f31444d4a015d847e33e5b4898285/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
         <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/26ddbec48f7f31444d4a015d847e33e5b4898285/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
         <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/26ddbec48f7f31444d4a015d847e33e5b4898285/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.14" author="zaibuyidao" time="2026-12-25T19:05:42Z">
+        <changelog><![CDATA[Redesign Profile, Focus and Ledger to scale with the editor height. Simplify the readouts to emphasize numeric values. Keep the arrow cursor when dragging the true peak scale and histogram.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/6b02233c7887ac0ba33ba04cb68660b2b420a968/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/6b02233c7887ac0ba33ba04cb68660b2b420a968/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/6b02233c7887ac0ba33ba04cb68660b2b420a968/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/6b02233c7887ac0ba33ba04cb68660b2b420a968/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
       </version>
     </reapack>
   </category>
