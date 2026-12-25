@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="4c4e87b9592d0eb13100974aef9923df030f7b60">
+<index version="1" name="zaibuyidao Scripts" commit="99118208fe6e2ed968ed890d66def6a1e834cbfe">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -12603,6 +12603,31 @@ For upgrades, launch the original installation in place before moving it. A uniq
         <source type="script" file="api-reference/native-api.json">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/4c4e87b9592d0eb13100974aef9923df030f7b60/ReaWebAPI/api-reference/native-api.json</source>
         <source main="main" type="script" file="api-reference/ReaWebAPI - API Reference.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/4c4e87b9592d0eb13100974aef9923df030f7b60/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua</source>
         <source type="script" file="api-reference/reawebapihelp.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/4c4e87b9592d0eb13100974aef9923df030f7b60/ReaWebAPI/api-reference/reawebapihelp.html</source>
+      </version>
+      <version name="0.3.10.21" author="zaibuyidao" time="2026-12-25T15:55:53Z">
+        <changelog><![CDATA[Demo pages now group CSS, HTML, JavaScript and the SVG logo in labeled sections of `index.html`. The Vite template embeds its compiled script at build time.
+[External Clients](external-clients.md) adds optional LAN and HTTP support. Token authentication grants direct access to the C++ Native API Bridge over WebSocket or HTTP, including file operations and actions. The SDK includes the [wire protocol](external-native-protocol.md), a Rust/WASM browser example and a headless C++ client.
+ReaWebAPI now manages installation IDs automatically. Copying a complete App folder creates an independent installation when the original binding is valid. Moves preserve the marker and the new portable window layout.
+Retired `app.json`. Put `application-name`, `reawebapi-version`, `author` and `description` in the main HTML header. Use `reaper.app.getInfo()` for one metadata snapshot.
+For ordinary Apps, pass `crossOriginIsolation`, `dawKeyboard` and `videoHighRefreshRate` to `ReaWeb_OpenEx` or `reaper.window.open`. Update launchers that previously relied on file settings before use.
+JSFX Web UI reads all three options from `JSFX_WebUI` in the [association JSON](jsfx-webui.md#launch-settings). No launcher is required. The SDK includes the `JSFXWebUIAssociation` type and updated examples.
+Moves preserve a valid main page. Ambiguous missing paths cannot focus another copy. JSFX editors follow an updated `entry` after reopening. The SDK preflight and Runtime agree on HTML names, and the offline manual includes the JSFX association example.
+Fixed a Linux startup timeout for isolated Apps and JSFX Web UI. ReaWebAPI now ignores duplicate WebKitGTK notifications for the same load and still asks the host to approve page reloads.
+For upgrades, launch the original installation in place before moving it. A unique matching legacy binding can retain its previous storage. Keep the existing App data and browser profile backed up.]]></changelog>
+        <source platform="win64" type="extension" file="reaper_reawebapi-x64.dll">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/extension/reaper_reawebapi-x64.dll</source>
+        <source platform="darwin-arm64" type="extension" file="reaper_reawebapi-arm64.dylib">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/extension/reaper_reawebapi-arm64.dylib</source>
+        <source platform="darwin64" type="extension" file="reaper_reawebapi-x86_64.dylib">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/extension/reaper_reawebapi-x86_64.dylib</source>
+        <source platform="linux64" type="extension" file="reaper_reawebapi-x86_64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/extension/reaper_reawebapi-x86_64.so</source>
+        <source platform="linux64" type="extension" file="reawebapi-webview-x86_64">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/extension/reawebapi-webview-x86_64</source>
+        <source platform="linux64" type="extension" file="reawebapi-video-x86_64/reawebapi-video-x86_64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/extension/reawebapi-video-x86_64/reawebapi-video-x86_64.so</source>
+        <source platform="linux-aarch64" type="extension" file="reaper_reawebapi-aarch64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/extension/reaper_reawebapi-aarch64.so</source>
+        <source platform="linux-aarch64" type="extension" file="reawebapi-webview-aarch64">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/extension/reawebapi-webview-aarch64</source>
+        <source platform="linux-aarch64" type="extension" file="reawebapi-video-aarch64/reawebapi-video-aarch64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/extension/reawebapi-video-aarch64/reawebapi-video-aarch64.so</source>
+        <source main="main" type="script" file="web/ReaWebAPI_Demo.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/web/ReaWebAPI_Demo.lua</source>
+        <source type="script" file="web/index.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/web/index.html</source>
+        <source type="script" file="api-reference/native-api.json">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/api-reference/native-api.json</source>
+        <source main="main" type="script" file="api-reference/ReaWebAPI - API Reference.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua</source>
+        <source type="script" file="api-reference/reawebapihelp.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/99118208fe6e2ed968ed890d66def6a1e834cbfe/ReaWebAPI/api-reference/reawebapihelp.html</source>
       </version>
     </reapack>
   </category>
