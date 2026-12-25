@@ -1,5 +1,5 @@
 @description ReaWebAPI: Web Runtime for REAPER
-@version 0.3.10.19
+@version 0.3.10.21
 @author zaibuyidao
 @link https://github.com/zaibuyidao/ReaWebAPI
 @provides
@@ -13,14 +13,13 @@
   [linux-aarch64 extension] reawebapi-webview-aarch64 https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/extension/reawebapi-webview-aarch64
   [linux-aarch64 extension] reawebapi-video-aarch64/reawebapi-video-aarch64.so https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/extension/reawebapi-video-aarch64/reawebapi-video-aarch64.so
   [script main] web/ReaWebAPI_Demo.lua https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/web/ReaWebAPI_Demo.lua
-  [script nomain] web/app.js https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/web/app.js
   [script nomain] web/index.html https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/web/index.html
-  [script nomain] web/logo.svg https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/web/logo.svg
-  [script nomain] web/style.css https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/web/style.css
   [script nomain] api-reference/native-api.json https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/native-api.json
   [script main] api-reference/ReaWebAPI - API Reference.lua https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua
   [script nomain] api-reference/reawebapihelp.html https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/reawebapihelp.html
 @changelog
+  Demo pages now group CSS, HTML, JavaScript and the SVG logo in labeled sections of `index.html`. The Vite template embeds its compiled script at build time.
+  [External Clients](external-clients.md) adds optional LAN and HTTP support. Token authentication grants direct access to the C++ Native API Bridge over WebSocket or HTTP, including file operations and actions. The SDK includes the [wire protocol](external-native-protocol.md), a Rust/WASM browser example and a headless C++ client.
   ReaWebAPI now manages installation IDs automatically. Copying a complete App folder creates an independent installation when the original binding is valid. Moves preserve the marker and the new portable window layout.
   Retired `app.json`. Put `application-name`, `reawebapi-version`, `author` and `description` in the main HTML header. Use `reaper.app.getInfo()` for one metadata snapshot.
   For ordinary Apps, pass `crossOriginIsolation`, `dawKeyboard` and `videoHighRefreshRate` to `ReaWeb_OpenEx` or `reaper.window.open`. Update launchers that previously relied on file settings before use.
