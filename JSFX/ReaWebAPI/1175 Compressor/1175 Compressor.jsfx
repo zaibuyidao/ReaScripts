@@ -1,16 +1,13 @@
-version: 0.1.4
-changelog: Initial release with ReaWebAPI Web GUI.
+desc:1175 Compressor (ReawebAPI)
+desc:1175 FAST Attack Compressor with Program-Dependent Release [Stillwell]
+tags: dynamics compressor
+version: 0.1.5
+author: Stillwell
+changelog: Bundle the WebUI in one HTML file. Update ReaWebAPI meter recovery, keyboard routing and editor sizing.
 provides:
   1175 Compressor.json
-  .webui/app.js
-  .webui/edit-jsfx.js
-  .webui/edit-jsfx.lua
   .webui/index.html
-  .webui/jsfx-webui.mjs
-  .webui/panel.js
   .webui/reaweb_jsfx.inc
-  .webui/style.css
-  .webui/vu-meter.js
 
 // Copyright 2006, Thomas Scott Stillwell
 // All rights reserved.
@@ -36,21 +33,16 @@ provides:
 //STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF 
 //THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-desc:1175 Compressor (Reaweb)
-desc:1175 FAST Attack Compressor with Program-Dependent Release [Stillwell]
-//tags: dynamics compressor
-//author: Stillwell
-
 options:no_meter
 options:gmem=ReaWebUI_1175_v1
 import .webui/reaweb_jsfx.inc
 
-slider1:0<-60,0,0.1>Threshold (dB)
-slider2:5<0,9,1{Blown Capacitor 4 (Deprecated),Blown Capacitor 8 (Deprecated),Blown Capacitor 12 (Deprecated),Blown Capacitor 20 (Deprecated),Blown Capacitor All (Deprecated),4,8,12,20,All}>Ratio
-slider3:0<-20,20,0.1>Gain (dB)
-slider4:20<20,2000,10>Attack (uS)
-slider5:250<20,1000,1>Release (mS)
-slider6:100<0,100,0.1>Mix (%)
+slider1:0<-60,0,0.1>-Threshold (dB)
+slider2:5<0,9,1{Blown Capacitor 4 (Deprecated),Blown Capacitor 8 (Deprecated),Blown Capacitor 12 (Deprecated),Blown Capacitor 20 (Deprecated),Blown Capacitor All (Deprecated),4,8,12,20,All}>-Ratio
+slider3:0<-20,20,0.1>-Gain (dB)
+slider4:20<20,2000,10>-Attack (uS)
+slider5:250<20,1000,1>-Release (mS)
+slider6:100<0,100,0.1>-Mix (%)
 
 slider7:0<-70368744177664,70368744177664,1>-ReaWebAPI transport v1
 
@@ -211,3 +203,5 @@ out_pin:right output
   gfx_drawnumber(log10(gr_meter)*20,1);
   gfx_drawchar($'d');
   gfx_drawchar($'B');
+@gfx
+0;

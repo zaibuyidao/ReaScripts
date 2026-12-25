@@ -1,5 +1,5 @@
-desc:Loudness Trace
-version: 0.1.11
+desc:Loudness Trace (ReawebAPI)
+version: 0.1.12
 tags:analysis loudness meter
 author: zaibuyidao
 changelog: Improve true peak histogram accuracy and history overview rendering performance. Fix dynamics chart alignment in dual-chart exports.

@@ -5,6 +5,9 @@
     "enabled": true,
     "width": 1380,
     "height": 319,
+    "dawKeyboard": true,
+    "crossOriginIsolation": "off",
+    "videoHighRefreshRate": false,
     "native": {
       "protocolVersion": 1,
       "gmem": "ReaWebUI_1175_v1",
