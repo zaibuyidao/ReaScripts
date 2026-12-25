@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="09d316c804808d42309e807d591117e87e46003f">
+<index version="1" name="zaibuyidao Scripts" commit="26ddbec48f7f31444d4a015d847e33e5b4898285">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -2175,6 +2175,13 @@ Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></chan
         <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/09d316c804808d42309e807d591117e87e46003f/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
         <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/09d316c804808d42309e807d591117e87e46003f/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
         <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/09d316c804808d42309e807d591117e87e46003f/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.13" author="zaibuyidao" time="2026-12-25T17:44:00Z">
+        <changelog><![CDATA[Dock Settings and Tools to the right with full-height page navigation. Allow smaller editor windows and remember their size.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/26ddbec48f7f31444d4a015d847e33e5b4898285/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/26ddbec48f7f31444d4a015d847e33e5b4898285/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/26ddbec48f7f31444d4a015d847e33e5b4898285/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/26ddbec48f7f31444d4a015d847e33e5b4898285/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
       </version>
     </reapack>
   </category>
