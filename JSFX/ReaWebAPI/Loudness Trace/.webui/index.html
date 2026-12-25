@@ -245,7 +245,6 @@
     .bar-values+span { font-family:var(--mono); }
     .meter-body:has(.meter-data:only-child) { grid-template-columns:160px !important; }
     .meter-body:has(.meter-housing:only-child) { grid-template-columns:162px !important; }
-    .settings-panel .page-dot { width:20px; padding:0; }
     .settings-panel .limit-value { width:96px; border-radius:5px; padding:5px; }
     .settings-panel [data-page="Setups"] .settings-options { display:flex; gap:5px; }
     .settings-panel [data-page="Setups"] button { font-size:11px; padding-inline:6px; }
@@ -280,10 +279,7 @@
       .console:not(.compact) .control-bar { gap:5px; padding-inline:8px; }
       .console:not(.compact) .control-bar :is(.meter-actions>button,.history-settings>button) { padding-inline:6px; }
     }
-    /* Review and graph settings share the same 356 px panel in Mini and Full. */
-    .panel-pages .page-dot { flex:0 1 20px; min-width:0; }
-    .panel-pages .page-dot[aria-current] { min-width:14px; }
-    .settings-panel .tool-tabs button { min-width:0; padding-inline:3px; font-size:11px; }
+    /* Review and graph settings */
     .settings-panel .tint-pick { display:inline-flex; gap:4px; align-items:center; }
     .tint-pick input { min-width:0; width:72px; height:26px; border-radius:5px; font:12px monospace; text-align:center; }
     .tint-pick input[type=color] { width:36px; cursor:pointer; padding:1px; }
@@ -313,9 +309,6 @@
     .event-actions .marker-all { margin-left:auto; font-size:11px; }
     .panel-body[data-page=Events] .subtle { overflow-wrap:anywhere; }
 
-    .settings-panel { grid-template-columns:minmax(0,1fr); }
-    .settings-panel .panel-pages button.page-dot { min-width:0; flex:0 1 20px; }
-    .settings-panel [data-page=Events] { gap:3px; }
     .settings-panel .events :is(th,td) { padding-block:1px; }
     .settings-panel .events .location { min-height:20px; padding-block:0; }
     .settings-panel .zone-list button[aria-pressed=true] { border-top-color:var(--swatch); }
@@ -352,7 +345,6 @@
     .console {
       --readout-unit: clamp(1px, min(100vw / var(--default-editor-width), 100dvh / var(--default-editor-height)), 1.5px);
       color: var(--ink); background: var(--surface); color-scheme: var(--theme-scheme);
-      min-width: var(--minimum-editor-width); min-height: max(var(--minimum-editor-height), 100dvh);
       display: flex; flex-direction: column;
     }
 
@@ -664,15 +656,7 @@
     }
     .control-bar button.gear { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; }
     .control-bar button.gear[aria-expanded="true"] { border-color: var(--footer-focus); }
-    .settings-panel {
-      position: fixed; z-index: 8; right: 8px; bottom: 46px; width: 292px; padding: 12px 15px 15px; max-height: calc(100dvh - 56px); overflow-y: auto;
-      display: grid; gap: 11px; background: var(--footer-bg); color: var(--footer-ink);
-      border: 1px solid var(--footer-control-border); border-radius: 10px; box-shadow: 0 10px 32px #0003;
-      font-size: 12px;
-    }
-    .settings-panel :is(header, .settings-choice) { display: flex; align-items: center; justify-content: space-between; }
-    .settings-panel header { font-size: 14px; border-bottom: 1px solid var(--footer-border); padding-bottom: 8px; }
-    .settings-panel header button { min-height: 24px; padding: 0 6px; font-size: 15px; }
+    .settings-panel .settings-choice { display: flex; align-items: center; justify-content: space-between; }
     .settings-range { display: grid; grid-template-columns: 1fr auto; row-gap: 6px; font-weight: 500; }
     .settings-range output { color: var(--footer-ink); font-variant-numeric: tabular-nums; }
     .settings-panel .settings-range input {
@@ -692,10 +676,8 @@
     .preset-info b { display:block; color:var(--amber); max-width:250px; overflow:hidden; text-overflow:ellipsis; }
     .preset-info span { display:flex; justify-content:space-between; gap:20px; }
     .target-shortcut:is(:hover,:focus-visible) .preset-info { display:block; }
-    .panel-body[data-page=Colors12] { gap:3px; }
     .panel-body[data-page=Code] .file-result { overflow-wrap:anywhere; }
     .settings-panel .file-result { display:block; white-space:normal; line-height:1.4; font-variant-numeric:tabular-nums; }
-    .settings-panel [data-page=Output] { gap:4px; }
     .settings-panel [data-page=Output] select { width:146px; }
     .settings-panel [data-page=Output] output { font-variant-numeric:tabular-nums; }
     .settings-panel .report-width { width:82px; text-align:right; }
@@ -775,9 +757,6 @@
 
     /* ===== Tools and compact view ===== */
     .control-bar { gap: 8px; }
-    .settings-panel { width: min(330px, calc(100vw - 16px)); gap: 12px; }
-    .settings-panel .tool-tabs { display: flex; gap: 3px; }
-    .settings-panel .tool-tabs button { flex: 1; padding: 4px 7px; }
     .settings-panel .switch { min-width: 46px; }
     .settings-panel .preset-name { width: 0; min-width: 0; flex: 1; padding: 6px; border-radius: 5px; }
     .settings-panel #reference-profile { max-width: 195px; }
@@ -800,7 +779,6 @@
     .file-strip button { background: var(--footer-control); color: var(--footer-ink); border-color: var(--footer-control-border); }
     .tool-notice { top: 60px; z-index: 10; }
     .settings-panel [data-page="Files"] .file-drop { padding-block:8px; }
-    .settings-panel [data-page="Files"] { gap:5px; }
     .file-strip span, .file-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(280px,47vw); }
     .zoom-selection { position: absolute; inset-block: 0 var(--history-label-space); pointer-events: none; background: var(--overview-window); border-inline: 1px solid var(--amber); }
     .console[data-alert~="integrated"] .integrated .readout-number,
@@ -811,7 +789,6 @@
     .console[data-alert~="smax"] .reset-peak:nth-last-child(2) .readout-number,
     .console[data-alert~="moment"] .reset-peak:nth-last-child(3) .readout-number { color: var(--peak-alert); }
     .console[data-alert~="overload"] .meter-actions button.tp-toggle { border-color: var(--peak-alert); box-shadow: inset 0 -2px var(--peak-alert); }
-    .console.compact { min-width: 338px; min-height: 520px; height: max(520px,100dvh); }
     .compact .workspace { display:grid; min-height:0; grid-template-columns:1fr;grid-template-rows:minmax(0,1fr); }
     .compact .meter-panel { padding-right: 10px; overflow: visible; }
     .compact .meter-body { min-width: 0; grid-template-columns: minmax(158px,1fr) 160px; }
@@ -821,43 +798,93 @@
     .compact .control-bar .meter-mode { width: 60px; }
     .compact .control-bar .measurement-banks button { min-width: 27px; }
     .compact .history-settings { gap: 5px; }
+    /* Avoid one-device-pixel borders crowding controls at very small scales. */
+    .console[data-tight] .control-bar { gap: 4px; padding-inline: 5px; }
+    .console[data-tight] :is(.meter-actions,.history-settings) > :is(button,select) { border: 0; }
+    .console[data-tight] :is(.meter-actions,.history-settings) > button:not(.gear) { padding-inline: 4px; }
+    .console[data-tight] .channel-layout { appearance: none; padding-inline: 3px; text-align: center; }
+    .console[data-tight] .meter-mode, .console[data-tight] .legend button { border: 0; }
     .compact .control-bar :is(.mini-switch,.tools-open,.reset) { padding-inline: 6px; }
     /* Absolute readout and M/S labels need their own row below the bar. */
     .compact .meter-units { height: 85px; }
 
 
-    /* Fixed footprint for full and compact editors. */
+    /* Settings and tools share a viewport-height drawer. Only the content scrolls. */
     .settings-panel {
-      height: min(356px, calc(100dvh - 56px)); max-height: 356px;
-      grid-template-rows: 29px 28px minmax(0,1fr) 28px;
-      gap: 10px; padding: 12px 14px 7px; overflow: hidden;
+      --inset: 16px;
+      --spacing: clamp(14px, calc(3.6dvh / var(--panel-zoom)), 28px);
+      position: fixed; inset: 0 0 0 auto; z-index: 8;
+      zoom: calc(var(--panel-zoom) / var(--ui-zoom));
+      width: min(330px, 100%); overflow: hidden;
+      display: grid; grid-template-columns: minmax(0,1fr);
+      grid-template-rows: auto auto auto minmax(0,1fr);
+      background: var(--footer-bg); color: var(--footer-ink);
+      border-left: 1px solid var(--footer-border); box-shadow: -8px 0 26px #0003;
+      font-size: 13px;
     }
-    .panel-body { min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 7px; }
-    .panel-body .settings-range { row-gap: 2px; }
+    .compact .settings-panel { width: min(338px,100%); }
+    .settings-panel header {
+      display: grid; place-items: center; height: 44px;
+      background: var(--footer-control); border-bottom: 1px solid var(--footer-border);
+    }
+    .settings-panel :is(.panel-close,.page-step) {
+      display: grid; place-items: center; padding: 0; width: 30px; height: 30px;
+      border-radius: 50%; border: 0; color: var(--footer-ink); background: var(--footer-bg);
+    }
+    .settings-panel :is(.panel-close,.page-step):hover {
+      background: var(--footer-active); color: var(--footer-active-ink);
+    }
+    .settings-panel .panel-pages { margin: 12px var(--inset) 6px; }
+    .page-heading {
+      display: grid; grid-template-columns: 30px minmax(0,1fr) 30px; align-items: center;
+      gap: 5px; padding: 4px; background: var(--footer-control); border-radius: 20px;
+    }
+    .page-heading strong {
+      font-size: 16px; line-height: 1.2; font-weight: 600; text-align: center;
+      overflow-wrap: anywhere; text-wrap: balance;
+    }
+    .page-indicators { display: flex; justify-content: center; }
+    .page-indicators .page-dot {
+      flex: 0 1 12px; min-width: 0; min-height: 22px; padding: 0;
+      background: none; border: 0; border-radius: 3px; outline-offset: -1px;
+    }
+    .page-dot i {
+      display: block; width: 5px; height: 5px; margin: auto; border-radius: 50%;
+      background: currentColor; opacity: .32;
+    }
+    .page-dot:hover i { opacity: .8; }
+    .page-dot[aria-current] i { background: var(--footer-focus); opacity: 1; transform: scale(1.5); }
+    .settings-panel .tool-tabs {
+      display: flex; background: var(--footer-control); padding: 2px;
+      margin: 0 var(--inset); border-radius: 20px;
+    }
+    .settings-panel .tool-tabs button {
+      flex: 1; min-width: 0; padding: 4px 2px; border-radius: 18px; min-height: 30px;
+      font-size: 12px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere;
+      border: 0; outline-offset: -2px;
+    }
+    .settings-panel .tool-tabs button[aria-pressed=false] { background: transparent; }
+    .settings-panel .tool-tabs button[aria-pressed=false]:hover { color: var(--footer-focus); }
+    .settings-panel .panel-body {
+      min-height: 0; display: flex; flex-direction: column; gap: var(--spacing);
+      padding: calc(var(--spacing) + 5px) var(--inset) var(--inset);
+      overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin;
+    }
+    .panel-body:has(> :nth-child(n+6)) { --spacing: clamp(9px, calc(2.4dvh / var(--panel-zoom)), 20px); }
+    .panel-body .settings-range { row-gap: 7px; }
+    .panel-body .settings-range output { font-weight: 600; color: var(--footer-focus); }
+    .panel-body > :is(button,select), .panel-body .settings-choice :is(button,select),
+    .panel-body .settings-options button { min-height: 32px; font-size: 12px; border-radius: 7px; }
     .settings-panel .readings-table :is(th,td) { padding-block: 5px; }
-    .settings-panel .panel-pages {
-      display: flex; justify-content: center; align-items: center; gap: 0;
-      padding-top: 3px; border-top: 1px solid var(--footer-border);
-    }
-    .panel-pages button { min-height: 24px; width: 24px; padding: 0; font-size: 18px; border: 0; background: transparent; color: var(--footer-muted); }
-    .panel-pages button:first-child { margin-right: auto; }
-    .panel-pages button:last-child { margin-left: auto; }
-    .page-dot i { display: block; width: 6px; height: 6px; margin: auto; border-radius: 10px; background: currentColor; opacity: .48; }
-    .page-dot:hover i { opacity: 1; }
-    .page-dot[aria-current] i { width: 13px; background: var(--footer-active-ink); opacity: 1; }
-    @media (prefers-reduced-motion: no-preference) { .page-dot i { transition: width .14s ease; } }
 
     /* Localized controls keep the same panel and meter footprint. */
     #ui-language { min-width: 128px; }
     .settings-panel .settings-choice { gap: 5px; }
     .settings-panel .settings-choice select { max-width: 58%; }
-    .settings-panel .tool-tabs button { white-space: nowrap; }
-    .settings-panel .panel-body { overflow-y: auto; overflow-x: hidden; }
     .settings-panel .panel-body > * { flex-shrink: 0; }
     html:not(:lang(en)) .meter-data h2 { letter-spacing: .06em; }
     html:not(:lang(en)) .readout-style button { padding-inline: 1px; font-size: 11px; }
     html:not(:lang(en)) .meter-data[data-readout-style="focus"] .integrated dt { letter-spacing: .06em; }
-    html:is(:lang(fr),:lang(uk)) .tool-tabs button { padding-inline: 4px; }
     html:is(:lang(ja),:lang(uk),:lang(fr)) .compact .control-bar :is(.mini-switch,.tools-open,.reset) {
       padding-inline: 4px; font-size: 11px;
     }
@@ -882,22 +909,14 @@
     .settings-panel .window-actions button { flex:1; }
     .settings-panel .memory-slot span { flex:1; min-width:0; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
     .settings-panel .memory-slot button { flex:none; }
-    .settings-panel .panel-pages .page-dot[aria-current] i { max-width:100%; }
-    .settings-panel [data-page="Speech"] { gap:4px; }
     .settings-panel [data-page="Speech"] .readings-table :is(th,td) { padding-block:3px; }
     .settings-panel [data-page="Graph"] select { max-width:55%; }
-    .settings-panel :is([data-page="Graph"],[data-page="Timeline"]) { gap:5px; }
 /* ===== UI scaling, Mini focus and file controls ===== */
     .console[data-scale], .console.compact[data-scale] {
       width:calc(100vw / var(--ui-zoom)); height:calc(100dvh / var(--ui-zoom));
       min-height:0;
       --readout-unit:clamp(1px,min(100vw / var(--ui-zoom) / var(--default-editor-width),100dvh / var(--ui-zoom) / var(--default-editor-height)),1.5px);
     }
-    .console[data-scale] .settings-panel {
-      width:min(330px,calc(100vw / var(--ui-zoom) - 16px));
-      height:min(356px,calc(100dvh / var(--ui-zoom) - 56px));
-    }
-    .console .panel-pages button.page-dot { padding:0; }
     .compact[data-focus=integrated] .reading-line.integrated,
     .compact[data-focus=shortTerm] .reading-line.short-term,
     .compact[data-focus=lra] .reading-line.lra,
@@ -923,7 +942,6 @@
     .settings-panel .delivery-options button { flex:1; min-width:0; padding:4px; font-size:11px; }
     .settings-panel .delivery-options button[aria-pressed=true] { color:var(--footer-active-ink); background:var(--footer-active); }
     .settings-panel .output-path { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
-    .settings-panel .panel-body:is([data-page="ReportLook"],[data-page="Wav"],[data-page="TimeRange"],[data-page="Quality"]) { gap:4px; }
     .settings-panel .panel-body[data-page="Quality"] .settings-choice select { max-width:72%; }
     .settings-panel .time-error { color:var(--peak-alert); font-size:11px; }
     .logo-controls img { max-width:88px; max-height:32px; }
@@ -2401,14 +2419,13 @@ function retainHistory(points, point) {
   points.length = write + points.length - read;
 }
 
-const MIN_EDITOR_SIZE = DEFAULT_EDITOR_SIZE;
 const MINI_SIZE = {width: 338, height: 520};
 function scaledSize(size,zoom){
   return {width:Math.ceil(size.width*zoom),height:Math.ceil(size.height*zoom)};
 }
-function minimumSize(){
-  const el=document.querySelector('.console');
-  return scaledSize(el?.classList.contains('compact')?MINI_SIZE:DEFAULT_EDITOR_SIZE,Number(el?.dataset.scale??100)/100);
+// ReaWebAPI can persist only this range. Never resize a smaller viewport back up.
+function canStoreSize(width,height){
+  return [width,height].every(v=>Number.isInteger(v)&&v>=100&&v<=8192);
 }
 function elementZoom(el){
   return el?.clientWidth ? el.getBoundingClientRect().width/el.clientWidth : 1;
@@ -2420,8 +2437,10 @@ function useEditorScale(percent,compact){
     window.addEventListener('resize',resize);
     return ()=>window.removeEventListener('resize',resize);
   },[]);
-  const min=compact?MINI_SIZE:DEFAULT_EDITOR_SIZE;
-  return Math.min(percent/100,Math.max(.5,Math.min(viewport[0]/min.width,viewport[1]/min.height)));
+  // Keep the meter layout proportional. Give the drawer its own readable scale.
+  const fit=(w,h)=>Math.min(percent/100,Math.max(1,viewport[0])/w,Math.max(1,viewport[1])/h);
+  const layout=compact?MINI_SIZE:DEFAULT_EDITOR_SIZE;
+  return {uiZoom:fit(layout.width,layout.height),panelZoom:fit(compact?MINI_SIZE.width:330,320)};
 }
 
 async function observeEditorResize(host, reportError) {
@@ -2440,20 +2459,15 @@ async function observeEditorResize(host, reportError) {
   });
   function onResize() {
     if (!active || !host.active) return;
-    const actualWidth = innerWidth, actualHeight = innerHeight;
-    if (actualWidth < 1 || actualHeight < 1 || actualWidth > 8192 || actualHeight > 8192) return;
-    const width = Math.max(actualWidth, minimumSize().width);
-    const height = Math.max(actualHeight, minimumSize().height);
-    const belowMinimum = actualWidth !== width || actualHeight !== height;
-    const remainingTransition = ignoreUntil - performance.now();
-    if (!belowMinimum && remainingTransition > 0) return;
+    const width = innerWidth, height = innerHeight;
     cancel();
-    if (!belowMinimum && width === latestSize?.width && height === latestSize?.height) return;
+    if (!canStoreSize(width,height) || (width === latestSize?.width && height === latestSize?.height)) return;
+    const remainingTransition = ignoreUntil - performance.now();
     const at = generation;
     timer = setTimeout(async () => {
       try {
         if (await reaper.window.isDocked() || !active || !host.active || at !== generation
-            || actualWidth !== innerWidth || actualHeight !== innerHeight) return;
+            || width !== innerWidth || height !== innerHeight) return;
         await host.editor.setSize(width, height);
       } catch (error) {
         if (active && host.active && at === generation) reportError(error);
@@ -2465,7 +2479,6 @@ async function observeEditorResize(host, reportError) {
     setActive(value) {
       active = value;
       ignoreTransition();
-      if (active) onResize();
     },
     ignoreTransition,
     dispose() {
@@ -2963,7 +2976,7 @@ function useLiveMeter(options) {
         editorResize = await observeEditorResize(host, report);
         if (ended) { await editorResize.dispose(); return; }
         restoreEditorSize.current = async ({width,height}=DEFAULT_EDITOR_SIZE) => {
-          if(await reaper.window.isDocked().catch(()=>false))return;
+          if(!canStoreSize(width,height) || await reaper.window.isDocked().catch(()=>false))return;
           for (const delay of [0, 80, 240]) {
             if (delay) await new Promise(resolve => setTimeout(resolve, delay));
             if (ended) return;
@@ -2999,12 +3012,8 @@ function useLiveMeter(options) {
             detach().catch(report);
           }
         });
-        const savedSize = host.editor.size;
-        const min=minimumSize();
-        if (savedSize && (savedSize.width<min.width||savedSize.height<min.height)) {
-          await host.editor.setSize(Math.max(savedSize.width,min.width),
-            Math.max(savedSize.height,min.height)).catch(report);
-        }
+        // Request the exact initial size once. On reopening the host applies the saved dimensions.
+        if (host.active && host.editor.size?.customized === false) await restoreEditorSize.current();
         await host.present();
         if (!ended) editorResize.setActive(host.active);
         onCapabilities(await host.getCapabilities());
@@ -7021,7 +7030,7 @@ function EventsPanel({data,locate}){
 
 function reportText(data,{ t, layoutName, meterNumber, fixed, number }) {
   const {profile,stats,dynamics,layout,name,sampleRate,points,banks}=data;
-  const lines=['Loudness Trace  ·  v0.1.11',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
+  const lines=['Loudness Trace  ·  v0.1.13',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
     t('target')+' '+number(profile.lufs)+' LUFS  ·  '+number(profile.peak)+' dBTP',
     t('inputGain')+' '+fixed(data.inputGain??0)+' dB',
     t('measuredTo',{time:timecode(points.at(-1)?.elapsed??points.at(-1)?.time)}),''];
@@ -7630,9 +7639,8 @@ async function instanceKey(){
 }
 const FX_KEY=await instanceKey();
 function checkedSize(value,percent=100){
-  const min=scaledSize(DEFAULT_EDITOR_SIZE,percent/100);
-  if(!Number.isInteger(value?.width)||!Number.isInteger(value?.height))return min;
-  return {width:clamp(value.width,min.width,8192),height:clamp(value.height,min.height,8192)};
+  return canStoreSize(value?.width,value?.height)
+    ? {width:value.width,height:value.height} : scaledSize(DEFAULT_EDITOR_SIZE,percent/100);
 }
 function parseSetup(value) {
   if(value?.format!==PRESET_FORMAT||typeof value.name!=='string'||!value.name.trim()||
@@ -7801,12 +7809,12 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
   const { t, fixed, tickLabel, number } = useLocale();
   const { profileId, customTarget, theme, enabled } = preferences;
   const [open, show] = useState(false);
-  const panel = useRef(null), button = useRef(null), reference = useRef(null);
+  const panel = useRef(null), button = useRef(null), toolsButton = useRef(null), reference = useRef(null);
   function editTarget() {
     showPage("Meter");
     requestAnimationFrame(() => reference.current?.focus());
   }
-  function close() { show(false); button.current?.focus(); }
+  function close() { show(false); (inTools?toolsButton:button).current?.focus(); }
   useEffect(() => {
     if (!open) return;
     function dismiss(event) {
@@ -7993,11 +8001,17 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
     setPage(pages[(current+delta+pages.length)%pages.length][0]);
   }
   function pagination(){
+    const arrow=delta=>h('button',{type:'button',className:'page-step',onClick:()=>flip(delta),
+      'aria-label':t(delta<0?'prev':'next')},
+      h('svg',{viewBox:'0 0 20 20',width:20,height:20,fill:'none',stroke:'currentColor',
+        strokeWidth:1.9,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},
+        h('path',{d:delta<0?'M12.5 4 6.5 10l6 6':'M7.5 4l6 6-6 6'})));
     return h('nav',{className:'panel-pages','aria-label':t('pages')},
-      h('button',{type:'button',onClick:()=>flip(-1),'aria-label':t('prev')},'‹'),
-      ...pages.map(([key,name],index)=>h('button',{key,type:'button',className:'page-dot',title:name,
-        'aria-label':name,'aria-current':index===current?'page':undefined,onClick:()=>setPage(key)},h('i'))),
-      h('button',{type:'button',onClick:()=>flip(1),'aria-label':t('next')},'›'));
+      h('div',{className:'page-heading'},arrow(-1),
+        h('strong',{'aria-live':'polite'},pages[current][1]),arrow(1)),
+      h('div',{className:'page-indicators'},pages.map(([key,name],index)=>
+        h('button',{key,type:'button',className:'page-dot',title:name,'aria-label':name,
+          'aria-current':index===current?'page':undefined,onClick:()=>setPage(key)},h('i')))));
   }
   const [drZone,selectDrZone]=useState(2);
   const [zone,selectZone]=useState(4);
@@ -8322,7 +8336,8 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
     h('input',{ref:audio,type:'file',multiple:true,hidden:true,accept:'audio/*,.ltgraph,.wav,.flac,.mp3,.ogg,.aif,.aiff',
       onChange:e=>{tools.open(e.target.files);e.target.value='';}}),
     h('button',{className:'mini-switch',title:p.compact?t('fullMeter'):t('compactMeter'),onClick:tools.compact},p.compact?t('expand'):t('mini')),
-    h('button',{className:'tools-open',title:t('toolsHint'),'aria-expanded':open&&inTools,
+    h('button',{className:'tools-open',ref:toolsButton,title:t('toolsHint'),'aria-expanded':open&&inTools,
+      'aria-controls':open&&inTools?'history-settings':undefined,
       onClick:()=>open&&inTools?close():showPage('Files')},tools.data.file?t('file'):t('tools')),
     h('button', { type: 'button', className: 'target-shortcut', 'aria-describedby':'target-info',
       'aria-label': t('changeTarget') + ' · ' + tickLabel(profile.lufs) + ' LUFS',
@@ -8338,18 +8353,20 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
               h('strong',null,showBounds({lo:pair[0]>-99?pair[0]:null,hi:pair[1]},v=>fixed(v))+
                 (k==='tp'?' dBTP':['range','diaRange','psr','plr'].includes(k)?' LU':' LUFS')))))),
     h('button', { type: 'button', className: 'gear', title: t('settings'), ref: button,
-      'aria-label': t('settings'), 'aria-expanded': open, 'aria-controls': open ? 'history-settings' : undefined,
+      'aria-label': t('settings'), 'aria-expanded': open&&!inTools, 'aria-controls': open&&!inTools ? 'history-settings' : undefined,
       onClick: () => open&&!inTools?close():showPage('Meter') },
       h('svg', { viewBox: '0 0 24 24', width: 17, height: 17, fill: 'none', stroke: 'currentColor',
         strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
         h('path', { d: 'M10 2h4l.6 2.6 2.1 1.2 2.6-.8 2 3.5-2 1.9v3.2l2 1.9-2 3.5-2.6-.8-2.1 1.2L14 22h-4l-.6-2.6-2.1-1.2-2.6.8-2-3.5 2-1.9v-3.2l-2-1.9 2-3.5 2.6.8 2.1-1.2Z' }),
         h('circle', { cx: 12, cy: 12, r: 3.4 }))),
-    open && h('section', { className: 'settings-panel', id: 'history-settings', role: 'dialog', 'aria-label': t('meterSettings') },
-      h('header',null,h('strong',null,pages[current][1]),
-        h('button',{type:'button',onClick:close,'aria-label':t('close')},'×')),
+    open && h('section', { className: 'settings-panel', id: 'history-settings', role: 'dialog', 'aria-label': t(inTools?'tools':'meterSettings') },
+      h('header',null,h('button',{type:'button',className:'panel-close',onClick:close,'aria-label':t('close')},
+        h('svg',{viewBox:'0 0 20 20',width:20,height:20,fill:'none',stroke:'currentColor',
+          strokeWidth:1.8,strokeLinecap:'round','aria-hidden':true},h('path',{d:'M4 4l12 12M16 4 4 16'})))),
+      pagination(),
       h('nav',{className:'tool-tabs'},(inTools?['Files','Extrema','Compare','Review']:['Meter','Timeline','Alerts','Display']).map(key=>
         h('button',{key,'aria-pressed':activeTab===key,onClick:()=>setPage(key)},t(key)))),
-      h('div',{className:'panel-body',key:page,'data-page':page},controls()),pagination()));
+      h('div',{className:'panel-body',key:page,'data-page':page},controls())));
 }
 
 function App() {
@@ -8396,22 +8413,23 @@ function App() {
       ?Math.max(0,source.truePeakReadout-result.integrated):undefined}:source;
   const dynamics=dialogueReadout(measured,statistics,preferences);
   const compact=preferences.compact;
-  const uiZoom=useEditorScale(preferences.uiScale,compact);
+  const {uiZoom,panelZoom}=useEditorScale(preferences.uiScale,compact);
   const history=file?.points??liveMeter.history.current;
   const other=preferences.overlay?(file?files.banks:liveMeter.bankGraphs.current)[1-view.bank]?.points:null;
   // When only one review source has host time stamps, align both by elapsed time.
   const timeline=preferences.timecode&&(!file||file.memory)&&finite((history.at(-1)??other?.at(-1))?.project)
     &&(!other?.length||finite(other.at(-1).project));
   const comparison=other&&timeline?projectGraph(other):other;
-  const fullSize=useRef(scaledSize(DEFAULT_EDITOR_SIZE,preferences.uiScale/100));
+  const fullSize=useRef(boot.home?.size??scaledSize(DEFAULT_EDITOR_SIZE,preferences.uiScale/100));
   function changeSize(){
-    if(!compact)fullSize.current={width:Math.max(minimumSize().width,innerWidth),height:Math.max(minimumSize().height,innerHeight)};
+    if(!compact&&canStoreSize(innerWidth,innerHeight))fullSize.current={width:innerWidth,height:innerHeight};
     setPreference('compact',!compact);
     restoreEditorSize.current(compact?fullSize.current:scaledSize(MINI_SIZE,preferences.uiScale/100));
   }
   const scaleRef = useRef(null);
   const loaded=useRef(boot.p),pendingHost=useRef(boot.home);
-  const pendingSize=useRef(boot.home?.size);
+  // A startup preset restores settings. Only explicit recalls override the saved window size.
+  const pendingSize=useRef(null);
   useLayoutEffect(()=>{
     if(loaded.current===preferences)return;
     try{localStorage.setItem(storageKey,JSON.stringify(preferences));}catch{files.notice('storageError');}
@@ -8636,11 +8654,9 @@ function App() {
   });
   function setPreference(key, value) {
     if(key==='uiScale'){
-      const ratio=value/100/uiZoom;
-      const min=scaledSize(compact?MINI_SIZE:DEFAULT_EDITOR_SIZE,value/100);
-      restoreEditorSize.current({width:Math.max(min.width,Math.round(innerWidth*ratio)),
-        height:Math.max(min.height,Math.round(innerHeight*ratio))});
-      if(compact)fullSize.current=scaledSize(fullSize.current,value/preferences.uiScale);
+      const ratio=value/preferences.uiScale;
+      restoreEditorSize.current(scaledSize({width:innerWidth,height:innerHeight},ratio));
+      if(compact)fullSize.current=scaledSize(fullSize.current,ratio);
     }
     if(key==='inputGain')applyGain(n=>n+1);
     if(key==='windows')applyWindows(n=>n+1);
@@ -8685,11 +8701,11 @@ function App() {
   }
 
   return h(LocaleContext.Provider, {value:locale}, h('main', { className: 'console'+(compact?' compact':'')+(file?' file-mode':''), 'data-theme': theme,
-    'data-scale':preferences.uiScale,'data-focus':compact?preferences.miniFocus:'off','data-under':under.join(' '),'data-alert':warnings.join(' '),style: {
+    'data-scale':preferences.uiScale,'data-tight':uiZoom<.4?'':undefined,'data-focus':compact?preferences.miniFocus:'off','data-under':under.join(' '),'data-alert':warnings.join(' '),style: {
     zoom:uiZoom,'--ui-zoom':uiZoom,'--value-size':preferences.valueSize/100,
     '--ruler-size':preferences.rulerSize/100,'--tp-size':preferences.tpSize/100,
     '--default-editor-width': DEFAULT_EDITOR_SIZE.width, '--default-editor-height': DEFAULT_EDITOR_SIZE.height,
-    '--minimum-editor-width': `${MIN_EDITOR_SIZE.width}px`, '--minimum-editor-height': `${MIN_EDITOR_SIZE.height}px`,
+    '--panel-zoom':panelZoom,
   } },
     h('div', { className: `workspace${showStereoPeak&&!compact ? ' with-stereo-peak' : ''}`,
       style: {gridTemplateColumns:modules.grid,justifyContent:modules.history?'normal':'center',

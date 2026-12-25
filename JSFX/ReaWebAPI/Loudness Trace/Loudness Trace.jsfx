@@ -1,8 +1,8 @@
 desc:Loudness Trace (ReawebAPI)
-version: 0.1.12
+version: 0.1.13
 tags:analysis loudness meter
 author: zaibuyidao
-changelog: Improve true peak histogram accuracy and history overview rendering performance. Fix dynamics chart alignment in dual-chart exports.
+changelog: Dock Settings and Tools to the right with full-height page navigation. Allow smaller editor windows and remember their size.
 provides:
   Loudness Trace.json
   .webui/index.html
