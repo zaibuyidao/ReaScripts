@@ -244,7 +244,6 @@
     .bar-values+span { font-family:var(--mono); }
     .compact .meter-body:has(.meter-data:only-child) { grid-template-columns:var(--data-width) !important; }
     .compact .meter-body:has(.meter-housing:only-child) { grid-template-columns:162px !important; }
-    .settings-panel .limit-value { width:96px; border-radius:5px; padding:5px; }
     .settings-panel [data-page="Setups"] .settings-options { display:flex; gap:5px; }
     .settings-panel [data-page="Setups"] button { font-size:11px; padding-inline:6px; }
     .settings-panel [data-page="Setups"] .settings-options button { flex:auto; }
@@ -285,11 +284,6 @@
     .zone-list { display:flex; gap:3px; }
     .settings-panel .zone-list button { padding:2px 0; flex:1; font-size:11px; border-top:7px solid var(--swatch); }
     .zone-list [data-enabled=false]:not([aria-pressed=true]) { opacity:.62; }
-    .zone-entry { width:70px; padding:4px; border-radius:5px; }
-    .settings-panel [data-page=Palette] .settings-options { display:flex; gap:4px; }
-    [data-page=Palette] .settings-options button { flex:1; padding-inline:3px; font-size:11px; }
-    .review-nav { display:flex; gap:6px; }
-    .settings-panel .review-nav button { flex:1; padding:3px; min-height:22px; font-size:11px; }
     .result-badge,.gain-grid > div,.event-actions { display:flex; justify-content:space-between; align-items:center; gap:5px; }
     .result-badge span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
     .result-badge strong { flex-shrink:0; }
@@ -742,7 +736,6 @@
     }
     .control-bar button.gear { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; }
     .control-bar button.gear[aria-expanded="true"] { border-color: var(--footer-focus); }
-    .settings-panel .settings-choice { display: flex; align-items: center; justify-content: space-between; }
     .settings-range { display: grid; grid-template-columns: 1fr auto; row-gap: 6px; font-weight: 500; }
     .settings-range output { color: var(--footer-ink); font-variant-numeric: tabular-nums; }
     .settings-panel .settings-range input {
@@ -752,7 +745,6 @@
     .history-settings, .settings-options { display: flex; align-items: center; gap: 6px; }
     .history-settings { margin-left: auto; }
     .settings-choice.settings-theme { padding-top: 10px; border-top: 1px solid var(--footer-border); }
-    .settings-panel .settings-choice select { min-width: 94px; }
     .settings-panel #reference-profile { min-width: 0; }
     .target-shortcut { font-variant-numeric: tabular-nums; position:relative; overflow:visible; }
     .preset-info { display:none; position:fixed; z-index:30; right:12px; bottom:48px;
@@ -837,15 +829,12 @@
       .meter-mode::before { transition: transform 220ms cubic-bezier(.18, .8, .25, 1); }
       .control-bar .meter-mode button { transition: color 150ms ease, background-color 150ms ease, transform 110ms ease; }
     }
-    .control-bar .custom-target { width: 65px; min-height: 28px; padding: 3px 4px; border-radius: 4px; font-size: 11px; }
 
     .workspace { grid-template-rows: minmax(0, 1fr); }
 
     /* ===== Tools and compact view ===== */
     .control-bar { gap: 8px; }
-    .settings-panel .switch { min-width: 46px; }
     .settings-panel .preset-name { width: 0; min-width: 0; flex: 1; padding: 6px; border-radius: 5px; }
-    .settings-panel #reference-profile { max-width: 195px; }
     .section-title { padding-top: 10px; border-top: 1px solid var(--footer-border); }
     .readings-table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 12px; width: 100%; }
     .readings-table :is(td, th) { padding: 7px 2px; text-align: right; border-bottom: 1px solid var(--footer-border); }
@@ -898,7 +887,7 @@
     /* Settings and tools share a viewport-height drawer. Only the content scrolls. */
     .settings-panel {
       --inset: 16px;
-      --spacing: clamp(14px, calc(3.6dvh / var(--panel-zoom)), 28px);
+      --spacing: clamp(12px, calc(2.75dvh / var(--panel-zoom)), 18px);
       position: fixed; inset: 0 0 0 auto; z-index: 8;
       zoom: calc(var(--panel-zoom) / var(--ui-zoom));
       width: min(330px, 100%); overflow: hidden;
@@ -910,64 +899,170 @@
     }
     .compact .settings-panel { width: min(338px,100%); }
     .settings-panel header {
-      display: grid; place-items: center; height: 44px;
+      display: flex; align-items: center; gap: 8px; height: 45px; padding: 0 12px 0 var(--inset);
       background: var(--footer-control); border-bottom: 1px solid var(--footer-border);
+    }
+    .drawer-sections { display: flex; gap: 16px; height: 100%; margin-right: auto; }
+    .settings-panel header button { background: transparent; border: 0; padding: 0; min-height: 28px; }
+    .settings-panel .drawer-sections button {
+      position: relative; color: inherit; background: none;
+      font-size: 13px; opacity: .72; border-radius: 0; outline-offset: -2px;
+    }
+    .settings-panel .drawer-sections button[aria-pressed=true] { opacity: 1; color: var(--footer-focus); }
+    .drawer-sections button[aria-pressed=true]::after {
+      content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: currentColor;
+    }
+    .settings-panel header .drawer-index-toggle {
+      display: flex; gap: 5px; align-items: center; font-size: 12px;
+      padding-inline: 7px; border-radius: 6px;
+    }
+    .settings-panel .drawer-index-toggle[aria-expanded=true] {
+      background: var(--footer-active); color: var(--footer-active-ink);
     }
     .settings-panel :is(.panel-close,.page-step) {
       display: grid; place-items: center; padding: 0; width: 30px; height: 30px;
-      border-radius: 50%; border: 0; color: var(--footer-ink); background: var(--footer-bg);
+      border-radius: 50%; border: 0; color: var(--footer-ink); background: var(--footer-control);
     }
-    .settings-panel :is(.panel-close,.page-step):hover {
+    .settings-panel .panel-close { background: var(--footer-bg); }
+    .settings-panel :is(.panel-close,.page-step,.drawer-index-toggle):hover {
       background: var(--footer-active); color: var(--footer-active-ink);
     }
-    .settings-panel .panel-pages { margin: 12px var(--inset) 6px; }
+    .settings-panel .panel-pages { margin: 12px var(--inset) 5px; }
     .page-heading {
-      display: grid; grid-template-columns: 30px minmax(0,1fr) 30px; align-items: center;
-      gap: 5px; padding: 4px; background: var(--footer-control); border-radius: 20px;
+      display: grid; grid-template-columns: 30px minmax(0,1fr) 30px; align-items: center; gap: 5px;
     }
     .page-heading strong {
-      font-size: 16px; line-height: 1.2; font-weight: 600; text-align: center;
+      font-size: 16px; line-height: 1.18; font-weight: 600; text-align: center;
       overflow-wrap: anywhere; text-wrap: balance;
     }
     .page-indicators { display: flex; justify-content: center; }
     .page-indicators .page-dot {
-      flex: 0 1 12px; min-width: 0; min-height: 22px; padding: 0;
-      background: none; border: 0; border-radius: 3px; outline-offset: -1px;
+      flex: 0 0 18px; min-height: 21px; padding: 0;
+      background: none; border: 0; border-radius: 4px; outline-offset: -1px;
     }
     .page-dot i {
-      display: block; width: 5px; height: 5px; margin: auto; border-radius: 50%;
+      display: block; width: 5px; height: 5px; margin: auto; border-radius: 4px;
       background: currentColor; opacity: .32;
     }
-    .page-dot:hover i { opacity: .8; }
-    .page-dot[aria-current] i { background: var(--footer-focus); opacity: 1; transform: scale(1.5); }
+    .page-dot:hover i { opacity: .85; }
+    .page-dot[aria-current] i { width: 14px; background: var(--footer-focus); opacity: 1; }
     .settings-panel .tool-tabs {
       display: flex; background: var(--footer-control); padding: 2px;
-      margin: 0 var(--inset); border-radius: 20px;
+      margin: 0 var(--inset); border-radius: 9px;
     }
-    .settings-panel .tool-tabs button {
-      flex: 1; min-width: 0; padding: 4px 2px; border-radius: 18px; min-height: 30px;
+    .settings-panel :is(.tool-tabs,.index-tabs) button {
+      flex: 1 1 auto; min-width: 0; padding: 4px; border-radius: 7px; min-height: 30px;
       font-size: 12px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere;
       border: 0; outline-offset: -2px;
     }
-    .settings-panel .tool-tabs button[aria-pressed=false] { background: transparent; }
-    .settings-panel .tool-tabs button[aria-pressed=false]:hover { color: var(--footer-focus); }
+    .settings-panel :is(.tool-tabs,.index-tabs) button[aria-pressed=false] { background: transparent; }
+    .settings-panel :is(.tool-tabs,.index-tabs,.drawer-sections) button[aria-pressed=false]:hover {
+      opacity: 1; color: var(--footer-focus);
+    }
+    .drawer-index {
+      grid-row: 2 / -1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+      padding: 6px var(--inset) 10px;
+    }
+    .index-group { padding: 5px 0; }
+    .settings-panel .index-heading {
+      display: flex; align-items:center; gap: 8px; width: 100%; min-height: 22px;
+      padding: 0; border: 0; background: none; color: var(--footer-ink); text-align: start;
+      font-size: 13px; font-weight: 650; line-height: 1.2; white-space: normal;
+    }
+    .index-heading svg { display: block; color: var(--footer-focus); flex: none; }
+    .drawer-index.text-only .index-tabs { padding-left: 0; }
+    .index-heading::after { content: ''; flex: 1; height: 1px; background: var(--footer-border); }
+    .settings-panel .index-heading:hover { color: var(--footer-focus); }
+    .index-tabs { display: flex; align-items: stretch; gap: 4px; padding-left: 17px; }
+    .settings-panel .index-tabs button {
+      flex: 0 1 auto; padding: 3px 7px; min-height: 26px; font-weight: 500; border-radius: 5px;
+    }
+    .settings-panel .index-tabs button[aria-pressed=false] {
+      color: color-mix(in srgb, var(--footer-ink) 80%, var(--footer-bg));
+    }
+    .settings-panel .index-tabs button[aria-pressed=false]:hover {
+      background: var(--footer-control); color: var(--footer-focus);
+    }
+    .settings-panel .index-tabs button[aria-pressed=true] { font-weight: 650; }
+    .settings-panel .panel-body[hidden] { display: none; }
+    /* A shared baseline and right edge for settings and tool controls. */
     .settings-panel .panel-body {
+      --field-width: 142px;
+      --number-width: 88px;
+      --row-height: 32px;
       min-height: 0; display: flex; flex-direction: column; gap: var(--spacing);
-      padding: calc(var(--spacing) + 5px) var(--inset) var(--inset);
+      padding: calc(var(--spacing) + 3px) var(--inset) var(--inset);
       overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin;
     }
-    .panel-body:has(> :nth-child(n+6)) { --spacing: clamp(9px, calc(2.4dvh / var(--panel-zoom)), 20px); }
-    .panel-body .settings-range { row-gap: 7px; }
+    .panel-body > * { flex-shrink: 0; }
+    .panel-body:has(> :nth-child(n+6)), .panel-body:has(.control-section) {
+      --spacing: clamp(9px, calc(1.8dvh / var(--panel-zoom)), 14px);
+    }
+    .settings-panel .control-section {
+      min-width: 0; display: flex; flex-direction: column; gap: var(--spacing);
+      margin: 0; border: none; padding: 0;
+    }
+    .control-caption {
+      display: flex; align-items: center; gap: 8px; margin: 0;
+      font-size: 12px; line-height: 16px; font-weight: 650; color: var(--footer-focus);
+    }
+    .control-caption::after { content: ''; flex: 1; height: 1px; background: var(--footer-border); }
+    .settings-panel .settings-choice {
+      display: flex; gap: 9px; align-items: center; justify-content: space-between;
+      min-height: var(--row-height); line-height: 1.35; overflow-wrap: anywhere;
+    }
+    .panel-body .settings-range { row-gap: 5px; }
     .panel-body .settings-range output { font-weight: 600; color: var(--footer-focus); }
-    .panel-body > :is(button,select), .panel-body .settings-choice :is(button,select),
-    .panel-body .settings-options button { min-height: 32px; font-size: 12px; border-radius: 7px; }
+    .panel-body > :is(button,select), .control-section > :is(button,select),
+    .panel-body .settings-choice :is(button,select), .panel-body .settings-options button,
+    .settings-panel .panel-body input:not([type=range],[type=file],[type=checkbox]) {
+      min-height: var(--row-height); font-size: 12px; border-radius: 7px;
+    }
+    .panel-body :is(.settings-choice,.settings-options) button:not(.switch),
+    .panel-body > button:not(.output-path), .control-section > button {
+      min-width: 0; white-space: normal; line-height: 1.25; overflow-wrap: anywhere;
+    }
+    .settings-panel .settings-choice select {
+      width: var(--field-width); max-width: 56%; flex: none; padding-inline: 6px;
+      text-overflow: ellipsis;
+    }
+    .settings-panel .panel-body :is(.limit-value,.custom-target,.zone-entry,.export-field[type=number],.report-width,.window-ms input) {
+      width: var(--number-width); text-align: right; padding: 4px 6px; font-variant-numeric: tabular-nums;
+    }
+    .settings-panel .settings-choice .switch { min-width: 50px; flex: none; }
+    .settings-panel .band-edge { gap: 6px; }
+    .settings-panel .band-edge > button { margin-left: auto; flex: 0 0 48px; padding-inline: 3px; }
+    .settings-panel .band-edge .zone-entry { flex: none; }
+    .settings-panel .settings-choice :is(.window-ms,.tint-pick) { flex: none; }
+    .settings-panel .tint-pick { width: var(--field-width); gap: 6px; }
+    .settings-panel .tint-pick input[type=color] { width: 48px; }
+    .settings-panel .tint-pick input:not([type=color]) { width: var(--number-width); }
+    .window-ms { display: inline-grid; grid-template-columns: var(--number-width) 21px; align-items: center; gap: 6px; }
+    .window-ms input:invalid { outline: 1px solid currentColor; }
+    .settings-panel .window-actions button { flex: 1; }
+    .settings-panel .panel-body :is(.settings-choice,.settings-range):has(> :disabled:not(.zone-entry),> .window-ms input:disabled,> .tint-pick input:disabled),
+    .settings-panel .panel-body .settings-choice:has(> button:enabled) .zone-entry:disabled,
+    .control-section:disabled > .zone-list { opacity: .50; }
+    .settings-panel .panel-body :disabled { cursor: default; }
+    .settings-panel .settings-choice > button:disabled, .control-section:disabled .zone-list button:disabled {
+      opacity: 1;
+    }
+    .settings-panel .panel-body :is(input,select):disabled { color: inherit; opacity: 1; }
+    .settings-panel .panel-body :is(select,input):disabled:hover { border-color: var(--footer-control-border); }
+    .settings-panel .panel-body input[type=range]:disabled { accent-color: var(--footer-control-border); }
     .settings-panel .readings-table :is(th,td) { padding-block: 5px; }
-
-    /* Localized controls keep the same panel and meter footprint. */
-    #ui-language { min-width: 128px; }
-    .settings-panel .settings-choice { gap: 5px; }
-    .settings-panel .settings-choice select { max-width: 58%; }
-    .settings-panel .panel-body > * { flex-shrink: 0; }
+    .settings-panel [data-page=Compare] .readings-table :is(th,td) { padding-block: 3px; }
+    .settings-panel .panel-body[data-page=Alerts] { --spacing: 8px; padding-bottom: 10px; }
+    .settings-panel .limits-heading { font-weight: 600; color: var(--footer-focus); }
+    .settings-panel .limits-heading select { color: var(--footer-ink); }
+    .limit-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+    .limit-pair label { display: grid; gap: 4px; font-size: 12px; align-content: end; }
+    .settings-panel .panel-body .limit-pair .limit-value { width: 100%; min-width: 0; }
+    .settings-panel .panel-body[data-page=Alerts] .settings-range { row-gap: 3px; }
+    .settings-panel :is([data-page=Reset],[data-page=Windows],[data-page=Files]) .subtle { line-height: 1.4; }
+    .settings-panel .panel-body .settings-choice #reference-profile { width: 64%; max-width: 195px; }
+    .settings-panel .panel-body #qc-rule { width: 68%; max-width: 200px; }
+    .settings-panel .window-actions :is(button,select) { min-width: 0; }
     html:not(:lang(en)) .meter-data h2 { letter-spacing: .06em; }
     html:is(:lang(ja),:lang(uk),:lang(fr)) .compact .control-bar :is(.mini-switch,.tools-open,.reset) {
       padding-inline: 4px; font-size: 11px;
@@ -975,14 +1070,9 @@
     .history-range { white-space: nowrap; }
     .control-bar .duration-input { width: 106px; }
 
-    .window-ms { display:inline-flex; align-items:center; gap:6px; }
-    .window-ms input { width:76px; text-align:right; font-variant-numeric:tabular-nums; }
-    .window-ms input:invalid { outline:1px solid currentColor; }
-    .settings-panel .window-actions button { flex:1; }
     .settings-panel .memory-slot span { flex:1; min-width:0; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
     .settings-panel .memory-slot button { flex:none; }
     .settings-panel [data-page="Speech"] .readings-table :is(th,td) { padding-block:3px; }
-    .settings-panel [data-page="Graph"] select { max-width:55%; }
 /* ===== UI scaling, Mini focus and file controls ===== */
     .console[data-scale], .console.compact[data-scale] {
       width:calc(100vw / var(--ui-zoom)); height:calc(100dvh / var(--ui-zoom));
@@ -997,23 +1087,18 @@
     .compact[data-focus=peakMax] [data-peak=TP] {
       color:var(--accent);
     }
-    #analysis-db { width:80px; }
     #choose-folder { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
     .settings-panel .export-formats { display:flex; gap:4px; }
     .settings-panel .export-formats button { padding:0 6px; flex:1; }
     .settings-panel .logo-controls { align-items:center; gap:8px; }
-    .settings-panel [data-page="Normalize"] #run-normalize { flex:1.75; white-space:normal; }
-    .settings-panel [data-page="Wav"] .settings-choice select { max-width:61%; }
     .settings-panel .delivery-options button { white-space:normal; line-height:1.15; }
     .settings-panel .export-field { font:12px var(--mono,monospace); min-width:0; width:142px;
       text-align:right; padding:5px; border:1px solid var(--footer-control-border); border-radius:5px;
       color:var(--footer-ink); background:var(--footer-control); }
-    .settings-panel .export-field[type=number] { width:88px; }
     .settings-panel .delivery-options { display:flex; gap:5px; }
     .settings-panel .delivery-options button { flex:1; min-width:0; padding:4px; font-size:11px; }
     .settings-panel .delivery-options button[aria-pressed=true] { color:var(--footer-active-ink); background:var(--footer-active); }
     .settings-panel .output-path { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
-    .settings-panel .panel-body[data-page="Quality"] .settings-choice select { max-width:72%; }
     .settings-panel .time-error { color:var(--peak-alert); font-size:11px; }
     .logo-controls img { max-width:88px; max-height:32px; }
     .settings-panel .panel-body .file-drop { padding:11px 6px; }
@@ -1057,6 +1142,49 @@ const LANGUAGES = {
   ko: '한국어', fr: 'Français', uk: 'Українська',
 };
 const MESSAGES = {
+  // ===== Settings and tools navigation =====
+  disableLimits: {"en":"Disable limits","zh-CN":"停用限值","zh-TW":"停用限值","ja":"制限を無効化","ko":"한계값 끄기","fr":"Désactiver les seuils","uk":"Вимкнути межі"},
+  defaultLimits: {"en":"Restore defaults","zh-CN":"恢复默认限值","zh-TW":"還原預設限值","ja":"既定値に戻す","ko":"기본값 복원","fr":"Seuils par défaut","uk":"Типові межі"},
+  navAlerts: {"en": "Alerts & limits", "zh-CN": "警示与限值", "zh-TW": "警示與限值", "ja": "警告としきい値", "ko": "경고 및 한계값", "fr": "Alertes et seuils", "uk": "Сигнали й межі"},
+  navInputWindows: {"en": "Windows & input", "zh-CN": "测量窗口与输入", "zh-TW": "量測視窗與輸入", "ja": "測定窓と入力", "ko": "측정 구간 및 입력", "fr": "Fenêtres et entrée", "uk": "Вікна та вхід"},
+  navHistory: {"en": "Reset & storage", "zh-CN": "重置与保存", "zh-TW": "重設與儲存", "ja": "リセットと保存", "ko": "초기화 및 저장", "fr": "Remise à zéro et stockage", "uk": "Скидання й зберігання"},
+  navFileAnalysis: {"en": "Audio files", "zh-CN": "音频文件", "zh-TW": "音訊檔案", "ja": "音声ファイル", "ko": "오디오 파일", "fr": "Fichiers audio", "uk": "Аудіофайли"},
+  navAB: {"en": "A/B comparison", "zh-CN": "A/B 对比", "zh-TW": "A/B 比較", "ja": "A/B 比較", "ko": "A/B 비교", "fr": "Comparaison A/B", "uk": "Порівняння A/B"},
+  navCSV: {"en": "Timecode & interval", "zh-CN": "时间码与间隔", "zh-TW": "時間碼與間隔", "ja": "タイムコードと間隔", "ko": "타임코드 및 간격", "fr": "Timecode et intervalle", "uk": "Таймкод та інтервал"},
+  limitNote: {"en": "Limits also apply to delivery checks when highlighting is off.", "zh-CN": "关闭高亮后，交付检查仍使用这些限值。", "zh-TW": "關閉醒目提示後，交付檢查仍會套用這些限值。", "ja": "強調表示をオフにしても、納品チェックにはこのしきい値が適用されます。", "ko": "강조 표시를 꺼도 납품 검사에는 이 한계값이 적용됩니다.", "fr": "Même sans surbrillance, ces seuils servent au contrôle de livraison.", "uk": "Навіть без підсвічування ці межі діють під час перевірки перед здачею."},
+  manualColorsHint: {"en": "Turn off automatic colors to edit the bands.", "zh-CN": "关闭自动配色后可编辑各区间。", "zh-TW": "關閉自動配色後，即可編輯各區間。", "ja": "自動配色をオフにすると、各範囲を編集できます。", "ko": "자동 색상을 끄면 각 구간을 편집할 수 있습니다.", "fr": "Désactivez les couleurs automatiques pour modifier les plages.", "uk": "Вимкніть автоматичні кольори, щоб редагувати діапазони."},
+  useCustomHint: {"en": "Choose two colors or bands to adjust the fill.", "zh-CN": "选择双色或阈值分区后可调整填色。", "zh-TW": "選擇雙色或閾值分區後，即可調整填色。", "ja": "「2 色」または色分けを選ぶと塗りを調整できます。", "ko": "두 가지 색상 또는 색상 구간을 선택하면 채우기를 조절할 수 있습니다.", "fr": "Choisissez deux couleurs ou des plages pour régler le remplissage.", "uk": "Виберіть два кольори або діапазони для налаштування заливки."},
+  navIndex: {"en": "Index", "zh-CN": "目录", "zh-TW": "目錄", "ja": "目次", "ko": "목차", "fr": "Index", "uk": "Зміст"},
+  navTargets: {"en": "Targets & alerts", "zh-CN": "目标与警示", "zh-TW": "目標與警示", "ja": "目標と警告", "ko": "목표 및 경고", "fr": "Cibles et alertes", "uk": "Цілі й попередження"},
+  navTarget: {"en": "Target", "zh-CN": "目标", "zh-TW": "目標", "ja": "目標", "ko": "목표", "fr": "Cible", "uk": "Ціль"},
+  navPresets: {"en": "Presets", "zh-CN": "完整预设", "zh-TW": "完整預設", "ja": "プリセット", "ko": "프리셋", "fr": "Préréglages", "uk": "Пресети"},
+  navLoudness: {"en": "Loudness meter", "zh-CN": "响度表", "zh-TW": "響度表", "ja": "ラウドネスメーター", "ko": "라우드니스 미터", "fr": "Mesure de sonie", "uk": "Вимірювання гучності"},
+  inputSection: {"en": "Input calibration", "zh-CN": "输入校准", "zh-TW": "輸入校準", "ja": "入力の校正", "ko": "입력 보정", "fr": "Étalonnage de l’entrée", "uk": "Калібрування входу"},
+  navDynamics: {"en": "Dynamics & dialogue", "zh-CN": "动态与对白", "zh-TW": "動態與對白", "ja": "ダイナミクスと台詞", "ko": "다이내믹스 및 대사", "fr": "Dynamique et voix", "uk": "Динаміка й діалоги"},
+  navAnalysis: {"en": "Analysis", "zh-CN": "分析", "zh-TW": "分析", "ja": "解析", "ko": "분석", "fr": "Analyse", "uk": "Аналіз"},
+  navSpeech: {"en": "Dialogue", "zh-CN": "对白", "zh-TW": "對白", "ja": "台詞", "ko": "대사", "fr": "Dialogue", "uk": "Діалоги"},
+  navBands: {"en": "Bands", "zh-CN": "色阶", "zh-TW": "色階", "ja": "色分け", "ko": "색상 구간", "fr": "Plages", "uk": "Діапазони"},
+  navScale: {"en": "Scale", "zh-CN": "刻度", "zh-TW": "刻度", "ja": "目盛り", "ko": "눈금", "fr": "Échelle", "uk": "Шкала"},
+  navClock: {"en": "Clock", "zh-CN": "时钟", "zh-TW": "時鐘", "ja": "時間表示", "ko": "시간 표시", "fr": "Horloge", "uk": "Час"},
+  navGraph: {"en": "History graph", "zh-CN": "历史曲线", "zh-TW": "歷史曲線", "ja": "履歴グラフ", "ko": "기록 그래프", "fr": "Historique", "uk": "Графік історії"},
+  navLines: {"en": "Traces", "zh-CN": "曲线样式", "zh-TW": "曲線樣式", "ja": "線の表示", "ko": "곡선 스타일", "fr": "Courbes", "uk": "Криві"},
+  navBackdrop: {"en": "Background", "zh-CN": "背景", "zh-TW": "背景", "ja": "背景", "ko": "배경", "fr": "Fond", "uk": "Тло"},
+  navFill: {"en": "Fill", "zh-CN": "填色", "zh-TW": "填色", "ja": "塗りつぶし", "ko": "채우기", "fr": "Remplissage", "uk": "Заливка"},
+  navTone: {"en": "Tuning", "zh-CN": "色调", "zh-TW": "色調", "ja": "色調", "ko": "색조", "fr": "Réglages", "uk": "Відтінки"},
+  navUI: {"en": "Interface", "zh-CN": "界面", "zh-TW": "介面", "ja": "インターフェース", "ko": "인터페이스", "fr": "Interface", "uk": "Інтерфейс"},
+  navGeneral: {"en": "General", "zh-CN": "常规", "zh-TW": "一般", "ja": "一般", "ko": "일반", "fr": "Général", "uk": "Загальні"},
+  navModules: {"en": "Modules", "zh-CN": "模块", "zh-TW": "模組", "ja": "モジュール", "ko": "모듈", "fr": "Modules", "uk": "Модулі"},
+  navZoom: {"en": "Sizing", "zh-CN": "缩放", "zh-TW": "縮放", "ja": "倍率", "ko": "배율", "fr": "Échelle", "uk": "Масштаб"},
+  navText: {"en": "Text & FPS", "zh-CN": "文字与帧率", "zh-TW": "文字與幀率", "ja": "文字・FPS", "ko": "글자·FPS", "fr": "Texte et IPS", "uk": "Текст і FPS"},
+  navMemory: {"en": "Graph memory", "zh-CN": "曲线存档", "zh-TW": "曲線封存", "ja": "グラフ保存", "ko": "그래프 보관함", "fr": "Graphes", "uk": "Архів"},
+  navStats: {"en": "Statistics & A/B", "zh-CN": "统计与对比", "zh-TW": "統計與比較", "ja": "統計と A/B 比較", "ko": "통계 및 A/B 비교", "fr": "Statistiques et A/B", "uk": "Статистика й A/B"},
+  navGain: {"en": "Gain", "zh-CN": "增益建议", "zh-TW": "增益建議", "ja": "ゲイン予測", "ko": "게인 예측", "fr": "Gain", "uk": "Підсилення"},
+  navEvents: {"en": "Events", "zh-CN": "超标事件", "zh-TW": "超標事件", "ja": "超過箇所", "ko": "초과 구간", "fr": "Dépassements", "uk": "Перевищення"},
+  navExport: {"en": "Export", "zh-CN": "导出", "zh-TW": "匯出", "ja": "書き出し", "ko": "내보내기", "fr": "Export", "uk": "Експорт"},
+  navOutput: {"en": "Output", "zh-CN": "输出", "zh-TW": "輸出", "ja": "出力", "ko": "출력", "fr": "Sortie", "uk": "Вивід"},
+  navLayout: {"en": "Layout", "zh-CN": "版式", "zh-TW": "版面", "ja": "レイアウト", "ko": "레이아웃", "fr": "Mise en page", "uk": "Макет"},
+  navQC: {"en": "Checks", "zh-CN": "质检", "zh-TW": "檢查", "ja": "チェック", "ko": "검사", "fr": "Contrôle", "uk": "Перевірка"},
+
   // ===== Delivery, scale and export settings =====
   tpScale12: {"en": "True peak scale", "zh-CN": "真峰值刻度", "zh-TW": "真峰值刻度", "ja": "トゥルーピークの目盛り", "ko": "트루 피크 눈금", "fr": "Échelle des crêtes vraies", "uk": "Шкала істинних піків"},
   offset12: {"en": "Scale offset", "zh-CN": "刻度偏移", "zh-TW": "刻度偏移", "ja": "目盛りのオフセット", "ko": "눈금 오프셋", "fr": "Décalage de l’échelle", "uk": "Зсув шкали"},
@@ -1570,27 +1698,6 @@ const MESSAGES = {
     ja: "音声分析と書き出し", ko: "오디오 분석 및 내보내기",
     fr: "Audio et export", uk: "Аудіо й експорт"
   },
-  loudRms: {
-    en: "Loudness & RMS-M", 'zh-CN': "响度与 RMS-M", 'zh-TW': "響度與 RMS-M",
-    ja: "ラウドネスと RMS-M", ko: "라우드니스 및 RMS-M",
-    fr: "Sonie et RMS-M", uk: "Гучність і RMS-M"
-  },
-  otherStats: {
-    en: "RMS-S, TP & PSR", 'zh-CN': "RMS-S、TP 与 PSR", 'zh-TW': "RMS-S、TP 與 PSR",
-    ja: "RMS-S、TP、PSR", ko: "RMS-S, TP 및 PSR",
-    fr: "RMS-S, TP et PSR", uk: "RMS-S, TP та PSR"
-  },
-  loudPSR: {
-    en: "Loudness & PSR", 'zh-CN': "响度与 PSR", 'zh-TW': "響度與 PSR",
-    ja: "ラウドネスと PSR", ko: "라우드니스 및 PSR",
-    fr: "Sonie et PSR", uk: "Гучність і PSR"
-  },
-  plrMax: {
-    en: "PLR & maxima", 'zh-CN': "PLR 与最大值", 'zh-TW': "PLR 與最大值",
-    ja: "PLR と最大値", ko: "PLR 및 최댓값",
-    fr: "PLR et maximums", uk: "PLR і максимуми"
-  },
-
   // Measurement settings and presets
   on: { en: "On", 'zh-CN': "开", 'zh-TW': "開", ja: "オン", ko: "켬", fr: "Oui", uk: "Увімк." },
   off: { en: "Off", 'zh-CN': "关", 'zh-TW': "關", ja: "オフ", ko: "끔", fr: "Non", uk: "Вимк." },
@@ -7201,7 +7308,7 @@ const checkMark={passedCheck:'✓',failedCheck:'×',pendingCheck:'…'};
 function showBounds({lo,hi},number){
   return finite(lo)&&finite(hi)?number(lo)+' … '+number(hi):finite(lo)?'≥ '+number(lo):'≤ '+number(hi);
 }
-function DeliveryPanel({data,gain,onPage}){
+function DeliveryPanel({data,gain}){
   const {t,fixed,tickLabel}=useLocale();
   const r=reviewMeasurements(data);
   if(gain)return h(React.Fragment,null,
@@ -7215,7 +7322,6 @@ function DeliveryPanel({data,gain,onPage}){
       h('tbody',null,r.rows.map(row=>h('tr',{key:row.key,title:t(row.label)+' · '+row.unit,'data-status':row.status},
         h('th',null,t(row.label)),h('td',{title:fixed(row.x,6)+' '+row.unit},fixed(row.x,2)),h('td',null,showBounds(row,tickLabel)),
         h('td',{'aria-label':t(row.status)},checkMark[row.status])))))),
-    h('div',{className:'review-nav'},['Gain','Events'].map(key=>h('button',{key,onClick:()=>onPage(key)},t(key)+' ›'))),
     h('p',{className:'subtle'},t(r.rows.length?'checkHint':'noBounds')));
 }
 
@@ -7320,7 +7426,7 @@ function EventsPanel({data,locate}){
 
 function reportText(data,{ t, layoutName, meterNumber, fixed, number }) {
   const {profile,stats,dynamics,layout,name,sampleRate,points,banks}=data;
-  const lines=['Loudness Trace  ·  v0.1.16',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
+  const lines=['Loudness Trace  ·  v0.1.17',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
     t('target')+' '+number(profile.lufs)+' LUFS  ·  '+number(profile.peak)+' dBTP',
     t('inputGain')+' '+fixed(data.inputGain??0)+' dB',
     t('measuredTo',{time:timecode(points.at(-1)?.elapsed??points.at(-1)?.time)}),''];
@@ -7361,7 +7467,7 @@ function reportText(data,{ t, layoutName, meterNumber, fixed, number }) {
   }
   return new Blob([lines.join('\r\n')],{type:'text/plain;charset=utf-8'});
 }
-function ToolPanel({page, second, data, onMemory, onCopy, onLocate, onFile, onExport, onLive, onReports, onNormalize, onCode}) {
+function ToolPanel({page, data, onCopy, onLocate, onFile, onExport, onLive, onReports, onNormalize, onCode}) {
   const { t, meterNumber, fixed } = useLocale();
   const {banks,stats,timeMode,offset,file,points,name,compact}=data;
   function location(item){
@@ -7372,7 +7478,7 @@ function ToolPanel({page, second, data, onMemory, onCopy, onLocate, onFile, onEx
   if(page==='Compare')return h(React.Fragment,null,
     h('table',{className:'readings-table'},
       h('thead',null,h('tr',null,[t('measure'),'A','B','B − A'].map(s=>h('th',{key:s},s)))),
-      h('tbody',null,(second?MEASURES.slice(5):MEASURES.slice(0,5)).map(([title,key,unit])=>{
+      h('tbody',null,MEASURES.map(([title,key,unit])=>{
         const [a,b]=banks.map(d=>metric(d,key)), delta=Math.abs(b-a)<.05?0:b-a;
         return h('tr',{key},h('th',{title:unit},t(title)),h('td',null,meterNumber(a)),h('td',null,meterNumber(b)),
           h('td',{className:'difference',title:unit==='dBTP'?'dB':'LU'},(delta>0?'+':'')+fixed(delta)));
@@ -7381,7 +7487,7 @@ function ToolPanel({page, second, data, onMemory, onCopy, onLocate, onFile, onEx
   if(page==='Extrema')return h(React.Fragment,null,
     h('table',{className:'readings-table'},
       h('thead',null,h('tr',null,['',t('min'),t('max')].map(v=>h('th',{key:v},v)))),
-      h('tbody',null,(second?FIELDS.slice(3):FIELDS.slice(0,3)).map(item=>h('tr',{key:item.key},h('th',{title:t(item.label)+' · '+item.unit},item.short),
+      h('tbody',null,FIELDS.map(item=>h('tr',{key:item.key},h('th',{title:t(item.label)+' · '+item.unit},item.short),
         ['min','max'].map(k=>{
           const entry=stats?.[item.key]?.[k];
           return h('td',{key:k},fixed(entry?.value),location(entry));
@@ -7398,8 +7504,7 @@ function ToolPanel({page, second, data, onMemory, onCopy, onLocate, onFile, onEx
       h('button',{key:type,disabled:!points.length,onClick:()=>onExport(type)},t(type)))),
     h('div',{className:'settings-options window-actions'},
       h('button',{className:'copy-report',disabled:!points.length,onClick:onCopy},t('copyResults')),
-      h('button',{id:'graph-memory',onClick:onMemory},t('graphMemory')),
-      h('button',{id:'reports-link',onClick:onReports,title:t('reportOptions'),'aria-label':t('reportOptions')},'…')));
+      h('button',{id:'reports-link',onClick:onReports,title:t('reportOptions')},t('reportOptions'))));
 }
 
 // ===== Portable graph memory (.ltgraph) =====
@@ -8020,8 +8125,9 @@ function Calibration({gain,setPreference,file}){
   const db=Math.round(Number(value.trim().replace(',','.'))*10)/10;
   return h(React.Fragment,null,
     h('label',{className:'settings-choice'},t('inputGain'),
-      h('input',{id:'analysis-db',type:'number',step:.1,min:-60,max:60,value,onChange:e=>edit(e.target.value)}),'dB'),
-    h('div',{className:'settings-options'},
+      h('span',{className:'window-ms'},h('input',{id:'analysis-db',type:'number',step:.1,min:-60,max:60,value,
+        'aria-label':t('inputGain'),onChange:e=>edit(e.target.value)}),'dB')),
+    h('div',{className:'settings-options window-actions'},
       h('button',{onClick:()=>edit('0')},'0 dB'),
       h('button',{id:'apply-gain',disabled:!value.trim()||!finite(db)||Math.abs(db)>60||gain===db,
         onClick:()=>setPreference('inputGain',db)},t('applyWindow'))),
@@ -8054,14 +8160,14 @@ function ReportRange({data,q,update,t,toggle}){
     update({range:{from,to},rangeOn:true});setDraft({});fail(false);
   }
   const flag=k=>toggle(t(k+'12'),k,q[k],()=>update({[k]:!q[k]}));
-  return h(React.Fragment,null,flag('rangeOn'),flag('rangeSync'),
+  return h(React.Fragment,null,flag('rangeOn'),toggle(t('rangeSync12'),'rangeSync',q.rangeSync,()=>update({rangeSync:!q.rangeSync}),!q.rangeOn),
     ...['from','to'].map(k=>h('label',{className:'settings-choice',key:k},t(k+'12'),
-      h('input',{className:'export-field',id:'range-'+k,spellCheck:false,value:value(k),
+      h('input',{className:'export-field',id:'range-'+k,spellCheck:false,value:value(k),disabled:!q.rangeOn,
         onChange:e=>{fail(false);setDraft({...draft,[k]:e.target.value});},
         onKeyDown:e=>{if(e.key==='Enter')apply();}}))),
     h('div',{className:'delivery-options'},
       h('button',{id:'sync-range',disabled:!(b.to>b.from),onClick:sync},t('sync12')),
-      h('button',{id:'apply-range',disabled:!(b.to>b.from),onClick:apply},t('apply12'))),
+      h('button',{id:'apply-range',disabled:!q.rangeOn||!(b.to>b.from),onClick:apply},t('apply12'))),
     h('output',{className:error?'time-error':'subtle'},error?t('badRange12'):tcLabel(mode,t)+' · '+label(b.from)+' – '+label(b.to)));
 }
 function DeliveryQuality({q,update,t,toggle}){
@@ -8080,7 +8186,7 @@ function DeliveryQuality({q,update,t,toggle}){
       if(key==='diaS'){if(j)min=values[0];else max=values[1];}
       const unit=key==='ebuTp'?'dBTP':key==='ebuLra'||(j&&values.length===3)?'LU':group==='DIAL'?'LKFS':'LUFS';
       return h('label',{key:key+j,className:'settings-choice'},t(titles[j])+' · '+unit,
-        h('input',{className:'export-field',type:'number',step:.1,key:v,min,max,defaultValue:v,
+        h('input',{className:'export-field',type:'number',step:.1,key:v,min,max,defaultValue:v,disabled:!rule.on,
           onKeyDown:e=>{if(e.key==='Enter')e.target.blur();},
           onBlur:e=>{
             const x=e.target.valueAsNumber;
@@ -8090,11 +8196,129 @@ function DeliveryQuality({q,update,t,toggle}){
           }}));
     }));
 }
-function HistorySettings({ preferences, setPreference, profile, restoreDefaults, tools }) {
+// Each row is one stop for the arrows and dots. Tabs and the index use
+// the same list of [page id, short label, optional full description].
+const DRAWER_GROUPS = {
+  settings: [
+    ['navTargets', [['Meter','navTarget','targets'], ['Alerts','navAlerts'], ['Setups','navPresets','setup']]],
+    ['navUI', [['Display','navGeneral','appearance'], ['Modules','navModules','modules'], ['Interface','navZoom','uiSizing'], ['Fonts','navText','fonts12']]],
+    ['navLoudness', [['Bars','Meter','barType'], ['Windows','navInputWindows']]],
+    ['navGraph', [['Graph','navScale','graphStyle'], ['Colors12','navLines','paint12'], ['Background','navBackdrop','backdrop']]],
+    ['Timeline', [['Timeline','navClock','projectTime'], ['Reset','navHistory']]],
+    ['truePeak', [['Peaks','Meter','truePeak'], ['TpScale','navScale','tpScale12']]],
+    ['navDynamics', [['Analysis','navAnalysis','analysis'], ['Speech','navSpeech','dialogMode'], ['DrColors','navBands','drColors12']]],
+    ['Palette', [['Palette','navFill','Palette'], ['Tones','navTone','Tones'], ['Zones','navBands','Zones']]],
+  ],
+  tools: [
+    ['audioExport', [['Files','navFileAnalysis','audioExport'], ['Memory','navMemory','graphMemory']]],
+    ['navStats', [['Extrema','Extrema'], ['Compare','navAB','compareBanks']]],
+    ['checkTitle', [['Review','Review','checkTitle'], ['Events','navEvents','Events'], ['Gain','navGain','Gain']]],
+    ['normalize12', [['Normalize','navTarget','normalize12'], ['Wav','WAV','wav12']]],
+    ['reportOptions', [['Reports','navExport','reportOptions'], ['Output','navOutput','output12'], ['ReportLook','navLayout','reportLook12']]],
+    ['time12', [['Code','navCSV','time12'], ['TimeRange','shortRange12','range12'], ['Quality','navQC','qc12']]],
+  ],
+};
+// Small, single-weight symbols. The half-unit coordinates are the centers
+// of one-pixel strokes. Keep path coordinates absolute so snapping one
+// edge never shifts any subsequent edge. Round shapes scale continuously.
+const indexCircle = 'M8 1.5A6.5 6.5 0 1 0 8 14.5A6.5 6.5 0 1 0 8 1.5Z';
+const DRAWER_ICONS = {
+  navTargets: indexCircle+' M8 4.5A3.5 3.5 0 1 0 8 11.5A3.5 3.5 0 1 0 8 4.5Z',
+  navUI: 'M3.5 2.5H12.5Q14.5 2.5 14.5 4.5V11.5Q14.5 13.5 12.5 13.5H3.5Q1.5 13.5 1.5 11.5V4.5Q1.5 2.5 3.5 2.5Z M5.5 2.5V13.5',
+  navLoudness: 'M1.5 6.5V9.5 M4.5 4.5V11.5 M7.5 1.5V14.5 M10.5 3.5V12.5 M13.5 6.5V9.5',
+  navGraph: 'M1.5 2.5V12.5Q1.5 13.5 2.5 13.5H14.5 M4.5 9.5L7.5 6.5 9.5 8.5 14.5 3.5',
+  Timeline: indexCircle+' M7.5 4.5V8.5L10.5 10.5',
+  truePeak: 'M1 9.5H3.5Q4 9.5 4.3 8.5L6 3.5Q6.5 2 7 3.5L9.2 12.5Q9.5 14 10 12.5L11.5 7.5Q12 6 12.5 7.5L13 9.5H15',
+  navDynamics: 'M5 2.5H11Q14.5 2.5 14.5 6V8Q14.5 11.5 11 11.5H7L3 14.5 3.5 11Q1.5 10 1.5 8V6Q1.5 2.5 5 2.5Z M5 6.5H11',
+  Palette: 'M1.5 4.5H4.5 M8.5 4.5H14.5 M1.5 11.5H7.5 M11.5 11.5H14.5 M4.5 4.5a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z M7.5 11.5a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z',
+  audioExport: 'M1.5 11.5V4.5Q1.5 2.5 3.5 2.5H6L8 4.5H12.5Q14.5 4.5 14.5 6.5V11.5Q14.5 13.5 12.5 13.5H3.5Q1.5 13.5 1.5 11.5Z M1.5 6.5H14.5',
+  navStats: 'M1.5 13.5V8.5H4.5V13.5Z M6.5 13.5V2.5H9.5V13.5Z M11.5 13.5V5.5H14.5V13.5Z',
+  checkTitle: indexCircle+' M4.5 8L7 10.5 11.5 5.5',
+  normalize12: 'M2.5 1.5H13.5 M2.5 14.5H13.5 M7.5 4V12 M5 6.5L7.5 4 10 6.5 M5 9.5L7.5 12 10 9.5',
+  reportOptions: 'M4.5 1.5H9.5L13.5 5.5V13Q13.5 14.5 12 14.5H4Q2.5 14.5 2.5 13V3Q2.5 1.5 4.5 1.5Z M9.5 1.5V5.5H13.5 M5.5 8.5H10.5 M5.5 11.5H8.5',
+  time12: 'M3.5 2.5H12.5Q14.5 2.5 14.5 4.5V11.5Q14.5 13.5 12.5 13.5H3.5Q1.5 13.5 1.5 11.5V4.5Q1.5 2.5 3.5 2.5Z M1.5 6.5H14.5 M6.5 6.5V13.5',
+};
+const DirectoryIcon = React.memo(function DirectoryIcon({name, size, pixels}) {
+  const ratio = pixels / 16;
+  const center = Math.round(ratio) % 2 ? .5 : 0;
+  const path = DRAWER_ICONS[name];
+  const d = pixels % 16 === 0 || /[Aa]/.test(path) ? path :
+    path.replace(/\d+\.5/g, n => (Math.round(Number(n)*ratio-center)+center)/ratio);
+  return h('svg',{'aria-hidden':true,width:size,height:size,viewBox:'0 0 16 16',
+    fill:'none',stroke:'currentColor',strokeWidth:1,strokeLinecap:'round',strokeLinejoin:'round'},
+    h('path',{d}));
+});
+const DRAWER_PAGES = new Map();
+const firstPage = section => DRAWER_GROUPS[section][0][1][0][0];
+for (const [section, groups] of Object.entries(DRAWER_GROUPS)) {
+  groups.forEach(([name, tabs], index) => {
+    for (const [id] of tabs) DRAWER_PAGES.set(id, {section, name, tabs, index});
+  });
+}
+
+function DrawerNavigation({page, go, directory, toggleDirectory, last, close, panelZoom}) {
+  // Snap the SVG viewport to whole device pixels. At very small sizes
+  // keep the translated titles and reclaim the icon column.
+  const scale = panelZoom * (window.devicePixelRatio || 1);
+  const pixels = Math.round(16 * scale);
+  const iconSize = pixels >= 14 ? pixels / scale : 0;
+  const { t } = useLocale();
+  const { section, name, tabs, index } = DRAWER_PAGES.get(page);
+  const groups = DRAWER_GROUPS[section];
+  function visitGroup(i) {
+    const [key, items] = groups[(i + groups.length) % groups.length];
+    go(last.get(key) ?? items[0][0]);
+  }
+  const arrow = delta => h('button', {type:'button', className:'page-step', onClick:()=>visitGroup(index+delta),
+    'aria-label':t(delta<0?'prev':'next'), title:t(groups[(index+delta+groups.length)%groups.length][0])},
+    h('svg',{viewBox:'0 0 20 20',width:18,height:18,fill:'none',stroke:'currentColor',
+      strokeWidth:1.9,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},
+      h('path',{d:delta<0?'M12.5 4 6.5 10l6 6':'M7.5 4l6 6-6 6'})));
+  const tab = ([id, label, detail]) => h('button',{type:'button', key:id, 'data-destination':id,
+    title:t(detail ?? label), 'aria-pressed':page===id, onClick:()=>go(id)},t(label));
+  return h(React.Fragment,null,
+    h('header',null,
+      h('nav',{className:'drawer-sections'},Object.keys(DRAWER_GROUPS).map(key=>
+        h('button',{type:'button',key,'data-section':key,'aria-pressed':section===key,
+          onClick:()=>go(last.get(key) ?? firstPage(key), directory)},t(key)))),
+      h('button',{type:'button',className:'drawer-index-toggle','aria-expanded':directory,
+        'aria-controls':directory?'drawer-index':undefined,onClick:toggleDirectory},
+        h('svg',{viewBox:'0 0 16 16',width:15,height:15,fill:'none',stroke:'currentColor',
+          strokeWidth:1.5,strokeLinecap:'round','aria-hidden':true},
+          h('path',{d:'M2 3h1m3 0h8M2 8h1m3 0h8M2 13h1m3 0h8'})),t('navIndex')),
+      h('button',{type:'button',className:'panel-close',onClick:close,'aria-label':t('close')},
+        h('svg',{viewBox:'0 0 20 20',width:18,height:18,fill:'none',stroke:'currentColor',
+          strokeWidth:1.8,strokeLinecap:'round','aria-hidden':true},h('path',{d:'M4 4l12 12M16 4 4 16'})))),
+    directory ? h('nav',{id:'drawer-index',key:section,className:iconSize?'drawer-index':'drawer-index text-only','aria-label':t('navIndex')},
+      groups.map(([key,items],i)=>h('div',{key,className:'index-group',role:'group','aria-label':t(key)},
+        h('button',{type:'button',className:'index-heading',onClick:()=>visitGroup(i)},
+          iconSize>0&&h(DirectoryIcon,{name:key,size:iconSize,pixels}),t(key)),
+        h('div',{className:'index-tabs'},items.map(tab))))) :
+    h(React.Fragment,null,
+      h('nav',{className:'panel-pages','aria-label':t('pages')},
+        h('div',{className:'page-heading'},arrow(-1),h('strong',{'aria-live':'polite'},t(name)),arrow(1)),
+        h('div',{className:'page-indicators'},groups.map(([key],i)=>
+          h('button',{key,type:'button',className:'page-dot',title:t(key),'aria-label':t(key),
+            'aria-current':i===index?'page':undefined,onClick:()=>visitGroup(i)},h('i'))))),
+      h('nav',{className:'tool-tabs','aria-label':t(name)},tabs.map(tab))));
+}
+
+function HistorySettings({ preferences, setPreference, profile, restoreDefaults, tools, panelZoom }) {
   const { t, fixed, tickLabel, number } = useLocale();
   const { profileId, customTarget, theme, enabled } = preferences;
   const [open, show] = useState(false);
   const panel = useRef(null), button = useRef(null), toolsButton = useRef(null), reference = useRef(null);
+  // Keep the last destination for each section and group for this editor session.
+  const [page,selectPage] = useState('Meter'), [directory,setDirectory] = useState(false);
+  const last = useRef(new Map());
+  const inTools = DRAWER_PAGES.get(page).section==='tools';
+  function setPage(id, keepIndex=false) {
+    const { section, name } = DRAWER_PAGES.get(id);
+    last.current.set(section,id);
+    last.current.set(name,id);
+    selectPage(id);
+    setDirectory(keepIndex);
+  }
   function editTarget() {
     showPage("Meter");
     requestAnimationFrame(() => reference.current?.focus());
@@ -8108,7 +8332,10 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
     function escape(event) {
       if (event.key !== 'Escape') return;
       event.preventDefault();
-      close();
+      if (directory) {
+        setDirectory(false);
+        panel.current?.querySelector('.drawer-index-toggle')?.focus();
+      } else close();
     }
     document.addEventListener('pointerdown', dismiss, true);
     document.addEventListener('keydown', escape, true);
@@ -8116,14 +8343,18 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
       document.removeEventListener('pointerdown', dismiss, true);
       document.removeEventListener('keydown', escape, true);
     };
-  }, [open]);
-  function setting(label, key, value, min, max, step, unit) {
+  }, [open, directory, inTools]);
+  function section(label,...children) {
+    return h('section',{className:'control-section','aria-label':t(label)},
+      h('h3',{className:'control-caption'},t(label)),...children);
+  }
+  function setting(label, key, value, min, max, step, unit, disabled=false) {
     return h('label', { className: 'settings-range' },
       h('span', null, label), h('output', null, fixed(value, step < 1 ? 1 : 0) + ' ' + unit),
-      h('input', { type: 'range', min, max, step, value, 'aria-label': label,
+      h('input', { type: 'range', min, max, step, value, disabled, 'aria-label': label,
         onChange: event => setPreference(key, Number(event.target.value)) }));
   }
-  const [page,setPage]=useState('Meter'),[title,rename]=useState('');
+  const [title,rename]=useState('');
   const [waveFolders,setWaveFolders]=useState({});
   useEffect(()=>{
     const fs=globalThis.reaper?.fs;
@@ -8138,12 +8369,12 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
   const audio=useRef(null),logoPicker=useRef(null);
   const p=preferences;
   const showPage=next=>{setPage(next);show(true);};
-  const toggle=(label,key,value=p[key],action=()=>setPreference(key,!value))=>
+  const toggle=(label,key,value=p[key],action=()=>setPreference(key,!value),disabled=false)=>
     h('div',{className:'settings-choice',key},label,h('button',{className:'switch','data-option':key,
-      disabled:PARAM_KEYS.includes(key)&&value&&!PARAM_KEYS.some(k=>k!==key&&p[k]),type:'button','aria-label':label,
+      disabled:disabled||(PARAM_KEYS.includes(key)&&value&&!PARAM_KEYS.some(k=>k!==key&&p[k])),type:'button','aria-label':label,
       'aria-pressed':!!value,onClick:action},value?t('on'):t('off')));
-  const options=(label,key,entries)=>h('label',{className:'settings-choice'},label,
-    h('select',{value:p[key],onChange:e=>setPreference(key,e.target.value)},entries.map(name=>h('option',{key:name,value:name},t(name)))));
+  const options=(label,key,entries,disabled=false)=>h('label',{className:'settings-choice'},label,
+    h('select',{disabled,value:p[key],onChange:e=>setPreference(key,e.target.value)},entries.map(name=>h('option',{key:name,value:name},t(name)))));
   function preset(){
     const name=title.trim();
     if(!name)return;
@@ -8181,9 +8412,7 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
       h('label',{className:'settings-choice'},t('integratedGate'),h('select',{id:'integrated-gate',value:p.gateDepth,
         onChange:e=>setPreference('gateDepth',Number(e.target.value))},[0,8,10].map(v=>h('option',{key:v,value:v},v?v+' LU':t('off'))))),
       options(t('sensitivity'),'sensitivity',Object.keys(DIALOG_THRESHOLDS)),
-      h('div',{className:'settings-options window-actions'},
-        h('button',{onClick:()=>setPage('Windows')},t('windowTitle')),
-        h('button',{onClick:()=>setPage('Calibration')},t('inputGain'))));
+      h('button',{onClick:()=>setPage('Windows')},t('navInputWindows')));
   }
   const setupFile=useRef(null);
   const [setupName,setName]=useState('');
@@ -8231,24 +8460,24 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
       setPreference('limits',{...p.limits,[field]:pair});
     }
     return h(React.Fragment,null,
-      toggle(t('warn'),'warn'),
-      h('select',{'aria-label':t('measure'),value:field,onChange:e=>chooseField(e.target.value)},
-        LIMIT_FIELDS.map(([key,label])=>h('option',{key,value:key},t(label)))),
-      [0,1].map(i=>h('label',{key:i,className:'settings-choice'},t(i?'max':'min')+' · '+(offset?'LU':unit),
+      h('label',{className:'settings-choice limits-heading'},t('limits'),
+        h('select',{'aria-label':t('measure'),value:field,onChange:e=>chooseField(e.target.value)},
+          LIMIT_FIELDS.map(([key,label])=>h('option',{key,value:key},t(label))))),
+      h('div',{className:'limit-pair'},[0,1].map(i=>h('label',{key:i},t(i?'max':'min')+' · '+(offset?'LU':unit),
         h('input',{type:'number',step:.1,min:lo-offset,max:hi-offset,key:field+'/'+i+'/'+limits[i]+'/'+offset,
           className:'limit-value',defaultValue:limits[i]==null?'':+(limits[i]-offset).toFixed(1),placeholder:t('off'),
           onKeyDown:e=>{if(e.key==='Enter')e.target.blur();},onBlur:e=>{apply(i,e.currentTarget.value);
-            e.currentTarget.value=e.currentTarget.defaultValue;}}))),
-      h('div',{className:'settings-options'},
-        h('button',{onClick:()=>setPreference('limits',{...p.limits,[field]:[null,null]})},t('off')),
-        h('button',{onClick:()=>{const next={...p.limits};delete next[field];setPreference('limits',next);}},t('reset'))));
+            e.currentTarget.value=e.currentTarget.defaultValue;}})))),
+      h('div',{className:'settings-options window-actions'},
+        h('button',{onClick:()=>setPreference('limits',{...p.limits,[field]:[null,null]})},t('disableLimits')),
+        h('button',{onClick:()=>{const next={...p.limits};delete next[field];setPreference('limits',next);}},t('defaultLimits'))));
   }
   function speechControls(){
     const dia=tools.data.dialogue;
     return h(React.Fragment,null,
       options(t('dialogMode'),'dialogMode',['normalMeter','diaOnly','autoGate']),
-      setting(t('minDialog'),'minDialog',p.minDialog,0,100,1,'%'),
-      toggle(t('showProgram'),'showProgram'),
+      setting(t('minDialog'),'minDialog',p.minDialog,0,100,1,'%',p.dialogMode!=='autoGate'),
+      toggle(t('showProgram'),'showProgram',p.showProgram,undefined,p.dialogMode==='normalMeter'),
       h('table',{className:'readings-table'},h('tbody',null,
         [['dialogShare',dia?.pct,'%'],['diaI',dia?.integrated,'LUFS'],['diaLra',dia?.high-dia?.low,'LU']].map(([label,value,unit])=>
           h('tr',{key:label},h('th',null,t(label)),h('td',null,fixed(value)+' '+unit))))),
@@ -8265,47 +8494,14 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
       h('button',{onClick:()=>setPage('Graph')},t('graphStyle')),
       h('p',{className:'subtle'},t('pauseHelp')));
   }
-  const meterPages=[
-    ['Meter',t('targets')],['Bars',t('barType')],['Analysis',t('analysis')],['Speech',t('dialogMode')],['Setups',t('setup')],
-    ['Timeline',t('projectTime')],['Archive',t('archiveTitle')],
-    ['Reset',t('autoReset')],['Alerts',t('warnings')],['Bounds',t('limits')],['Peaks',t('truePeak')],
-    ['Display',t('appearance')],['Modules',t('modules')],['Palette',t('Palette')],['Tones',t('Tones')],['Zones',t('Zones')],
-    ['Windows',t('windowTitle')],['Graph',t('graphStyle')],
-    ['Calibration',t('inputGain')],['Interface',t('uiSizing')],['Fonts',t('fonts12')],['Colors12',t('paint12')],['Background',t('backdrop')],
-    ['TpScale',t('tpScale12')],['DrColors',t('drColors12')]
-  ];
-  const toolPages=[['Files',t('audioExport')],['Extrema',t('loudRms')],['More',t('otherStats')],
-    ['Compare',t('loudPSR')],['Maxima',t('plrMax')],['Overlay',t('Overlay')],['Review',t('checkTitle')],['Gain',t('Gain')],['Events',t('Events')],['Memory',t('graphMemory')],['Reports',t('reportOptions')],['FileSetup',t('fileSettings')],
-    ['Normalize',t('normalize12')],['Output',t('output12')],['Code',t('time12')],['TimeRange',t('range12')],
-    ['ReportLook',t('reportLook12')],['Quality',t('qc12')],['Wav',t('wav12')],['Csv',t('interval12')]];
-  const inTools=toolPages.some(([key])=>page===key);
-  const pages=inTools?toolPages:meterPages;
-  const current=pages.findIndex(([key])=>key===page);
-  const activeTab=({Csv:'Files',TimeRange:'Files',ReportLook:'Files',Quality:'Files',Wav:'Files',TpScale:'Alerts',DrColors:'Display',Normalize:'Files',Output:'Files',Code:'Files',Fonts:'Display',Colors12:'Display',Calibration:'Meter',Interface:'Display',Background:'Display',Reports:'Files',FileSetup:'Files',Windows:'Meter',Graph:'Display',Memory:'Files',Overlay:'Compare',Gain:'Review',Events:'Review',Archive:'Timeline',Palette:'Display',Tones:'Display',Zones:'Display',Bars:'Meter',Speech:'Meter',Setups:'Meter',Bounds:'Alerts',Modules:'Display',Analysis:'Meter',Reset:'Timeline',Peaks:'Alerts',More:'Extrema',Maxima:'Compare'})[page]??page;
-  function flip(delta){
-    setPage(pages[(current+delta+pages.length)%pages.length][0]);
-  }
-  function pagination(){
-    const arrow=delta=>h('button',{type:'button',className:'page-step',onClick:()=>flip(delta),
-      'aria-label':t(delta<0?'prev':'next')},
-      h('svg',{viewBox:'0 0 20 20',width:20,height:20,fill:'none',stroke:'currentColor',
-        strokeWidth:1.9,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},
-        h('path',{d:delta<0?'M12.5 4 6.5 10l6 6':'M7.5 4l6 6-6 6'})));
-    return h('nav',{className:'panel-pages','aria-label':t('pages')},
-      h('div',{className:'page-heading'},arrow(-1),
-        h('strong',{'aria-live':'polite'},pages[current][1]),arrow(1)),
-      h('div',{className:'page-indicators'},pages.map(([key,name],index)=>
-        h('button',{key,type:'button',className:'page-dot',title:name,'aria-label':name,
-          'aria-current':index===current?'page':undefined,onClick:()=>setPage(key)},h('i')))));
-  }
   const [drZone,selectDrZone]=useState(2);
   const [zone,selectZone]=useState(4);
   const c=p.colors;
   const recolor=changes=>setPreference('colors',old=>({...old,...(!old.zones?{custom:true}:{}),...changes}));
   const replaceAt=(key,i,value)=>c[key].map((x,j)=>i===j?value:x);
-  const colorChoice=(label,value,change)=>h('label',{className:'tint-pick',title:label},
-    h('input',{type:'color',value,'aria-label':label,onChange:e=>change(e.target.value)}),
-    h('input',{key:value,defaultValue:value,maxLength:7,spellCheck:false,'aria-label':label+' HEX',
+  const colorChoice=(label,value,change,disabled=false)=>h('label',{className:'tint-pick',title:label},
+    h('input',{type:'color',disabled,value,'aria-label':label,onChange:e=>change(e.target.value)}),
+    h('input',{key:value,disabled,defaultValue:value,maxLength:7,spellCheck:false,'aria-label':label+' HEX',
       onKeyDown:e=>{if(e.key==='Enter')e.currentTarget.blur();},
       onBlur:e=>{const v=hexColor(e.target.value.trim(),value);e.target.value=v;if(v!==value)change(v);}}));
   function graphControls(){
@@ -8315,40 +8511,59 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
     const reset=h('button',{onClick:()=>setPreference('colors',DEFAULT_COLORS)},t('resetColors'));
     const useCustom=changes=>recolor({custom:true,zones:false,...changes});
     if(page==='Palette')return h(React.Fragment,null,
-      h('button',{onClick:()=>setPage('Colors12')},t('paint12')),
       h('div',{className:'settings-choice'},t('colorMode'),h('select',{id:'color-mode',value:c.zones?'Zones':c.custom?'twoTones':'theme',
         onChange:e=>recolor({zones:e.target.value==='Zones',custom:e.target.value==='twoTones'})},
         ['theme','twoTones','Zones'].map(k=>h('option',{key:k,value:k},t(k))))),
       ['above','below'].map(key=>h('div',{className:'settings-choice',key},t(key==='above'?'upperFill':'lowerFill'),
-        colorChoice(t(key==='above'?'upperFill':'lowerFill'),c[key],v=>useCustom({[key]:v})))),
-      h('div',{className:'settings-options'},h('button',{onClick:()=>setPage('Tones')},t('Tones')),
-        h('button',{onClick:()=>setPage('Zones')},t('Zones')),reset));
+        colorChoice(t(key==='above'?'upperFill':'lowerFill'),c[key],v=>useCustom({[key]:v}),!c.custom||c.zones))),
+      h('div',{className:'settings-options window-actions'},h('button',{onClick:()=>setPage('Colors12')},t('navLines')),reset));
+    const themeOnly=!c.custom&&!c.zones;
     if(page==='Tones')return h(React.Fragment,null,
-      range('opacity','opacity',100),range('contrast','contrast',200),range('saturation','saturation',200),
-      range('transition','transition',12,'LU'),reset);
+      themeOnly&&h('p',{className:'subtle'},t('useCustomHint')),
+      h('fieldset',{className:'control-section',disabled:themeOnly,'aria-label':t('Tones')},
+        range('opacity','opacity',100),range('contrast','contrast',200),range('saturation','saturation',200),
+        range('transition','transition',12,'LU')),
+      themeOnly&&h('button',{onClick:()=>setPage('Palette')},t('colorMode')),reset);
     const i=zone-1;
     const setZone=change=>recolor({zones:true,...change});
     const min=zone===6?-70:+((c.breaks[i+1]??-70)+.1).toFixed(1);
     const max=zone===1?30:+((c.breaks[i-1]??30)-.1).toFixed(1);
     return h(React.Fragment,null,
       toggle(t('Zones'),'zones',c.zones,()=>recolor({zones:!c.zones})),
-      h('div',{className:'zone-list'},c.tints.map((hex,k)=>h('button',{key:k,style:{'--swatch':hex},
-        'aria-pressed':k===zone,'data-enabled':!k||c.enabled[k-1],onClick:()=>selectZone(k)},k?tickLabel(c.breaks[k-1]):'↑'))),
-      h('div',{className:'settings-choice'},t('zoneColor'),colorChoice(t('zoneColor'),c.tints[zone],v=>setZone({tints:replaceAt('tints',zone,v)}))),
-      zone>0?h('div',{className:'settings-choice'},h('button',{'aria-pressed':c.enabled[i],onClick:()=>setZone({enabled:replaceAt('enabled',i,!c.enabled[i])})},
-        t(c.enabled[i]?'on':'off')),h('span',null,t('zoneEdge')+' · LUFS'),
-        h('input',{className:'zone-entry',key:zone+'/'+c.breaks[i],type:'number',min,max,step:.1,defaultValue:c.breaks[i],
-          'aria-label':t('zoneEdge'),onKeyDown:e=>{if(e.key==='Enter')e.target.blur();},
-          onBlur:e=>{
-            const raw=e.target.valueAsNumber,v=finite(raw)?clamp(Math.round(raw*10)/10,min,max):c.breaks[i];
-            e.target.value=v;
-            if(v!==c.breaks[i])setZone({breaks:replaceAt('breaks',i,v),enabled:replaceAt('enabled',i,true)});
-          }})):h('p',{className:'subtle'},t('highestBand')),
-      toggle(t('guides'),'lines',c.lines,()=>setZone({lines:!c.lines})));
+      h('fieldset',{className:'control-section',disabled:!c.zones,'aria-label':t('Zones')},
+        h('div',{className:'zone-list'},c.tints.map((hex,k)=>h('button',{key:k,style:{'--swatch':hex},
+          'aria-pressed':k===zone,'data-enabled':!k||c.enabled[k-1],onClick:()=>selectZone(k)},k?tickLabel(c.breaks[k-1]):'↑'))),
+        h('div',{className:'settings-choice'},t('zoneColor'),colorChoice(t('zoneColor'),c.tints[zone],v=>setZone({tints:replaceAt('tints',zone,v)}),zone>0&&!c.enabled[i])),
+        zone>0?h('div',{className:'settings-choice band-edge'},t('zoneEdge')+' · LUFS',
+          h('button',{'aria-label':t('zoneEdge'),'aria-pressed':c.enabled[i],onClick:()=>setZone({enabled:replaceAt('enabled',i,!c.enabled[i])})},
+          t(c.enabled[i]?'on':'off')),
+          h('input',{className:'zone-entry',disabled:!c.enabled[i],key:zone+'/'+c.breaks[i],type:'number',min,max,step:.1,defaultValue:c.breaks[i],
+            'aria-label':t('zoneEdge'),onKeyDown:e=>{if(e.key==='Enter')e.target.blur();},
+            onBlur:e=>{
+              const raw=e.target.valueAsNumber,v=finite(raw)?clamp(Math.round(raw*10)/10,min,max):c.breaks[i];
+              e.target.value=v;
+              if(v!==c.breaks[i])setZone({breaks:replaceAt('breaks',i,v),enabled:replaceAt('enabled',i,true)});
+            }})):h('p',{className:'subtle'},t('highestBand')),
+        toggle(t('guides'),'lines',c.lines,()=>setZone({lines:!c.lines}))));
+  }
+  function timecodeControls(){
+    const f=tools.data.file,has=Number.isSafeInteger(f?.timeReference);
+    const start=has&&p.useBwf?f.timeReference/f.rate:0;
+    const {region}=tools.data;
+    const localStart=region?.start??0;
+    const stamp=v=>rangeClock(start+localStart,p.tcFps,tools.data.hostRate||f.rate,v-localStart);
+    const ranged=f&&(has||region);
+    return h(React.Fragment,null,
+      toggle(t('bwf12'),'useBwf'),
+      h('output',{className:'file-result'},ranged?stamp(region?.start??0)+' – '+stamp(region?.end??f.duration):t('noBwf')),
+      h('label',{className:'settings-choice'},t('frames12'),
+        h('select',{id:'timecode-fps',value:p.tcFps,onChange:e=>setPreference('tcFps',TC_MODES[e.target.selectedIndex])},
+          TC_MODES.map(v=>h('option',{key:v,value:v},tcLabel(v,t))))),
+      setting(t('countLimit'),'countLimit',p.countLimit,-12,0,.1,'dBTP'),
+      h('button',{id:'dolby-csv',disabled:!tools.data.points.length&&!tools.data.file,onClick:()=>tools.exportFile('dolby12')},t('dolby12')));
   }
   function extraControls(){
     const {config:q,update,canWrite}=tools.reports;
-    const go=(id,key)=>h('button',{onClick:()=>setPage(id)},t(key));
     const flag=(key,label=key+'12')=>toggle(t(label),key,q[key],()=>update({[key]:!q[key]}));
     const select=(key,label,items,name)=>h('label',{className:'settings-choice'},t(label),
       h('select',{id:'output-'+key,value:q[key],onChange:e=>update({[key]:items[e.target.selectedIndex]})},
@@ -8359,7 +8574,7 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
       h('label',{className:'settings-choice'},t('scaleType'),
         h('select',{id:'tp-step',value:p.peakStep,onChange:e=>setPreference('peakStep',Number(e.target.value))},
           TP_STEPS.map(v=>h('option',{key:v,value:v},v+' dB')))),
-      toggle(t('tpFill12'),'peakFill'),go('Peaks','truePeak'));
+      toggle(t('tpFill12'),'peakFill'));
     if(page==='DrColors'){
       const d=p.drColors,i=drZone-1;
       const change=patch=>setPreference('drColors',{...d,auto:false,...patch});
@@ -8367,17 +8582,19 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
       const min=i===5?0:+(d.breaks[i+1]+.1).toFixed(1),max=i<=0?70:+(d.breaks[i-1]-.1).toFixed(1);
       return h(React.Fragment,null,
         toggle(t('autoTint12'),'autoDR',d.auto,()=>change({auto:!d.auto})),
-        h('div',{className:'zone-list'},d.tints.map((hex,k)=>h('button',{key:k,style:{'--swatch':hex},
-          'aria-pressed':k===drZone,'data-enabled':!k||d.enabled[k-1],onClick:()=>selectDrZone(k)},k?tickLabel(d.breaks[k-1]):'↑'))),
-        h('div',{className:'settings-choice'},t('zoneColor'),colorChoice(t('zoneColor'),d.tints[drZone],v=>change({tints:replace('tints',drZone,v)}))),
-        i>=0?h('div',{className:'settings-choice'},
-          h('button',{'aria-pressed':d.enabled[i],onClick:()=>change({enabled:replace('enabled',i,!d.enabled[i])})},t(d.enabled[i]?'on':'off')),
-          t('zoneEdge')+' · LU',h('input',{type:'number',className:'zone-entry',min,max,step:.1,key:i+'/'+d.breaks[i],defaultValue:d.breaks[i],
-            onKeyDown:e=>{if(e.key==='Enter')e.target.blur();},onBlur:e=>{
-              const n=e.target.valueAsNumber,v=finite(n)?clamp(Math.round(n*10)/10,min,max):d.breaks[i];
-              e.target.value=v;
-              if(v!==d.breaks[i])change({breaks:replace('breaks',i,v),enabled:replace('enabled',i,true)});
-            }})):h('p',{className:'subtle'},t('highestBand')),
+        h('fieldset',{className:'control-section',disabled:d.auto,'aria-label':t('drColors12')},
+          h('div',{className:'zone-list'},d.tints.map((hex,k)=>h('button',{key:k,style:{'--swatch':hex},
+            'aria-pressed':k===drZone,'data-enabled':!k||d.enabled[k-1],onClick:()=>selectDrZone(k)},k?tickLabel(d.breaks[k-1]):'↑'))),
+          h('div',{className:'settings-choice'},t('zoneColor'),colorChoice(t('zoneColor'),d.tints[drZone],v=>change({tints:replace('tints',drZone,v)}),i>=0&&!d.enabled[i])),
+          i>=0?h('div',{className:'settings-choice band-edge'},t('zoneEdge')+' · LU',
+            h('button',{'aria-label':t('zoneEdge'),'aria-pressed':d.enabled[i],onClick:()=>change({enabled:replace('enabled',i,!d.enabled[i])})},t(d.enabled[i]?'on':'off')),
+            h('input',{type:'number',className:'zone-entry',disabled:!d.enabled[i],'aria-label':t('zoneEdge'),min,max,step:.1,key:i+'/'+d.breaks[i],defaultValue:d.breaks[i],
+              onKeyDown:e=>{if(e.key==='Enter')e.target.blur();},onBlur:e=>{
+                const n=e.target.valueAsNumber,v=finite(n)?clamp(Math.round(n*10)/10,min,max):d.breaks[i];
+                e.target.value=v;
+                if(v!==d.breaks[i])change({breaks:replace('breaks',i,v),enabled:replace('enabled',i,true)});
+              }})):h('p',{className:'subtle'},t('highestBand'))),
+        d.auto&&h('p',{className:'subtle'},t('manualColorsHint')),
         h('button',{onClick:()=>setPreference('drColors',DR_STOPS)},t('reset')));
     }
     if(page==='ReportLook'){
@@ -8412,16 +8629,18 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
         h('label',{className:'settings-choice'},t('destination12'),
           h('select',{id:'wav-dir',value:q.wavDir,onChange:e=>dir(e.target.value)},
             WAVE_FOLDERS.map(v=>h('option',{key:v,value:v,disabled:!canWrite&&selectable(v)},t(v==='sourceFolder12'?'src12':v))))),
-        selectable(q.wavDir)&&h('button',{className:'output-path',title:path||t('chooseFolder'),
+        selectable(q.wavDir)&&h('button',{className:'output-path',disabled:!canWrite,title:path||t('chooseFolder'),
           onClick:()=>pick(system?'custom':q.wavDir)},path||t('chooseFolder')),
-        flag('renameWav'),flag('writeBext'),flag('multiMono'),
-        go('Normalize','normalize12'));
+        flag('renameWav'),flag('writeBext'),flag('multiMono'));
     }
-    const range=q.rangeOn&&q.range?q.range:exportBounds(tools.data);
-    if(page==='Csv')return h(React.Fragment,null,
-      select('interval','interval12',CSV_INTERVALS,v=>!v?t('raw12'):v<1000?v+' ms':v===60000?'1 min':v/1000+' s'),
-      h('p',{className:'subtle'},t(q.interval&&tools.data.points.length&&!csvCount(range.to-range.from,q.interval)?'rawHint12':'bins12')),
-      go('TimeRange','range12'),go('Quality','qc12'),go('Code','time12'));
+    if(page==='Code'){
+      const range=q.rangeOn&&q.range?q.range:exportBounds(tools.data);
+      return h(React.Fragment,null,
+        timecodeControls(),
+        section('CSV',
+          select('interval','interval12',CSV_INTERVALS,v=>!v?t('raw12'):v<1000?v+' ms':v===60000?'1 min':v/1000+' s'),
+          h('p',{className:'subtle'},t(q.interval&&tools.data.points.length&&!csvCount(range.to-range.from,q.interval)?'rawHint12':'bins12'))));
+    }
   }
   function additionalPages(){
     if(page==='Fonts')return h(React.Fragment,null,
@@ -8436,20 +8655,18 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
       options(t('truePeak'),'peakInk',GRAPH_MODES),
       toggle(t('boldLoud12'),'boldTarget'),toggle(t('boldDR12'),'boldDR'),toggle(t('boldPeak12'),'boldPeak'),
       h('div',{className:'delivery-options'},h('button',{onClick:()=>setPage('Palette')},t('Palette')),h('button',{onClick:()=>setPage('DrColors')},t('drColors12'))));
-    if(page==='Calibration')return h(Calibration,{gain:p.inputGain,setPreference,file:tools.data.file});
     if(page==='Interface')return h(React.Fragment,null,
       h('label',{className:'settings-choice'},t('uiScale'),
         h('select',{id:'ui-scale',value:p.uiScale,onChange:e=>setPreference('uiScale',+e.target.value)},
           UI_SCALES.map(v=>h('option',{key:v,value:v},v+'%')))),
       options(t('miniFocus'),'miniFocus',FOCUS_OPTIONS),
       toggle(t('allPeaks'),'allPeaks'),
-      h('button',{onClick:()=>setPage('Fonts')},t('fonts12')),
       h('p',{className:'subtle'},t('focusHintMini')));
     if(page==='Background')return h(React.Fragment,null,
       toggle(t('Zones'),'zones',c.zones,()=>recolor({zones:!c.zones})),
       toggle(t('zoneBackdrop'),'background',c.background,()=>setPreference('colors',{...c,background:!c.background})),
       toggle(t('peakBackdrop'),'peakBackground',c.peakBackground,()=>setPreference('colors',{...c,peakBackground:!c.peakBackground})),
-      toggle(t('zoneNumbers'),'numbers',c.numbers,()=>recolor({zones:true,numbers:!c.numbers})),
+      toggle(t('zoneNumbers'),'numbers',c.numbers,()=>recolor({numbers:!c.numbers}),!c.zones),
       h('button',{onClick:()=>setPage('Zones')},t('Zones')));
     if(page==='Normalize'){
       const result=tools.verification;
@@ -8459,7 +8676,7 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
           fixed(profile.lufs)+' LUFS · '+fixed(profile.peak)+' dBTP')),
         toggle(t('normStrict'),'normStrict'),
         setting(t('normTolerance'),'normTolerance',p.normTolerance,0,3,.1,'LU'),
-        h('div',{className:'delivery-options'},h('button',{onClick:()=>setPage('Wav')},t('wav12')),h('button',{id:'run-normalize',disabled:tools.busy,onClick:ready?tools.normalize:()=>setPage('Files')},t(ready?'save12':'openFile'))),
+        h('button',{id:'run-normalize',disabled:tools.busy,onClick:ready?tools.normalize:()=>setPage('Files')},t(ready?'save12':'openFile')),
         ready&&result?h('output',{className:'file-result'},fixed(result.lufs)+' LUFS · '+fixed(result.tp)+' dBTP · '+fixed(result.gain)+' dB',
           !result.hit&&h('div',null,t('peakBlocked'))):h('p',{className:'subtle'},t('normHint')));
     }
@@ -8489,35 +8706,9 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
             return h('option',{key:id,value:id},label);
           }))),
         ...['sourceName','sourceFolder'].map(key=>toggle(t(key+'12'),key,q[key],()=>update({[key]:!q[key]}))),
-        h('output',{className:'subtle'},size.w+' × '+size.h+' px'+(size.limited?' · '+t('exportHint12'):'')),
-        h('div',{className:'delivery-options'},h('button',{onClick:()=>setPage('Reports')},t('reportOptions')),h('button',{onClick:()=>setPage('ReportLook')},t('reportLook12'))));
+        h('output',{className:'subtle'},size.w+' × '+size.h+' px'+(size.limited?' · '+t('exportHint12'):'')));
     }
 
-    if(page==='Code'){
-      const f=tools.data.file,has=Number.isSafeInteger(f?.timeReference);
-      const start=has&&p.useBwf?f.timeReference/f.rate:0;
-      const {region}=tools.data;
-      const localStart=region?.start??0;
-      const stamp=v=>rangeClock(start+localStart,p.tcFps,tools.data.hostRate||f.rate,v-localStart);
-      const ranged=f&&(has||region);
-      return h(React.Fragment,null,
-        toggle(t('bwf12'),'useBwf'),
-        h('output',{className:'file-result'},ranged?stamp(region?.start??0)+' – '+stamp(region?.end??f.duration):t('noBwf')),
-        h('label',{className:'settings-choice'},t('frames12'),
-          h('select',{id:'timecode-fps',value:p.tcFps,onChange:e=>setPreference('tcFps',TC_MODES[e.target.selectedIndex])},
-            TC_MODES.map(v=>h('option',{key:v,value:v},tcLabel(v,t))))),
-        h('div',{className:'delivery-options'},
-          h('button',{onClick:()=>setPage('TimeRange')},t('shortRange12')),
-          h('button',{onClick:()=>setPage('Csv')},t('shortCsv12')),
-          h('button',{onClick:()=>setPage('Quality')},'DIAL / EBU')),
-        setting(t('countLimit'),'countLimit',p.countLimit,-12,0,.1,'dBTP'),
-        h('button',{id:'dolby-csv',disabled:!tools.data.points.length&&!tools.data.file,onClick:()=>tools.exportFile('dolby12')},t('dolby12')));
-    }
-    if(page==='FileSetup')return h(React.Fragment,null,
-      toggle(t('autoFit'),'autoFit'),
-      h('button',{className:'pick-stems',onClick:()=>{close();audio.current.click();}},t('stems')),
-      h('p',{className:'subtle'},t('stemCount')),
-      h('button',{onClick:()=>setPage('Normalize')},t('normalize12')));
     if(page==='Reports'){
       const {config:q,canWrite,update,folder,logo}=tools.reports;
       return h(React.Fragment,null,
@@ -8531,14 +8722,19 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
         !canWrite&&h('p',{className:'subtle'},t('openHost')),
         h('input',{ref:logoPicker,type:'file',hidden:true,accept:'image/png,image/jpeg',onChange:e=>{logo(e.target.files?.[0]);e.target.value='';}}),
         h('div',{className:'settings-options'},
-          h('button',{onClick:()=>setPage('Output')},t('output12')),
           h('button',{onClick:()=>setPage('Code')},t('time12'))),
         h('div',{className:'settings-options logo-controls'},
           h('button',{onClick:()=>logoPicker.current.click()},t('reportLogo')),
           q.logo&&h('img',{src:q.logo,alt:t('reportLogo')}),
           q.logo&&h('button',{'aria-label':t('removeLogo'),title:t('removeLogo'),onClick:()=>update({logo:''})},'×')));
     }
-    if(page==='Windows')return h(WindowSettings,{p,setPreference,file:tools.data.file,key:tools.data.file?['file',tools.data.file.mMs,tools.data.file.sMs].join('/'):p.mMs+'/'+p.sMs});
+    if(page==='Windows'){
+      const {file}=tools.data;
+      return h(React.Fragment,null,
+        section('windowTitle',h(WindowSettings,{p,setPreference,file,
+          key:file?['file',file.mMs,file.sMs].join('/'):p.mMs+'/'+p.sMs})),
+        section('inputSection',h(Calibration,{gain:p.inputGain,setPreference,file})));
+    }
     if(page==='Graph')return h(React.Fragment,null,
       setting(t('scaleSpan'),'scaleRange',p.scaleRange,10,70,1,'LU'),
       options(t('scaleType'),'scaleType',['scaleRelaxed','scaleStream','scaleCompact']),
@@ -8546,22 +8742,29 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
       options(t('graphSampling'),'sampling',['sampleSilence','sampleMax','sampleNearest']));
     if(page==='Memory')return h(GraphMemory,{tools,close});
     if(page==='Palette'||page==='Tones'||page==='Zones')return graphControls();
-    if(page==='Archive')return h(React.Fragment,null,
-      h('label',{className:'settings-choice'},t('archiveMode'),h('select',{id:'archive-mode',
-        value:p.saveGraphs?(p.autoGraphs?'archiveAuto':'on'):'off',onChange:e=>{
-          setPreference('autoGraphs',e.target.value==='archiveAuto');setPreference('saveGraphs',e.target.value!=='off');
-        }},['archiveAuto','on','off'].map(k=>h('option',{key:k,value:k},t(k))))),
-      p.saveGraphs&&options(t('precision'),'precision',['full','compressed','compactGraph']),
-      p.saveGraphs&&p.autoGraphs&&h('p',{className:'subtle'},t('autoGraphHint')),
-      h('p',{className:'subtle'},t(p.saveGraphs?p.precision+'Hint':'offGraphHint')));
-    if(page==='Review'||page==='Gain')return h(DeliveryPanel,{data:tools.data,gain:page==='Gain',onPage:setPage});
+    if(page==='Reset')return h(React.Fragment,null,
+      section('autoReset',resetTriggers()),
+      section('archiveTitle',
+        h('label',{className:'settings-choice'},t('archiveMode'),h('select',{id:'archive-mode',
+          value:p.saveGraphs?(p.autoGraphs?'archiveAuto':'on'):'off',onChange:e=>{
+            setPreference('autoGraphs',e.target.value==='archiveAuto');setPreference('saveGraphs',e.target.value!=='off');
+          }},['archiveAuto','on','off'].map(k=>h('option',{key:k,value:k},t(k))))),
+        options(t('precision'),'precision',['full','compressed','compactGraph'],!p.saveGraphs),
+        h('p',{className:'subtle'},p.saveGraphs&&p.autoGraphs?t('autoGraphHint')+' ':'',
+          t(p.saveGraphs?p.precision+'Hint':'offGraphHint'))));
+    if(page==='Review'||page==='Gain')return h(DeliveryPanel,{data:tools.data,gain:page==='Gain'});
     if(page==='Events')return h(EventsPanel,{data:tools.data,key:[tools.data.run,tools.data.name,tools.data.region?.start].join('/'),
       locate:item=>{close();tools.go(item);}});
-    if(page==='Overlay')return h(React.Fragment,null,
-      toggle(t('Overlay'),'overlay'),
-      h('div',{className:'settings-choice'},t('traceColor'),colorChoice(t('traceColor'),p.overlayTint,v=>setPreference('overlayTint',v))),
-      h('p',{className:'subtle'},t(tools.data.file&&!tools.data.file.memory?'overlayLive':'overlayHelp')),
-      h('p',{className:'subtle'},t('overlayClock')+' · '+t(p.clockMode)));
+  }
+  function resetTriggers(){
+    const free=p.clockMode==='continuous';
+    return h(React.Fragment,null,
+      ['stopPlay','jump','loop','zero'].map((label,i)=>
+        toggle(t(label),'trigger'+i,!!(p.resetMask&(1<<i)),()=>{
+          const mask=p.resetMask^(1<<i);setPreference('resetMask',mask);
+          if(!p.timecode)setPreference('elapsedReset',mask);
+        },free)),
+      h('p',{className:'subtle'},t(free?'freeHint':p.timecode?'timeResetHint':'pauseHint')));
   }
   function controls(){
     const extra=extraControls()||additionalPages();
@@ -8569,39 +8772,29 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
     if(page==='Bars')return meterControls();
     if(page==='Speech')return speechControls();
     if(page==='Setups')return setupControls();
-    if(page==='Bounds')return limitControls();
     if(page==='Modules')return h(React.Fragment,null,
       PARAM_KEYS.map(key=>toggle(t(key),key)));
     if(page==='Meter')return targetControls();
     if(page==='Analysis')return analysisControls();
     if(page==='Alerts')return h(React.Fragment,null,
       toggle(t('warn'),'warn'),
-      profile.group&&h('button',{onClick:()=>setPage('Bounds')},t('limits')),
       !profile.group&&setting(t('tolerance'),'tolerance',p.tolerance,0,12,.5,'LU'),
       !profile.group&&setting(t('maxM'),'maxM',p.maxM,-60,0,.5,'LUFS'),
       !profile.group&&setting(t('maxS'),'maxS',p.maxS,-60,0,.5,'LUFS'),
-      !profile.group&&setting(t('maxLra'),'maxLra',p.maxLra,1,40,1,'LU'));
+      !profile.group&&setting(t('maxLra'),'maxLra',p.maxLra,1,40,1,'LU'),
+      limitControls(),
+      !p.warn&&h('p',{className:'subtle'},t('limitNote')));
     if(page==='Peaks')return h(React.Fragment,null,
       setting(t('tpLimit'),'peakLimit',profile.peak,-12,0,.1,'dBTP'),
       h('label',{className:'settings-choice'},t('peakHold'),h('select',{value:p.holdTime,onChange:e=>setPreference('holdTime',Number(e.target.value))},
         HOLD_TIMES.map(ms=>h('option',{key:ms,value:ms},ms<0?t('infinite'):ms===0?t('off'):number(ms/1000)+' s')))),
       setting(t('release'),'release',p.release,5,120,5,'dB/s'),
-      setting(t('overload'),'overload',p.overload,0,10,.5,'s'),h('button',{onClick:()=>setPage('TpScale')},t('tpScale12')));
+      setting(t('overload'),'overload',p.overload,0,10,.5,'s'));
     if(page==='Timeline')return h(React.Fragment,null,
       options(t('ruler'),'clockMode',CLOCK_MODES),
-      toggle(t('locate'),'locate'),toggle(t('seek'),'seekPlay'),
-      p.timecode&&toggle(t('syncPaused'),'syncPaused'),
-      h('button',{onClick:()=>setPage('Archive')},t('archiveTitle')),
+      toggle(t('locate'),'locate'),toggle(t('seek'),'seekPlay',p.seekPlay,undefined,!p.locate),
+      toggle(t('syncPaused'),'syncPaused',p.syncPaused,undefined,!p.timecode),
       !p.timecode&&h('p',{className:'subtle'},t(p.clockMode==='elapsed'?'zoomHint':p.clockMode==='systemTime'?'systemHint':'freeHint')));
-    if(page==='Reset'&&p.clockMode==='continuous')
-      return h('p',{className:'subtle'},t('freeHint'));
-    if(page==='Reset')return h(React.Fragment,null,
-      [t('stopPlay'),t('jump'),t('loop'),t('zero')].map((label,i)=>
-        toggle(label,'trigger'+i,!!(p.resetMask&(1<<i)),()=>{
-          const mask=p.resetMask^(1<<i);setPreference('resetMask',mask);
-          if(!p.timecode)setPreference('elapsedReset',mask);
-        })),
-      h('p',{className:'subtle'},t(p.timecode?'timeResetHint':'pauseHint')));
     if(page==='Display')return h(React.Fragment,null,
       h('label',{className:'settings-choice'},t('language'),
         h('select',{id:'ui-language',value:p.language,'aria-label':t('language'),
@@ -8611,9 +8804,21 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
       h('div',{className:'settings-choice'},t('rmsCurves'),h('div',{className:'settings-options'},SERIES.slice(2).map(item=>h(CurveButton,{key:item.key,item,enabled,setPreference})))),
       h('button',{onClick:()=>{close();tools.compact();}},p.compact?t('fullMeter'):t('compactMeter')),
       h('button',{title:t('resetHint'),onClick:()=>{restoreDefaults();close();}},t('resetUI')));
-    return h(ToolPanel,{onCopy:tools.copy,page:activeTab,second:page!==activeTab,data:tools.data,
-      onNormalize:()=>setPage('Normalize'),onCode:()=>setPage('Code'),onMemory:()=>setPage('Memory'),onReports:()=>setPage('Reports'),onFile:()=>{close();if(globalThis.reaper?.dialog?.openFile)tools.openPath();else audio.current.click();},onExport:tools.exportFile,
+    const content=h(ToolPanel,{onCopy:tools.copy,page,data:tools.data,
+      onNormalize:()=>setPage('Normalize'),onCode:()=>setPage('Code'),onReports:()=>setPage('Reports'),onFile:()=>{close();if(globalThis.reaper?.dialog?.openFile)tools.openPath();else audio.current.click();},onExport:tools.exportFile,
       onLive:()=>{close();tools.live();},onLocate:item=>{close();tools.go(item);}});
+    if(page==='Files')return h(React.Fragment,null,content,
+      section('fileSettings',
+        toggle(t('autoFit'),'autoFit'),
+        h('button',{className:'pick-stems',onClick:()=>{close();audio.current.click();}},t('stems')),
+        h('p',{className:'subtle'},t('stemCount'))));
+    if(page==='Compare')return h(React.Fragment,null,content,
+      toggle(t('Overlay'),'overlay'),
+      h('div',{className:'settings-choice'},t('traceColor'),
+        colorChoice(t('traceColor'),p.overlayTint,v=>setPreference('overlayTint',v),!p.overlay)),
+      p.overlay&&h('p',{className:'subtle'},t(tools.data.file&&!tools.data.file.memory?'overlayLive':'overlayHelp'),
+        ' · ',t('overlayClock'),' · ',t(p.clockMode)));
+    return content;
   }
 
   return h('div', { className: 'history-settings', ref: panel,
@@ -8623,7 +8828,7 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
     h('button',{className:'mini-switch',title:p.compact?t('fullMeter'):t('compactMeter'),onClick:tools.compact},p.compact?t('expand'):t('mini')),
     h('button',{className:'tools-open',ref:toolsButton,title:t('toolsHint'),'aria-expanded':open&&inTools,
       'aria-controls':open&&inTools?'history-settings':undefined,
-      onClick:()=>open&&inTools?close():showPage('Files')},tools.data.file?t('file'):t('tools')),
+      onClick:()=>open&&inTools?close():showPage(last.current.get('tools') ?? firstPage('tools'))},tools.data.file?t('file'):t('tools')),
     h('button', { type: 'button', className: 'target-shortcut', 'aria-describedby':'target-info',
       'aria-label': t('changeTarget') + ' · ' + tickLabel(profile.lufs) + ' LUFS',
       onClick: editTarget }, tickLabel(profile.lufs) + ' LUFS',
@@ -8639,19 +8844,14 @@ function HistorySettings({ preferences, setPreference, profile, restoreDefaults,
                 (k==='tp'?' dBTP':['range','diaRange','psr','plr'].includes(k)?' LU':' LUFS')))))),
     h('button', { type: 'button', className: 'gear', title: t('settings'), ref: button,
       'aria-label': t('settings'), 'aria-expanded': open&&!inTools, 'aria-controls': open&&!inTools ? 'history-settings' : undefined,
-      onClick: () => open&&!inTools?close():showPage('Meter') },
+      onClick: () => open&&!inTools?close():showPage(last.current.get('settings') ?? firstPage('settings')) },
       h('svg', { viewBox: '0 0 24 24', width: 17, height: 17, fill: 'none', stroke: 'currentColor',
         strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
         h('path', { d: 'M10 2h4l.6 2.6 2.1 1.2 2.6-.8 2 3.5-2 1.9v3.2l2 1.9-2 3.5-2.6-.8-2.1 1.2L14 22h-4l-.6-2.6-2.1-1.2-2.6.8-2-3.5 2-1.9v-3.2l-2-1.9 2-3.5 2.6.8 2.1-1.2Z' }),
         h('circle', { cx: 12, cy: 12, r: 3.4 }))),
     open && h('section', { className: 'settings-panel', id: 'history-settings', role: 'dialog', 'aria-label': t(inTools?'tools':'meterSettings') },
-      h('header',null,h('button',{type:'button',className:'panel-close',onClick:close,'aria-label':t('close')},
-        h('svg',{viewBox:'0 0 20 20',width:20,height:20,fill:'none',stroke:'currentColor',
-          strokeWidth:1.8,strokeLinecap:'round','aria-hidden':true},h('path',{d:'M4 4l12 12M16 4 4 16'})))),
-      pagination(),
-      h('nav',{className:'tool-tabs'},(inTools?['Files','Extrema','Compare','Review']:['Meter','Timeline','Alerts','Display']).map(key=>
-        h('button',{key,'aria-pressed':activeTab===key,onClick:()=>setPage(key)},t(key)))),
-      h('div',{className:'panel-body',key:page,'data-page':page},controls())));
+      h(DrawerNavigation,{page,go:setPage,panelZoom,directory,toggleDirectory:()=>setDirectory(!directory),last:last.current,close}),
+      h('div',{className:'panel-body',key:page,'data-page':page,hidden:directory},controls())));
 }
 
 function App() {
@@ -9043,7 +9243,7 @@ function App() {
           peakHistory ? t('tpAlerts') : t(item.short));
         return h(CurveButton, { key: item.key, item, enabled, setPreference });
       })),
-      h(HistorySettings, { preferences:livePreferences, setPreference, profile, restoreDefaults, tools }))));
+      h(HistorySettings, { preferences:livePreferences, setPreference, profile, restoreDefaults, tools, panelZoom }))));
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(h(App));
