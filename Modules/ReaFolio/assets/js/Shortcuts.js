@@ -10,6 +10,7 @@ const general = [
 ];
 
 const markdown = [
+  ['pasteText', [/Mac/.test(navigator.platform) ? 'Cmd+Shift+V' : 'Ctrl+Shift+V']],
   ['shortcutBold', ['Ctrl+B']],
   ['shortcutItalic', ['Ctrl+I']],
   ['shortcutStrike', ['Ctrl+S']],

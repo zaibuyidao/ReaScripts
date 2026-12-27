@@ -1,6 +1,13 @@
 import {localFileHref, normalizePath, resolveLocalPath} from './ReaperLinks.js';
 
 export const transferMessages = {
+  copyToProject: ['Copy to Project', '复制到工程', '複製到專案', 'プロジェクトにコピー', '프로젝트로 복사'],
+  copyToGlobal: ['Copy to Global', '复制到全局', '複製到全域', 'グローバルにコピー', '전역으로 복사'],
+  copyNote: ['Copy Note', '复制笔记', '複製筆記', 'ノートをコピー', '노트 복사'],
+  copyingNote: ['Copying note…', '正在复制笔记…', '正在複製筆記…', 'ノートをコピー中…', '노트 복사 중…'],
+  noteCopied: ['Note copied', '已复制笔记，原笔记已保留', '已複製筆記，原筆記已保留', '元のノートを残してコピーしました', '원본을 유지하고 노트를 복사했습니다'],
+  copySaveFirst: ['Save changes before copying?', '复制前需要保存修改，是否保存？', '複製前需要儲存修改，是否儲存？', 'コピー前に変更を保存しますか？', '복사하기 전에 변경 사항을 저장할까요?'],
+  error_COPY_OPEN_FAILED: ['Note copied, but the destination could not be opened.', '笔记已复制，但无法打开目标位置。', '筆記已複製，但無法開啟目標位置。', 'コピー先を開けませんでした。', '복사한 노트를 열 수 없습니다.'],
   moveToProject: ['Move to Project', '移动到工程', '移動到專案', 'プロジェクトへ移動', '프로젝트로 이동'],
   moveToGlobal: ['Move to Global', '移动到全局', '移動到全域', 'グローバルへ移動', '전역으로 이동'],
   moveNote: ['Move Note', '移动笔记', '移動筆記', 'ノートを移動', '노트 이동'],
@@ -8,11 +15,11 @@ export const transferMessages = {
   noteMoved: ['Note moved', '笔记已移动', '筆記已移動', 'ノートを移動しました', '노트가 이동되었습니다'],
   moveSaveFirst: ['Save your changes before moving this note?', '移动前需要保存修改，是否保存？', '移動前需要儲存修改，是否儲存？', '移動前に変更を保存しますか？', '이동하기 전에 변경 사항을 저장할까요?'],
   moveNameConflict: ['The destination already contains this name or a draft. Enter a different note name.', '目标中已有同名笔记或草稿，请输入其他名称。', '目標中已有同名筆記或草稿，請輸入其他名稱。', '移動先に同名のノートまたは下書きがあります。別の名前を入力してください。', '대상에 같은 이름의 노트 또는 초안이 있습니다. 다른 이름을 입력하세요.'],
-  error_TRANSFER_SAVE_PROJECT: ['Save the REAPER project before moving notes between scopes.', '请先保存 REAPER 工程，再移动笔记。', '請先儲存 REAPER 專案，再移動筆記。', 'ノートを移動する前に REAPER プロジェクトを保存してください。', '노트를 이동하기 전에 REAPER 프로젝트를 저장하세요.'],
-  error_TRANSFER_PROJECT_CHANGED: ['The active REAPER project changed. The move was cancelled.', '当前 REAPER 工程已改变，移动已取消。', '目前的 REAPER 專案已變更，移動已取消。', 'アクティブなプロジェクトが変わったため、移動を中止しました。', '활성 REAPER 프로젝트가 변경되어 이동이 취소되었습니다.'],
-  error_TRANSFER_SAME_ROOT: ['Both scopes use the same folder. No move is needed.', '两个范围使用同一目录，无需移动。', '兩個範圍使用同一目錄，無需移動。', '両方の範囲が同じフォルダーを使用しています。移動は不要です。', '두 범위가 같은 폴더를 사용하므로 이동할 필요가 없습니다.'],
+  error_TRANSFER_SAVE_PROJECT: ['Save the REAPER project before copying or moving notes.', '请先保存 REAPER 工程，再复制或移动笔记。', '請先儲存 REAPER 專案，再複製或移動筆記。', 'コピーや移動の前に REAPER プロジェクトを保存してください。', '복사 또는 이동 전에 REAPER 프로젝트를 저장하세요.'],
+  error_TRANSFER_PROJECT_CHANGED: ['The active REAPER project changed. Operation cancelled.', '当前 REAPER 工程已改变，操作已取消。', '目前的 REAPER 專案已變更，操作已取消。', 'アクティブなプロジェクトが変わったため、操作を中止しました。', '활성 REAPER 프로젝트가 변경되어 작업이 취소되었습니다.'],
+  error_TRANSFER_SAME_ROOT: ['Both scopes use the same folder.', '两个范围使用同一目录。', '兩個範圍使用同一目錄。', '両方の範囲が同じフォルダーを使用しています。', '두 범위가 같은 폴더를 사용합니다.'],
   error_TRANSFER_VERIFY_FAILED: ['The destination could not be verified. The original note was kept.', '目标校验失败，原笔记已保留。', '目標校驗失敗，原筆記已保留。', '移動先の検証に失敗しました。元のノートは保持されています。', '대상을 확인하지 못했습니다. 원본 노트는 보존되었습니다.'],
-  error_TRANSFER_RECOVERY_REQUIRED: ['The move needs attention. Check both folders and their .reafolio-trash recovery files before retrying.', '移动需要恢复处理，请检查两边目录及其中的 .reafolio-trash 恢复文件后再试。', '移動需要復原處理，請檢查兩邊目錄及其中的 .reafolio-trash 復原檔案後再試。', '移動の復元が必要です。両方のフォルダーと .reafolio-trash を確認してください。', '이동을 복구해야 합니다. 두 폴더와 .reafolio-trash 복구 파일을 확인하세요.'],
+  error_TRANSFER_RECOVERY_REQUIRED: ['The transfer needs attention. Check both folders and their .reafolio-trash recovery files before retrying.', '笔记传输需要恢复处理，请检查两边目录及其中的 .reafolio-trash 恢复文件后再试。', '筆記傳輸需要復原處理，請檢查兩邊目錄及其中的 .reafolio-trash 復原檔案後再試。', '移動の復元が必要です。両方のフォルダーと .reafolio-trash を確認してください。', '이동을 복구해야 합니다. 두 폴더와 .reafolio-trash 복구 파일을 확인하세요.'],
   error_TRANSFER_OPEN_FAILED: ['The note was moved, but its destination could not be opened.', '笔记已移动，但无法打开目标位置。', '筆記已移動，但無法開啟目標位置。', 'ノートは移動しましたが、移動先を開けませんでした。', '노트는 이동했지만 대상 위치를 열지 못했습니다.'],
 };
 
@@ -206,9 +213,9 @@ export class NoteTransfers {
     }
   }
 
-  async records({includeCompleted = false, signal} = {}) {
+  async records({includeCompleted = false, signal, directory} = {}) {
     signal?.throwIfAborted();
-    const dir = await this.checked(this.repo.dataPath, 'transfers');
+    const dir = directory ?? await this.checked(this.repo.dataPath, 'transfers');
     signal?.throwIfAborted();
     if (!dir.info.exists) return [];
     if (dir.info.type !== 'directory') fail('UNSAFE_PATH');
@@ -221,7 +228,9 @@ export class NoteTransfers {
       if (entry.type !== 'file' || !uuid.test(entry.name.slice(0, -5)) || !entry.name.endsWith('.json')) continue;
       if (!includeCompleted && completed.has(entry.name.slice(0, -5))) continue;
       const record = JSON.parse(await this.text(this.repo.dataPath, 'transfers/' + entry.name));
-      if (record.version !== 1 || record.token !== entry.name.slice(0, -5) || !uuid.test(record.archiveToken) || !uuid.test(record.rollbackToken) ||
+      const supported = record.version === 1 && (record.operation === undefined || record.operation === 'move') ||
+        record.version === 2 && record.operation === 'copy';
+      if (!supported || record.token !== entry.name.slice(0, -5) || !uuid.test(record.archiveToken) || !uuid.test(record.rollbackToken) ||
           typeof record.sourceRoot !== 'string' || typeof record.targetRoot !== 'string' ||
           typeof record.filename !== 'string' || typeof record.destination !== 'string' ||
           !/^[a-f0-9]{64}$/.test(record.sourceHash) || !/^[a-f0-9]{64}$/.test(record.targetHash) || !Array.isArray(record.assets)) fail('FILE_RECOVERY_REQUIRED');
@@ -294,7 +303,7 @@ export class NoteTransfers {
     }
   }
 
-  async move({sourceRoot, targetRoot, note, title, destinations, assertCurrent = async () => {}}) {
+  async move({sourceRoot, targetRoot, note, title, copy = false, destinations, assertCurrent = async () => {}}) {
     if (this.running || this.repo.busy || this.repo.images.pending || !this.repo.backend) fail('BUSY');
     this.running = true; this.repo.busy = true;
     this.repo.writeRevision = (this.repo.writeRevision || 0) + 1;
@@ -307,7 +316,8 @@ export class NoteTransfers {
       const token = crypto.randomUUID();
       const prepared = await this.rewrite(note.raw, sourceRoot, targetRoot, token, destinations);
       if (new TextEncoder().encode(prepared.raw).length > 16777213) fail('BUFFER_LIMIT');
-      record = {version: 1, token, archiveToken: crypto.randomUUID(), rollbackToken: crypto.randomUUID(),
+      // A v1 reader must never resume a copy as a move and archive the template.
+      record = {version: copy ? 2 : 1, operation: copy ? 'copy' : 'move', token, archiveToken: crypto.randomUUID(), rollbackToken: crypto.randomUUID(),
         sourceRoot, targetRoot, filename: note.filename, destination: title + '.md', phase: 'prepared',
         sourceHash: await digest(note.raw), targetHash: await digest(prepared.raw),
         assets: prepared.assets.map(({destination, hash}) => ({destination, hash}))};
@@ -334,12 +344,14 @@ export class NoteTransfers {
       await this.verifyAssets(record);
       record.phase = 'target-verified'; await this.journal(record);
       await assertCurrent();
-      await this.archive(sourceRoot, note.filename, note.raw, record.archiveToken);
+      if (!copy) await this.archive(sourceRoot, note.filename, note.raw, record.archiveToken);
       if (await this.text(targetRoot, record.destination) !== prepared.raw) fail('TRANSFER_VERIFY_FAILED');
       await this.verifyAssets(record);
       record.phase = 'complete'; await this.journal(record);
-      this.repo.notes.delete(fold(note.title)); this.repo.baselines.delete(fold(note.title));
-      delete this.repo.metadata[sourceRoot + '/' + note.filename];
+      if (!copy) {
+        this.repo.notes.delete(fold(note.title)); this.repo.baselines.delete(fold(note.title));
+        delete this.repo.metadata[sourceRoot + '/' + note.filename];
+      }
       return {title, sourceRoot, targetRoot, token};
     } catch (error) {
       if (record) {
@@ -355,11 +367,28 @@ export class NoteTransfers {
   }
 
   async reconcile(record, resume) {
-    await this.validateRoot(record.sourceRoot); await this.validateRoot(record.targetRoot);
-    const source = await this.text(record.sourceRoot, record.filename);
+    await this.validateRoot(record.targetRoot);
     const target = await this.text(record.targetRoot, record.destination);
-    const sourceMatches = source !== null && await digest(source) === record.sourceHash;
     const targetMatches = target !== null && await digest(target) === record.targetHash;
+    if (record.operation === 'copy') {
+      // Only reconcile the destination. The original can be edited or removed independently.
+      if (target === null) record.phase = 'aborted';
+      else {
+        if (!targetMatches || !record.created) fail('TRANSFER_RECOVERY_REQUIRED');
+        if (!resume && record.phase !== 'complete') {
+          await this.archive(record.targetRoot, record.destination, target, record.rollbackToken);
+          record.phase = 'rolled-back';
+        } else {
+          await this.verifyAssets(record);
+          record.phase = 'complete';
+        }
+      }
+      await this.journal(record);
+      return;
+    }
+    await this.validateRoot(record.sourceRoot);
+    const source = await this.text(record.sourceRoot, record.filename);
+    const sourceMatches = source !== null && await digest(source) === record.sourceHash;
     if (source === null) {
       const backup = await this.text(record.sourceRoot, '.reafolio-trash/' + record.archiveToken + '.md');
       if (backup === null || await digest(backup) !== record.sourceHash) fail('TRANSFER_RECOVERY_REQUIRED');
@@ -381,12 +410,12 @@ export class NoteTransfers {
     record.phase = targetMatches ? 'rolled-back' : 'aborted'; await this.journal(record);
   }
 
-  async recover(root) {
+  async recover(root, directory) {
     if (this.running) return [];
     const issues = [];
     this.running = true;
     try {
-      for (const record of await this.records()) {
+      for (const record of await this.records({directory})) {
         if (['complete', 'aborted', 'rolled-back'].includes(record.phase) ||
             ![record.sourceRoot, record.targetRoot].some(path => this.repo.pathKey(path) === this.repo.pathKey(root))) continue;
         try { await this.reconcile(record, true); }

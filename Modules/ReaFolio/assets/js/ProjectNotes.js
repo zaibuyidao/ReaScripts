@@ -49,9 +49,9 @@ export class ProjectNotes {
     return this.projectHint = {key: JSON.stringify([id, filename]), filename};
   }
 
-  async directory(path, create = false, strict = false, checkReadable = true) {
+  async directory(path, create = false, strict = false, observed) {
     const {host} = this.repo;
-    let info = await host.fs.stat(path);
+    let info = observed ?? await host.fs.stat(path);
     if (!info.exists && create) {
       try { await host.fs.makeDirectory(path); }
       catch (error) { if (error.code !== 'FILE_EXISTS') throw error; }
@@ -59,22 +59,23 @@ export class ProjectNotes {
     }
     if (!info.exists || info.type !== 'directory') throw failure('WORKSPACE_UNAVAILABLE');
     if (strict && this.repo.pathKey(info.path) !== this.repo.pathKey(path)) throw failure('UNSAFE_PATH');
-    if (checkReadable) await host.fs.readDirectory(info.path);
+    await host.fs.readDirectory(info.path);
     return info.path.replaceAll('\\', '/');
   }
 
-  async target(config, scope, project, checkReadable = true) {
+  async target(config, scope, project) {
     if (scope === 'global') {
       // The default folder may be absent on a fresh install or after reinstalling.
       // Recreate it automatically, while keeping custom-folder errors explicit.
       const isDefault = this.repo.pathKey(config.root) === this.repo.pathKey(this.defaultRoot);
-      return this.directory(config.root, isDefault, isDefault, checkReadable);
+      return this.directory(config.root, isDefault, isDefault);
     }
     const root = projectNotesRoot(project.filename, config.projectFolder);
     if (!root) return '';
-    const file = await this.repo.host.fs.stat(project.filename);
+    const fs = this.repo.host.fs;
+    const [file, folder] = await Promise.all([fs.stat(project.filename), fs.stat(root)]);
     if (!file.exists || file.type !== 'file') return '';
-    return this.directory(root, true, true, checkReadable);
+    return this.directory(root, true, true, folder);
   }
 
   async persist(config) {
@@ -103,37 +104,63 @@ export class ProjectNotes {
     this.projectKey = project?.key ?? null;
   }
 
-  async activate(root) {
-    // Stop readers/watchers and drain drafts/attachments before rebinding the
-    // shared repository. Even failure must not leave the old editor writable.
-    await this.repo.clearRoot();
-    if (root) await this.repo.setRoot(root, false, {backgroundScan: true});
+  // Bind only after leaving the previous editor. setRoot checks the project,
+  // notebook and recovery paths together and lists the notebook after repairs.
+  activateConfigured(config, project, save) {
+    const local = config.notesScope === 'project';
+    const root = local ? projectNotesRoot(project.filename, config.projectFolder) : config.root;
+    const create = local || this.repo.pathKey(root) === this.repo.pathKey(this.defaultRoot);
+    return this.activate(root, {create, strict:create, projectFile:local ? project.filename : ''}, save);
+  }
+
+  async activate(root, options, save) {
+    // Overlap read-only probes with draining the old editor. Wait for both
+    // cleanup and the settings write before authorizing repairs or rollback.
+    const inspection = root && this.repo.inspectRoot(root, options?.projectFile);
+    const [closed, saved] = await Promise.allSettled([this.repo.clearRoot(), save?.()]);
+    if (saved.status === 'rejected') throw saved.reason;
+    if (closed.status === 'rejected') throw closed.reason;
+    if (root) await this.repo.setRoot(root, false, {backgroundScan:true, ...options, inspection});
     this.state.root = this.repo.root;
     this.state.revision++;
   }
 
   async init() {
+    // ReaWebAPI keeps the app's data directory when the install moves.
+    // Follow it only if the saved notebook was the bundled notes folder.
+    const {root, defaultRoot} = this.repo.config;
+    const followsApp = !root || (typeof defaultRoot === 'string' &&
+      this.repo.pathKey(root) === this.repo.pathKey(defaultRoot));
     const config = {...this.repo.config,
-      root: this.repo.config.root || await this.directory(this.defaultRoot, true, true),
+      root: followsApp ? this.defaultRoot : root,
+      defaultRoot: this.defaultRoot,
       projectFolder: this.repo.config.projectFolder ?? '.reafolio',
       notesScope: this.repo.config.notesScope === 'project' ? 'project' : 'global'};
     validateProjectFolder(config.projectFolder);
-    await this.persist(config);
+    const save = Object.keys(config).some(key => config[key] !== this.repo.config[key])
+      ? () => this.persist(config) : undefined;
     let project;
     try {
       if (config.notesScope === 'project') project = await this.currentProject();
       this.publish(config, project);
-      await this.activate(await this.target(config, config.notesScope, project, false));
+      await this.activateConfigured(config, project, save);
     } catch (error) {
       this.publish(config, project);
       this.state.homeCacheKey = '';
       this.state.error = this.formatError(error);
     }
     this.timer = setInterval(() => this.refresh().catch(error => this.report(error)), 1000);
+    // Polling already covers changes while the subscription is in flight.
+    this.subscribe();
+  }
+
+  async subscribe() {
     try {
-      this.unsubscribe = await this.repo.host.events.on('projectChanged', () => {
+      const stop = await this.repo.host.events.on('projectChanged', () => {
         this.refresh().catch(error => this.report(error));
       });
+      if (this.stopped) await stop();
+      else this.unsubscribe = stop;
     } catch { /* Older hosts still follow tab switches and Save As by polling. */ }
   }
 
@@ -242,7 +269,6 @@ export class ProjectNotes {
       this.state.switching = affectsActive;
       // Re-read after a save/discard dialog: the user may have changed tabs.
       if (scope === 'project') project = await this.currentProject();
-      const root = affectsActive ? await this.target(config, scope, project, false) : previousRoot;
       if (selecting && this.activeSelection !== this.scopeRequest) return false;
       if (affectsActive) {
         // Publish presentation state before directory checks, recovery and scanning.
@@ -251,8 +277,13 @@ export class ProjectNotes {
         previewed = true;
         this.state.error = '';
       }
-      if (!automatic) { await this.persist(config); persisted = true; }
-      if (affectsActive) { activated = true; await this.activate(root); }
+      const save = async () => {
+        if (!automatic) { await this.persist(config); persisted = true; }
+      };
+      if (affectsActive) {
+        activated = true;
+        await this.activateConfigured(config, project, save);
+      } else await save();
       this.publish(config, project);
       this.state.error = '';
       return true;
@@ -283,7 +314,7 @@ export class ProjectNotes {
     return task.finally(() => { if (this.moveTask === task) this.moveTask = null; });
   }
 
-  async performMoveNote(title, {rename, beforeActivate, destinations} = {}) {
+  async performMoveNote(title, {rename, beforeActivate, destinations, copy = false} = {}) {
     if (this.stopped || this.state.busy || this.state.switching || this.scopeRequest || this.state.refreshing ||
         this.repo.images.pending || !this.repo.root) throw failure('BUSY');
     this.state.busy = true;
@@ -313,13 +344,15 @@ export class ProjectNotes {
       };
       await assertCurrent();
       resumeIndex = this.repo.pauseIndex();
-      moved = await this.repo.transfers.move({sourceRoot, targetRoot, note, title: destination, assertCurrent, destinations});
+      moved = await this.repo.transfers.move({sourceRoot, targetRoot, note, title: destination, copy, assertCurrent, destinations});
       await beforeActivate?.();
       this.state.switching = true;
-      const draftKey = this.repo.draftKey(title);
-      delete this.repo.drafts[draftKey];
-      globalThis.localStorage?.removeItem('reafolio.draft:' + draftKey);
-      await this.repo.flushDrafts();
+      if (!copy) {
+        const draftKey = this.repo.draftKey(title);
+        delete this.repo.drafts[draftKey];
+        globalThis.localStorage?.removeItem('reafolio.draft:' + draftKey);
+        await this.repo.flushDrafts();
+      }
       invalidateHomeCache([JSON.stringify([sourceScope, this.repo.pathKey(sourceRoot)]), JSON.stringify([scope, this.repo.pathKey(targetRoot)])]);
       const next = {...config, notesScope: scope};
       await this.persist(next);
@@ -329,7 +362,7 @@ export class ProjectNotes {
       return {...moved, scope, activated: true};
     } catch (error) {
       if (moved) {
-        this.report(failure('TRANSFER_OPEN_FAILED'));
+        this.report(failure(copy ? 'COPY_OPEN_FAILED' : 'TRANSFER_OPEN_FAILED'));
         return {...moved, activated: false};
       }
       throw error;

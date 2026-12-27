@@ -1,4 +1,15 @@
-import{At as e,Bt as t,Ht as n,It as r,Mt as i,Pt as a,Qt as o,T as s,_t as c,dt as l,g as u,gt as d,ht as f,mt as p,n as m,nt as h,pt as g,rn as _,sn as v,t as y,u as b,yt as x}from"./constants.js";import{a as S,f as C,i as w,l as T,o as E,p as D,r as O,s as k}from"./index.js";import{t as A}from"./LoadingIndicator.js";
+import {
+  At as onMounted, Bt as watch, Qt as ref, T as useToast, g as t,
+  n as sorts, nt as useRouter, pt as computed, t as query, u as workspace,
+  yt as h, reafolioSearchHighlights, searchTokens,
+} from './constants.js';
+import {
+  _ as RouterLink, a as apiErrorHandler, f as emptyIcon, i as SearchInput,
+  l as Button, o as getNotes, p as sortIcon, r as preferences, s as Menu,
+} from './index.js';
+import {t as LoadingIndicator} from './LoadingIndicator.js';
+import {windowedRows} from './WindowedRows.js';
+
 // Search context temporarily reveals useful details without changing preferences.
 function searchDisplayOverrides(term) {
   const display = {preview:false, tags:false};
@@ -14,4 +25,69 @@ function searchDisplayOverrides(term) {
   }
   return display;
 }
-var j={class:`rounded-full bg-theme-brand px-2 text-xs text-white`},M={__name:`Tag`,props:{tag:String},setup(e){return(t,n)=>(i(),c(`span`,j,`#`+v(e.tag),1))}},N={class:`search-page flex h-full flex-col`},P={class:`flex w-full max-w-[700px] flex-1 flex-col`},F={class:`flex justify-end`},I={class:`mb-4 cursor-pointer break-words rounded px-2 py-1 hover:bg-theme-background-elevated`},L={class:`flex min-w-0 items-baseline`},R=[`innerHTML`,`title`],z={key:0,class:`ml-2 flex flex-wrap gap-y-1`},B=[`title`],V=[`innerHTML`],H={__name:`SearchResults`,props:{searchTerm:String,sortBy:{type:Number,default:m.score}},setup(j){let H=j,U=o(),W=o([]),G=o(H.searchTerm||``),K=h(),q=o(),J=s(),Y=g(()=>({[m.title]:u(`title`),[m.lastModified]:u(`lastModified`),[m.score]:u(`score`)})[H.sortBy]);const searchDisplay=g(()=>searchDisplayOverrides(G.value));function X(){try{let e=E(G.value);W.value=Z(e),W.value.length>0?U.value?.setLoaded():U.value?.setFailed(u(`noResults`),C)}catch(e){U.value?.setFailed(),S(e,J)}}function Z(e){return H.sortBy===m.title?e.sort((e,t)=>e.title.localeCompare(t.title)):H.sortBy===m.lastModified?e.sort((e,t)=>t.lastModified-e.lastModified):e.sort((e,t)=>t.score-e.score)}function Q(){W.value=Z(W.value)}function $(e){K.push({name:`search`,query:{[y.searchTerm]:G.value,[y.sortBy]:e}})}let ee=g(()=>[{label:`${u(`sortBy`)}: ${u(`score`)}`,command:()=>{$(m.score)}},{label:`${u(`sortBy`)}: ${u(`title`)}`,command:()=>{$(m.title)}},{label:`${u(`sortBy`)}: ${u(`lastModified`)}`,command:()=>{$(m.lastModified)}}]);function te(e){q.value.toggle(e)}return t(()=>H.searchTerm,e=>{G.value=e||``,X()}),t(G,X),t(()=>b.revision,X),t(()=>H.sortBy,Q),e(X),(e,t)=>{let o=r(`RouterLink`);return i(),c(`div`,N,[p(`div`,P,[x(w,{initialSearchTerm:G.value===`*`?``:G.value,"onUpdate:searchTerm":t[0]||(t[0]=e=>G.value=e),class:`mb-2`},null,8,[`initialSearchTerm`]),x(A,{ref_key:`loadingIndicator`,ref:U,class:`flex-1`},{default:n(()=>[p(`div`,F,[x(T,{label:`${_(u)(`sortBy`)}: ${Y.value}`,iconPath:_(D),class:`mb-1`,onClick:te},null,8,[`label`,`iconPath`]),x(k,{ref_key:`sortMenu`,ref:q,model:ee.value,popup:!0},null,8,[`model`])]),(i(!0),c(l,null,a(W.value,e=>(i(),c(`div`,I,[x(o,{to:{name:`note`,params:{title:e.title}},class:`block`},{default:n(()=>[p(`div`,L,[p(`span`,{innerHTML:e.titleHighlightsOrTitle,title:e.title,class:`min-w-0 truncate`},null,8,R),(_(O).showNoteTags||searchDisplay.value.tags)&&e.tagMatches?.length?(i(),c(`span`,z,[(i(!0),c(l,null,a(e.tagMatches,e=>(i(),f(M,{key:e,tag:e,class:`mr-1`},null,8,[`tag`]))),128))])):d(``,!0)]),p(`div`,{title:e.lastModifiedAsString,class:`mt-1 truncate text-xs text-theme-text-muted`},v(e.lastModifiedAsString),9,B),(_(O).showNotePreview||searchDisplay.value.preview)&&e.contentHighlights?(i(),c(`p`,{key:0,innerHTML:e.contentHighlights,class:`mt-2 line-clamp-2 text-sm text-theme-text-muted`},null,8,V)):d(``,!0)]),_:2},1032,[`to`])]))),256))]),_:1},512)])])}}};export{H as default};
+
+export default {
+  __name:'SearchResults',
+  props:{searchTerm:String, sortBy:{type:Number, default:sorts.score}},
+  setup(props) {
+    const router = useRouter(), toast = useToast();
+    const loading = ref(), menu = ref(), notes = ref([]);
+    const term = ref(props.searchTerm || '');
+    const tokens = computed(() => searchTokens(term.value));
+    const display = computed(() => searchDisplayOverrides(term.value));
+    const order = ['score','title','lastModified'];
+    const options = computed(() => order.map(field => ({
+      label:t('sortBy') + ': ' + t(field),
+      command:() => router.push({name:'search', query:{[query.searchTerm]:term.value, [query.sortBy]:sorts[field]}}),
+    })));
+    function refresh() {
+      try {
+        const sort = order.find(field => sorts[field] === props.sortBy) || 'score';
+        notes.value = getNotes(term.value, sort, sort === 'title' ? 'asc' : 'desc', undefined, false);
+        if (notes.value.length) loading.value?.setLoaded();
+        else loading.value?.setFailed(t('noResults'), emptyIcon);
+      } catch (error) {
+        loading.value?.setFailed();
+        apiErrorHandler(error, toast);
+      }
+    }
+    watch(() => props.searchTerm, value => { term.value = value || ''; });
+    watch([term, () => props.sortBy, () => workspace.revision], refresh);
+    onMounted(refresh);
+
+    // Only compute escaped snippets and locale-specific dates for mounted rows.
+    function renderRow(note) {
+      const {titleHighlights, contentHighlights} = reafolioSearchHighlights(note.title, note.content, tokens.value);
+      const tags = preferences.showNoteTags || display.value.tags;
+      const preview = preferences.showNotePreview || display.value.preview;
+      const modified = note.lastModifiedAsString;
+      return h('div', {key:note.title, class:'mb-4 cursor-pointer break-words rounded px-2 py-1 hover:bg-theme-background-elevated'}, [
+        h(RouterLink, {to:{name:'note',params:{title:note.title}}, class:'block'}, {default:() => [
+          h('div', {class:'flex min-w-0 items-baseline'}, [
+            h('span', {innerHTML:titleHighlights, title:note.title, class:'min-w-0 truncate'}),
+            tags && note.tagMatches?.length ? h('span', {class:'ml-2 flex flex-wrap gap-y-1'},
+              note.tagMatches.map(tag => h('span', {key:tag,class:'mr-1 rounded-full bg-theme-brand px-2 text-xs text-white'}, '#' + tag))) : null,
+          ]),
+          h('div', {title:modified, class:'mt-1 truncate text-xs text-theme-text-muted'}, modified),
+          preview && contentHighlights ? h('p', {innerHTML:contentHighlights, class:'mt-2 line-clamp-2 text-sm text-theme-text-muted'}) : null,
+        ]}),
+      ]);
+    }
+    return () => h('div', {class:'search-page flex h-full flex-col'}, [
+      h('div', {class:'flex w-full max-w-[700px] flex-1 flex-col'}, [
+        h(SearchInput, {
+          initialSearchTerm:term.value === '*' ? '' : term.value,
+          'onUpdate:searchTerm':value => { term.value = value; }, class:'mb-2',
+        }),
+        h(LoadingIndicator, {ref:loading, class:'flex-1'}, {default:() => [
+          h('div', {class:'flex justify-end'}, [
+            h(Button, {label:options.value[props.sortBy]?.label, iconPath:sortIcon, class:'mb-1',
+              onClick:event => menu.value.toggle(event)}),
+            h(Menu, {ref:menu, model:options.value, popup:true}),
+          ]),
+          ...windowedRows(notes.value, renderRow, preferences.showNotePreview || display.value.preview ? 7 : 4),
+        ]}),
+      ]),
+    ]);
+  },
+};

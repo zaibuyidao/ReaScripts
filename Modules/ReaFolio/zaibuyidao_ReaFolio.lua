@@ -3,7 +3,7 @@ local source = debug.getinfo(1, "S").source
 local directory = source:sub(2):match("^(.*[/\\])")
 
 if not reaper.APIExists("ReaWeb_OpenEx") then
-  reaper.MB("Install ReaWebAPI v0.3.9.2 or later, then restart REAPER.", "reafolio", 0)
+  reaper.MB("Install ReaWebAPI v0.3.10.22 or later, then restart REAPER.", "reafolio", 0)
   return
 end
 
@@ -23,4 +23,4 @@ if window == 0 then
 end
 
 local backend = dofile(directory .. 'lua/backend.lua')
-backend.run(reaper, window, source, reaper.GetResourcePath() .. '/ReaWebAPI/Apps/reafolio/Data')
+backend.run(reaper, window, source)

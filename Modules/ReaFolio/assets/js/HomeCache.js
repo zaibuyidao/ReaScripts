@@ -2,6 +2,8 @@
 const storageKey = 'reafolio.home.cache.v1';
 const startupKey = 'reafolio.home.startup.v1';
 const maxSnapshots = 16;
+const maxTreeTitles = 4096;
+const maxSnapshotChars = 65536;
 
 export function invalidateHomeCache(workspaces) {
   try {
@@ -42,20 +44,32 @@ function readSnapshots() {
 export function readHomeCache(workspace, view) {
   if (!workspace) return null;
   const snapshot = readSnapshots().find(entry => entry?.workspace === workspace && entry.view === view);
-  if (!Array.isArray(snapshot?.titles) || snapshot.titles.length > 101 ||
+  if (!Array.isArray(snapshot?.titles) || snapshot.titles.length > (snapshot.tags ? maxTreeTitles : 101) ||
       snapshot.titles.some(title => typeof title !== 'string' || !title)) return null;
-  return snapshot.titles.map(title => ({title}));
+  if (snapshot.tags && (!Array.isArray(snapshot.tags) || snapshot.tags.length !== snapshot.titles.length ||
+      snapshot.tags.some(tags => !Array.isArray(tags) || tags.some(tag =>
+        typeof tag !== 'string' || tag.split('/').length > 12)))) return null;
+  return snapshot.titles.map((title, index) => ({title, tagMatches:snapshot.tags?.[index]}));
 }
 
-export function writeHomeCache(workspace, view, notes) {
+export function writeHomeCache(workspace, view, notes, tree = false) {
   if (!workspace) return;
   try {
-    const titles = notes.slice(0, 101).map(note => note.title);
     const snapshots = readSnapshots();
+    const titles = (tree ? notes : notes.slice(0, 101)).map(note => note.title);
+    const snapshot = {workspace, view, titles};
+    if (tree) snapshot.tags = notes.map(note => note.tagMatches || []);
     const previous = snapshots.find(entry => entry?.workspace === workspace);
-    if (previous?.view === view && JSON.stringify(previous.titles) === JSON.stringify(titles)) return;
+    // Bound storage by serialized size so hundreds of short titles can still
+    // display on a scope switch. Never misrepresent a truncated tree as complete.
+    const encoded = JSON.stringify(snapshot);
+    if (tree && (titles.length > maxTreeTitles || encoded.length > maxSnapshotChars)) {
+      if (previous) invalidateHomeCache([workspace]);
+      return;
+    }
+    if (JSON.stringify(previous) === encoded) return;
     const remaining = snapshots.filter(entry => entry?.workspace !== workspace).slice(1 - maxSnapshots);
-    remaining.push({workspace, view, titles});
+    remaining.push(snapshot);
     globalThis.localStorage?.setItem(storageKey, JSON.stringify(remaining));
   } catch { /* An unavailable or full cache must not prevent opening notes. */ }
 }

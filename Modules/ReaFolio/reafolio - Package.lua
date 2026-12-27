@@ -1,10 +1,17 @@
 -- @description ReaFolio
 -- @author zaibuyidao
--- @version 0.2.7
+-- @version 0.2.8
 -- @changelog
---   Fixed opening and creating notes and switching between Global and Project scopes with the latest ReaWebAPI.
---   Fixed File Management so it opens the current notes folder directly. Removed a redundant folder hint from Settings.
---   Fixed inconsistent window dragging from empty header areas when the title bar is hidden, including on the home screen and in reading and editing modes.
+--   Report ReaFolio's name, version, author and description to ReaWebAPI through index.html.
+--   Paste plain text with Ctrl+Shift+V or make it the default in Settings.
+--   Copy notes and their images between Global and Project without removing the original.
+--   Drag the frameless window from a wider strip above the toolbar.
+--   Enable the optional home tag tree in Settings. Use #group/subgroup for nested tags.
+--   Speed up startup and scope switching, reduce repeated history and image checks, and preload the home view.
+--   Batch note reads and reuse unchanged notes using ReaWebAPI file versions.
+--   Open notes from the title list while full-text search and tags finish indexing.
+--   Cache the search index locally across launches and check for edits made while closed.
+--   Render long lists in pages, speed up search and batch attachment reference checks.
 -- @links
 --   ReaWebAPI https://github.com/zaibuyidao/ReaWebAPI
 --   Upstream source https://github.com/dullage/flatnotes
@@ -27,7 +34,7 @@
 
 -- @about
 --   Local Markdown notes inside REAPER. Run zaibuyidao_ReaFolio.lua from the Action List.
---   Requires ReaWebAPI v0.3.9.2 or later. Install the extension separately.
+--   Requires ReaWebAPI v0.3.10.22 or later. Install the extension separately.
 --   Includes English, Simplified Chinese, Traditional Chinese (Taiwan), Japanese and Korean.
 --   Runs offline. The default notebook is the notes folder beside this package.
 --   Settings: Ctrl+,. New note: Ctrl+N. Close: Esc (confirms unsaved changes).

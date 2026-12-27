@@ -168,10 +168,34 @@ export async function prepareWordPaste({html, rtf = '', files = [], host, import
   return cleanHTML(doc);
 }
 
-export function installWordPaste({element, editor, host, runPaste, toMarkdown, separateHistory}) {
+export function installWordPaste({element, editor, host, runPaste, toMarkdown, separateHistory, plainByDefault}) {
   let active = true;
+  // ClipboardEvent carries no modifier state. Keep the browser's native paste
+  // gesture and consume text before Word image handling or the editor's parser.
+  let plainShortcut = false;
+  function keydown(event) {
+    plainShortcut = !event.isComposing && !event.altKey && (event.ctrlKey || event.metaKey) &&
+      event.shiftKey && (event.code === 'KeyV' || event.key.toLowerCase() === 'v');
+  }
+  function reset() { plainShortcut = false; }
   function paste(event) {
     const data = event.clipboardData;
+    const explicit = plainShortcut;
+    reset();
+    if (data && (explicit || plainByDefault?.()) && editor.getCurrentModeEditor().view.dom.contains(event.target)) {
+      const plain = data.getData('text/plain');
+      // An image-only clipboard is still useful with the default preference.
+      if (plain || explicit) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (plain) {
+          separateHistory?.();
+          editor.insertText(plain.replace(/\r\n?/g, '\n'));
+          separateHistory?.();
+        }
+        return;
+      }
+    }
     const html = data?.getData('text/html') || '';
     if (!/<(?:img|v:imagedata)\b/i.test(html)) return;
     // Snapshot clipboard data synchronously; the native event expires after dispatch.
@@ -210,5 +234,14 @@ export function installWordPaste({element, editor, host, runPaste, toMarkdown, s
     });
   }
   element.addEventListener('paste', paste, true);
-  return () => { active = false; element.removeEventListener('paste', paste, true); };
+  element.addEventListener('keydown', keydown, true);
+  element.addEventListener('keyup', reset, true);
+  element.addEventListener('focusout', reset, true);
+  return () => {
+    active = false;
+    element.removeEventListener('paste', paste, true);
+    element.removeEventListener('keydown', keydown, true);
+    element.removeEventListener('keyup', reset, true);
+    element.removeEventListener('focusout', reset, true);
+  };
 }
