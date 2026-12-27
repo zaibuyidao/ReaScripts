@@ -242,7 +242,13 @@ ICON_CODEPOINTS = {
   lock_closed          = 0x0162,
   lock_open            = 0x0163,
   folder_closed        = 0x0164,
-  folder_open          = 0x0165,
+  clear_search         = 0x0122,
+  rescan               = 0x010A,
+  restore_all          = 0x010B,
+  same_folder          = 0x0181,
+  pick_folder          = 0x0165,
+  find_similar         = 0x0154,
+  play_history         = 0x0110,
 
   database             = 0x0169,
   settings             = 0x0114,
@@ -769,7 +775,8 @@ function ApplyFreesoundCacheDir(new_dir, persist, clear_runtime)
 end
 
 function GetWaveformPreviewHeight()
-  return UIScaleF(base_img_h + img_h_offset)
+  local offset = responsive_layout and math.min(img_h_offset, max_img_h_offset) or img_h_offset
+  return UIScaleF(base_img_h + offset)
 end
 
 function GetBottomPreviewReserveHeight()
@@ -1522,6 +1529,7 @@ local DOUBLECLICK_NONE          = 2
 local doubleclick_action        = DOUBLECLICK_NONE
 local bg_alpha                  = 1.0   -- 默认背景不透明
 hide_soundmole_title            = false -- 默认显示 Soundmole 标题
+responsive_layout             = true
 show_window_titlebar            = false -- 默认显示窗口标题栏
 retain_search_on_exit           = false -- 关闭脚本时保留当前搜索内容
 page_resident_cache_enabled     = true  -- 分页状态常驻，并受控保留列表/数据库重资源
@@ -1598,6 +1606,7 @@ function SaveSettings()
   SM_SetState(EXT_SECTION, "spectral_grad_sat", tostring(spectral_grad_sat), true)
   SM_SetState(EXT_SECTION, "show_tooltips", show_tooltips and "1" or "0", true)
   SM_SetState(EXT_SECTION, "hide_soundmole_title", hide_soundmole_title and "1" or "0", true)
+  SM_SetState(EXT_SECTION, "responsive_layout", responsive_layout and "1" or "0", true)
   SM_SetState(EXT_SECTION, "show_window_titlebar", show_window_titlebar and "1" or "0", true)
 
   -- 镜像与侧边栏
@@ -1816,6 +1825,7 @@ do
   if v == "1" then hide_soundmole_title = true
   elseif v == "0" then hide_soundmole_title = false end
 end
+responsive_layout = SM_GetState(EXT_SECTION, "responsive_layout") ~= "0"
 
 do
   local v = SM_GetState(EXT_SECTION, "show_window_titlebar")
@@ -2301,6 +2311,13 @@ do
       hide_soundmole_title = new_hide_title
       SM_SetState(EXT_SECTION, "hide_soundmole_title", hide_soundmole_title and "1" or "0", true)
     end
+
+    local changed_layout, enabled = reaper.ImGui_Checkbox(ctx, T("Responsive layout"), responsive_layout)
+    if changed_layout then
+      responsive_layout = enabled
+      SM_SetState(EXT_SECTION, "responsive_layout", enabled and "1" or "0", true)
+    end
+    DrawTooltip(T("Fit search and player controls to the window width."))
 
     local changed_titlebar, new_show_titlebar = reaper.ImGui_Checkbox(ctx, T("Show window titlebar"), show_window_titlebar)
     if changed_titlebar then
@@ -3147,6 +3164,7 @@ do
       show_tooltips         = false -- 默认提示开关
       waveform_hint_enabled = false -- 波形预览鼠标提示开关
       hide_soundmole_title  = false -- 默认显示 Soundmole 标题
+      responsive_layout     = true
       show_window_titlebar  = false -- 默认显示窗口标题栏
 
       -- 镜像与侧边栏
@@ -7710,10 +7728,42 @@ function DrawPitchRateContextMenu()
   DrawPreviewStartQuantizeMenu()
 end
 
+-- 仅在剩余空间能容纳整组控件时续行。否则沿用 ImGui 的下一行起点。
+function SM_ContinueRow(ctx, width, gap, right)
+  if not responsive_layout or main_window_mini_mode then
+    reaper.ImGui_SameLine(ctx, nil, gap)
+    return
+  end
+  gap = gap or reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing())
+  local x = reaper.ImGui_GetCursorScreenPos(ctx)
+  local end_x = x + reaper.ImGui_GetContentRegionAvail(ctx)
+  local prev_x = reaper.ImGui_GetItemRectMax(ctx)
+  if prev_x + gap + width <= end_x then
+    reaper.ImGui_SameLine(ctx, nil, gap)
+  end
+  if right then
+    local pad = reaper.ImGui_GetContentRegionAvail(ctx) - width
+    if pad > 0 then reaper.ImGui_SetCursorPosX(ctx, reaper.ImGui_GetCursorPosX(ctx) + pad) end
+  end
+end
+
+function SM_LabelRow(ctx, label, controls_w, spaces, gap, control_gap)
+  local spacing = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing())
+  local text = T(label)
+  local width = controls_w + spacing * spaces
+  SM_ContinueRow(ctx, reaper.ImGui_CalcTextSize(ctx, text) + width, gap)
+  if responsive_layout then reaper.ImGui_AlignTextToFramePadding(ctx) end
+  reaper.ImGui_Text(ctx, text)
+  SM_ContinueRow(ctx, width - (control_gap or spacing), control_gap)
+end
+
+function SM_CheckboxRow(ctx, label, gap)
+  local inner = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemInnerSpacing())
+  SM_ContinueRow(ctx, reaper.ImGui_GetFrameHeight(ctx) + inner + reaper.ImGui_CalcTextSize(ctx, T(label)), gap)
+end
+
 function DrawTargetLoudnessControl()
-  reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
-  reaper.ImGui_Text(ctx, T("Target Loudness:"))
-  reaper.ImGui_SameLine(ctx)
+  SM_LabelRow(ctx, "Target Loudness:", UIScale(100), 1, UIScaleF(10))
   reaper.ImGui_SetNextItemWidth(ctx, UIScale(100))
   local target_changed = false
   if reaper.ImGui_BeginCombo(ctx, "##TargetLoudnessPreset", string.format("%.1f LUFS", target_loudness)) then
@@ -8045,6 +8095,7 @@ end
 --------------------------------------------- 标签控件 ---------------------------------------------
 
 -- 文本标签控件
+local search_tag_row
 function ImGui_Tag(ctx, id, text, opts)
   opts = opts or {}
   text = tostring(text or "")
@@ -8077,6 +8128,20 @@ function ImGui_Tag(ctx, id, text, opts)
   local c_bg_act   = colors.tag_close_bg
   local c_border   = colors.tag_close_bg
 
+  local full_text = text
+  if search_tag_row then
+    local row = search_tag_row
+    local extra = pad_l + pad_r + text_to_x_gap + 5 + close_d
+    if row.x > row.left and row.x + tw + extra > row.right then
+      row.x, row.y = row.left, row.y + row.height + UIScale(4)
+    end
+    if row.x + tw + extra > row.right then
+      text = MiniEllipsizeText(ctx, text, row.right - row.x - extra)
+      tw = reaper.ImGui_CalcTextSize(ctx, text)
+    end
+    reaper.ImGui_SetCursorPos(ctx, row.x, row.y)
+    row.x, row.height = row.x + tw + extra + UIScale(8), h
+  end
   -- 主区与关闭区不重叠
   local main_w = pad_l + tw + pad_r
   local close_w = close_d
@@ -8087,6 +8152,7 @@ function ImGui_Tag(ctx, id, text, opts)
 
   reaper.ImGui_InvisibleButton(ctx, id .. "##main", main_w, h)
   local hovered_main = reaper.ImGui_IsItemHovered(ctx)
+  if hovered_main and full_text ~= text then reaper.ImGui_SetTooltip(ctx, full_text) end
   local active_main = reaper.ImGui_IsItemActive(ctx)
   local clicked_main = reaper.ImGui_IsItemClicked(ctx, 0)
 
@@ -8312,7 +8378,7 @@ function DrawFilterSearchTag(ctx)
 end
 
 -- 过滤锁定开关
-function DrawFilterLockToggle(ctx)
+function DrawFilterLockToggle(ctx, height)
   _G.filter_lock_enabled = not not _G.filter_lock_enabled
   _G.locked_filter_terms = _G.locked_filter_terms or {}
 
@@ -8326,7 +8392,7 @@ function DrawFilterLockToggle(ctx)
   local w2 = select(1, reaper.ImGui_CalcTextSize(ctx, MATERIAL_ICONS.lock_closed))
   local reserve_w = math.max(w1 or 0, w2 or 0)
   local col = lock_on and colors.icon_on or colors.icon_off
-  local hovered, clicked = DrawTextCenteredInBox(ctx, text_label, col, GetTopbarAlignHeight(ctx), "##filter_lock_toggle", reserve_w)
+  local hovered, clicked = DrawTextCenteredInBox(ctx, text_label, col, height, "##filter_lock_toggle", reserve_w)
   reaper.ImGui_PopFont(ctx)
 
   if hovered then
@@ -16840,6 +16906,96 @@ function GetTopbarAlignHeight(ctx)
     + select(2, reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing()))
 end
 
+-- 根据当前字体与可用宽度排版。宽窗保留单行，窄窗先换行，再改用图标。
+function SM_SearchLayout(ctx)
+  local w = reaper.ImGui_GetContentRegionAvail(ctx)
+  local frame = reaper.ImGui_GetFrameHeight(ctx)
+  local bar = {
+    height = GetTopbarAlignHeight(ctx), fields = UIScale(150), filter = UIScaleF(350),
+    gap = UIScaleF(10), button = UIScale(90), columns = show_peektree_recent and 6 or 7,
+    index = 0,
+  }
+  bar.button_h = bar.height
+  if not responsive_layout then return bar end
+
+  local function width(text) return (reaper.ImGui_CalcTextSize(ctx, text)) end
+  local gap = UIScale(8)
+  local title = 0
+  if not hide_soundmole_title then
+    PushUIFont(ctx, fonts.odrf, 22)
+    title = width("Sound") + width("mole") + UIScaleF(10)
+    reaper.ImGui_PopFont(ctx)
+  end
+  local icons = MATERIAL_ICONS
+  PushUIFont(ctx, fonts.material, 20)
+  local prefix = width(icons.search_previous_next)
+    + math.max(width(icons.lock_open), width(icons.lock_closed))
+    + math.max(width(icons.folder_open), width(icons.folder_closed)) + 3 * UIScaleF(10)
+  reaper.ImGui_PopFont(ctx)
+  PushUIFont(ctx, fonts.material, 16)
+  bar.tools = width(icons.database) + width(icons.settings) + width(icons.zoom_menu) + 2 * UIScaleF(10)
+  reaper.ImGui_PopFont(ctx)
+
+  local fields_min = width(T("Thesaurus:")) + 2
+  local search = w - title - prefix - frame - 20 - 4
+  if search < fields_min + UIScale(135) then
+    bar.split_search = true
+    bar.height = frame + UIScale(2)
+    bar.split_title = w < title + prefix
+    search = w - frame - 20 - 4
+  end
+  bar.fields = math.min(bar.fields, math.max(fields_min, math.floor(search * 0.30)))
+  local count = bar.columns
+  local min_button = 0
+  for i, name in ipairs({"Clear", "Rescan", "Restore All", "Same Folder", "Pick Folder", "Find Similar", "Play History"}) do
+    if i <= count then min_button = math.max(min_button, width(T(name)) + UIScale(12)) end
+  end
+  bar.button = math.max(bar.button, min_button)
+  local reserved = count * (bar.button + bar.gap) + bar.tools + gap
+  local free = search - bar.fields
+  if not bar.split_search and free - reserved >= UIScale(175) then
+    bar.filter = free - reserved
+  else
+    bar.split_actions = true
+    bar.filter = math.max(1, free)
+    bar.gap = gap
+    bar.button_h = frame + UIScale(6)
+    local room = w - bar.tools - gap - 2
+    bar.icons = room < count * (min_button + gap) - gap
+    if bar.icons then
+      bar.gap = UIScale(5)
+      local fit = math.max(1, math.floor((room + bar.gap) / (UIScale(26) + bar.gap)))
+      bar.columns = math.ceil(count / math.ceil(count / fit))
+    end
+    bar.button = math.max(1, math.floor((room + bar.gap) / bar.columns) - bar.gap)
+  end
+  return bar
+end
+
+function SM_SearchAction(ctx, bar, name, glyph)
+  if bar.index % bar.columns ~= 0 then reaper.ImGui_SameLine(ctx, nil, bar.gap) end
+  bar.index = bar.index + 1
+  local label = T(name)
+  if not bar.icons then return reaper.ImGui_Button(ctx, label, bar.button, bar.button_h) end
+  local x, y = reaper.ImGui_GetCursorScreenPos(ctx)
+  local clicked = reaper.ImGui_Button(ctx, "##" .. name, bar.button, bar.button_h)
+  DrawMaterialIconCenteredInRect(ctx, glyph, reaper.ImGui_GetColor(ctx, reaper.ImGui_Col_Text()), x, y, bar.button, bar.button_h, 16)
+  if reaper.ImGui_IsItemHovered(ctx) then reaper.ImGui_SetTooltip(ctx, label) end
+  return clicked
+end
+
+function SM_SearchTool(ctx, bar, name)
+  PushUIFont(ctx, fonts.material, 16)
+  local height = responsive_layout and bar.button_h or reaper.ImGui_GetTextLineHeight(ctx)
+  local hovered, clicked = DrawTextCenteredInBox(ctx, MATERIAL_ICONS[name], function(over, active)
+    if not over then return colors.icon_normal end
+    return active and colors.icon_active or colors.icon_hovered
+  end, height, "##search_tool_" .. name)
+  reaper.ImGui_PopFont(ctx)
+  if hovered then reaper.ImGui_SetMouseCursor(ctx, reaper.ImGui_MouseCursor_Hand()) end
+  return clicked
+end
+
 function DrawTextCenteredInBox(ctx, text, col, box_h, id, min_w)
   box_h = box_h or GetTopbarAlignHeight(ctx)
   local text_w, text_h = reaper.ImGui_CalcTextSize(ctx, text)
@@ -16937,7 +17093,7 @@ function UI_PlayIconTrigger_Play(ctx)
 end
 
 function UI_PlayIconTrigger_Pause(ctx)
-  reaper.ImGui_SameLine(ctx, nil, 10)
+  SM_ContinueRow(ctx, UIScale(20), 10)
   local highlight_resume = (is_paused and playing_source) and true or false
   PushUIFont(ctx, fonts.material, 16)
   local glyph = MATERIAL_ICONS.pause
@@ -17021,7 +17177,7 @@ function UI_PlayIconTrigger_Pause(ctx)
 end
 
 function UI_PlayIconTrigger_JumpToStart(ctx)
-  reaper.ImGui_SameLine(ctx, nil, 10)
+  SM_ContinueRow(ctx, UIScale(20), 10)
   PushUIFont(ctx, fonts.material, 16)
   local glyph = MATERIAL_ICONS.jump_to_start
   local x0, y0, x1, y1 = CalcTextHitRect(ctx, glyph, dy)
@@ -17063,7 +17219,7 @@ function UI_PlayIconTrigger_JumpToStart(ctx)
 end
 
 function UI_PlayIconTrigger_Stop(ctx)
-  reaper.ImGui_SameLine(ctx, nil, 10)
+  SM_ContinueRow(ctx, UIScale(20), 10)
   PushUIFont(ctx, fonts.material, 16)
   local glyph = MATERIAL_ICONS.stop
   local x0, y0, x1, y1 = CalcTextHitRect(ctx, glyph, dy)
@@ -17097,7 +17253,7 @@ function UI_PlayIconTrigger_Stop(ctx)
 end
 
 function UI_PlayIconTrigger_Prev(ctx)
-  reaper.ImGui_SameLine(ctx, nil, 10)
+  SM_ContinueRow(ctx, UIScale(20), 10)
   PushUIFont(ctx, fonts.material, 16)
   local glyph = MATERIAL_ICONS.previous_track
   local x0, y0, x1, y1 = CalcTextHitRect(ctx, glyph, dy)
@@ -17144,7 +17300,7 @@ function UI_PlayIconTrigger_Prev(ctx)
 end
 
 function UI_PlayIconTrigger_Next(ctx)
-  reaper.ImGui_SameLine(ctx, nil, 10)
+  SM_ContinueRow(ctx, UIScale(20), 10)
   PushUIFont(ctx, fonts.material, 16)
   local glyph = MATERIAL_ICONS.next_track
   local x0, y0, x1, y1 = CalcTextHitRect(ctx, glyph, dy)
@@ -17191,7 +17347,7 @@ function UI_PlayIconTrigger_Next(ctx)
 end
 
 function UI_PlayIconTrigger_Rand(ctx)
-  reaper.ImGui_SameLine(ctx, nil, 10)
+  SM_ContinueRow(ctx, UIScale(20), 10)
   PushUIFont(ctx, fonts.material, 16)
   local glyph = MATERIAL_ICONS.shuffle
   local x0, y0, x1, y1 = CalcTextHitRect(ctx, glyph, dy)
@@ -17235,7 +17391,7 @@ function UI_PlayIconTrigger_Rand(ctx)
 end
 
 function UI_PlayIconTrigger_Rewind(ctx)
-  reaper.ImGui_SameLine(ctx, nil, 10)
+  SM_ContinueRow(ctx, UIScale(20), 10)
   local highlight_reverse = reverse_enabled and true or false
   PushUIFont(ctx, fonts.material, 15)
   local glyph = MATERIAL_ICONS.rewind
@@ -17289,7 +17445,7 @@ function UI_PlayIconTrigger_Rewind(ctx)
 end
 
 function UI_PlayIconTrigger_Loop(ctx)
-  reaper.ImGui_SameLine(ctx, nil, 10)
+  SM_ContinueRow(ctx, UIScale(20), 10)
 
   local highlight_loop = loop_enabled and true or false
 
@@ -17529,7 +17685,7 @@ end
 
 -- 路由按钮与下拉菜单
 function DrawPreviewRouteMenu(ctx)
-  reaper.ImGui_SameLine(ctx, nil, 10)
+  SM_ContinueRow(ctx, UIScale(20), 10)
   PushUIFont(ctx, fonts.icon, 16)
   local glyph = '\u{0112}'
   local x0, y0, x1, y1 = CalcTextHitRect(ctx, glyph, dy)
@@ -18003,7 +18159,7 @@ function DBPF_DrawDBFoldersPopup()
 end
 
 -- 数据库路径过滤按钮
-function DBPF_DrawDatabaseFolderButton(ctx)
+function DBPF_DrawDatabaseFolderButton(ctx, height)
   local in_db_mode = (collect_mode == COLLECT_MODE_MEDIADB or collect_mode == COLLECT_MODE_REAPERDB)
   reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Text(), colors.normal_text) -- in_db_mode and colors.icon_on or colors.normal_text
 
@@ -18015,7 +18171,7 @@ function DBPF_DrawDatabaseFolderButton(ctx)
   local w2 = select(1, reaper.ImGui_CalcTextSize(ctx, MATERIAL_ICONS.folder_closed))
   local reserve_w = math.max(w1 or 0, w2 or 0)
   local col = in_db_mode and colors.icon_on or colors.icon_off
-  local hovered, clicked = DrawTextCenteredInBox(ctx, text_label, col, GetTopbarAlignHeight(ctx), "##db_icon", reserve_w)
+  local hovered, clicked = DrawTextCenteredInBox(ctx, text_label, col, height, "##db_icon", reserve_w)
   reaper.ImGui_PopFont(ctx)
 
   if hovered then
@@ -18345,7 +18501,7 @@ function SM_DrawPageBar(ctx)
   end
 
   local page_mode_glyph = page_bar_full and MATERIAL_ICONS.page_full or MATERIAL_ICONS.page_compact
-  reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
+  SM_ContinueRow(ctx, UIScale(20 + 20 + 24) + reaper.ImGui_CalcTextSize(ctx, T("Pages:")), UIScaleF(10))
 
   PushUIFont(ctx, fonts.material, 16)
   local x0, y0, x1, y1 = CalcTextHitRect(ctx, page_mode_glyph, 4)
@@ -18367,11 +18523,11 @@ function SM_DrawPageBar(ctx)
   end
   reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
   reaper.ImGui_Text(ctx, T("Pages:"))
-  reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
 
   reaper.ImGui_PushID(ctx, "SoundmolePages")
   for slot_index, page_index in ipairs(visible_pages) do
-    if slot_index > 1 then reaper.ImGui_SameLine(ctx, nil, UIScaleF(4)) end
+    local slot_w = math.max(UIScaleF(24), reaper.ImGui_CalcTextSize(ctx, page_index and tostring(page_index) or "...") + UIScaleF(10))
+    SM_ContinueRow(ctx, slot_w, UIScaleF(slot_index == 1 and 10 or 4))
     if page_index == false then
       reaper.ImGui_TextDisabled(ctx, "...")
     else
@@ -18382,8 +18538,7 @@ function SM_DrawPageBar(ctx)
         reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonActive(), colors.tab_selected)
       end
       local page_label = tostring(page_index)
-      local page_text_w = select(1, reaper.ImGui_CalcTextSize(ctx, page_label))
-      if reaper.ImGui_Button(ctx, page_label .. "##page", math.max(UIScaleF(24), page_text_w + UIScaleF(10)), 0) then
+      if reaper.ImGui_Button(ctx, page_label .. "##page", slot_w, 0) then
         if SM_IsAltDown() then
           delete_page_index = page_index
         else
@@ -18399,7 +18554,7 @@ function SM_DrawPageBar(ctx)
 
   if delete_page_index then SM_DeletePage(delete_page_index) end
 
-  reaper.ImGui_SameLine(ctx, nil, UIScaleF(4))
+  SM_ContinueRow(ctx, UIScaleF(24), UIScaleF(4))
   if reaper.ImGui_Button(ctx, "+##add_page", UIScaleF(24), 0) then
     local new_page = SM_NEXT_PAGE
     SM_NEXT_PAGE = SM_NEXT_PAGE + 1
@@ -19071,8 +19226,8 @@ function loop()
     -- 过滤器控件居中
     reaper.ImGui_SetCursorPosY(ctx, reaper.ImGui_GetCursorPosY(ctx) + 5) -- 顶部固定留白 5px
     reaper.ImGui_Dummy(ctx, 1, 1) -- 同行布局锚点
-    local filter_w = UIScaleF(350) -- 输入框宽度
-    local topbar_h = GetTopbarAlignHeight(ctx)
+    local bar = SM_SearchLayout(ctx)
+    local filter_w, topbar_h = bar.filter, bar.height
 
     -- Soundmole标题栏，可在设置中隐藏显示，默认显示
     reaper.ImGui_SameLine(ctx, nil, 0)
@@ -19084,7 +19239,7 @@ function loop()
       DrawTextCenteredInBox(ctx, 'mole', colors.mole, topbar_h, "##title_mole")
       reaper.ImGui_PopFont(ctx)
       reaper.ImGui_EndGroup(ctx)
-      reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
+      if not bar.split_title then reaper.ImGui_SameLine(ctx, nil, UIScaleF(10)) end
     else
       reaper.ImGui_Dummy(ctx, 0, topbar_h)
       reaper.ImGui_SameLine(ctx, nil, 0)
@@ -19160,13 +19315,13 @@ function loop()
     end
 
     reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
-    DrawFilterLockToggle(ctx)
+    DrawFilterLockToggle(ctx, topbar_h)
     -- 数据库路径过滤按钮
     reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
-    DBPF_DrawDatabaseFolderButton(ctx)
+    DBPF_DrawDatabaseFolderButton(ctx, topbar_h)
 
     -- 搜索字段下拉菜单
-    reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
+    if not bar.split_search then reaper.ImGui_SameLine(ctx, nil, UIScaleF(10)) end
     reaper.ImGui_BeginGroup(ctx)
 
     local selected_labels = {}
@@ -19186,8 +19341,16 @@ function loop()
     elseif #selected_labels > 0 then
       combo_label = table.concat(selected_labels, "+")
     end
+    if responsive_layout and not all_checked then
+      local padding = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_FramePadding())
+      local space = bar.fields - reaper.ImGui_GetFrameHeight(ctx) - 2 * padding
+      if reaper.ImGui_CalcTextSize(ctx, combo_label) > space then
+        combo_label = T("%d fields", #selected_labels)
+        if reaper.ImGui_CalcTextSize(ctx, combo_label) > space then combo_label = tostring(#selected_labels) end
+      end
+    end
 
-    reaper.ImGui_SetNextItemWidth(ctx, UIScale(150))
+    reaper.ImGui_SetNextItemWidth(ctx, bar.fields)
     -- 根据当前模式切换 Comment/License 文本
     UpdateCommentSearchFieldLabel()
     -- 根据当前模式切换 Genre/Tags 文本
@@ -19219,13 +19382,15 @@ function loop()
 
     -- 悬停提示已勾选列表
     if not all_checked and #selected_labels > 0 and reaper.ImGui_IsItemHovered(ctx) then
-      DrawTooltip(table.concat(selected_labels, "+"))
+      local fields = table.concat(selected_labels, "+")
+      if responsive_layout and fields ~= combo_label then reaper.ImGui_SetTooltip(ctx, fields)
+      else DrawTooltip(fields) end
     end
 
     reaper.ImGui_Text(ctx, '') -- 换行占位符
     reaper.ImGui_SameLine(ctx, nil, 0)
     -- 第二行
-    local group_w = UIScale(150)
+    local group_w = bar.fields
     local label = T("Thesaurus:")
     local label_w = reaper.ImGui_CalcTextSize(ctx, label)
 
@@ -19542,17 +19707,14 @@ function loop()
 
     reaper.ImGui_EndGroup(ctx)
 
-    reaper.ImGui_SameLine(ctx, nil, 10)
+    if not bar.split_actions then reaper.ImGui_SameLine(ctx, nil, bar.gap) end
     reaper.ImGui_BeginGroup(ctx)
-    local top_button_w = UIScale(90)
-    local top_button_gap = UIScaleF(10)
     -- 清空过滤器内容
     reaper.ImGui_PushStyleVar(ctx, reaper.ImGui_StyleVar_FrameBorderSize(), UIScaleF(3)) -- 按钮边框
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Button(),        colors.big_button_normal)  -- 常态
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonHovered(), colors.big_button_hovered) -- 悬停
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonActive(),  colors.big_button_active)  -- 按下
-    reaper.ImGui_SameLine(ctx, nil, top_button_gap)
-    local clicked_clear = reaper.ImGui_Button(ctx, T("Clear"), top_button_w, topbar_h)
+    local clicked_clear = SM_SearchAction(ctx, bar, "Clear", MATERIAL_ICONS.clear_search)
     reaper.ImGui_PopStyleColor(ctx, 3)
     if clicked_clear then
       SM_RequestSelectionRestoreAfterFilterExpansion()
@@ -19572,8 +19734,7 @@ function loop()
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Button(),        colors.big_button_normal)  -- 常态
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonHovered(), colors.big_button_hovered) -- 悬停
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonActive(),  colors.big_button_active)  -- 按下
-    reaper.ImGui_SameLine(ctx, nil, top_button_gap)
-    local clicked_rescan = reaper.ImGui_Button(ctx, T("Rescan"), top_button_w, topbar_h)
+    local clicked_rescan = SM_SearchAction(ctx, bar, "Rescan", MATERIAL_ICONS.rescan)
     reaper.ImGui_PopStyleColor(ctx, 3)
     if clicked_rescan then
       ForceRescan()
@@ -19590,8 +19751,7 @@ function loop()
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Button(),        colors.big_button_normal)  -- 常态
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonHovered(), colors.big_button_hovered) -- 悬停
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonActive(),  colors.big_button_active)  -- 按下
-    reaper.ImGui_SameLine(ctx, nil, top_button_gap)
-    local clicked_res_all = reaper.ImGui_Button(ctx, T("Restore All"), top_button_w, topbar_h)
+    local clicked_res_all = SM_SearchAction(ctx, bar, "Restore All", MATERIAL_ICONS.restore_all)
     reaper.ImGui_PopStyleColor(ctx, 3)
     if clicked_res_all then
       SM_RequestSelectionRestoreAfterFilterExpansion()
@@ -19625,8 +19785,7 @@ function loop()
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Button(),        colors.big_button_normal)  -- 常态
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonHovered(), colors.big_button_hovered) -- 悬停
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonActive(),  colors.big_button_active)  -- 按下
-    reaper.ImGui_SameLine(ctx, nil, top_button_gap)
-    local clicked_sanme_folder = reaper.ImGui_Button(ctx, T("Same Folder"), top_button_w, topbar_h)
+    local clicked_sanme_folder = SM_SearchAction(ctx, bar, "Same Folder", MATERIAL_ICONS.same_folder)
     reaper.ImGui_PopStyleColor(ctx, 3)
     if clicked_sanme_folder then
       collect_mode = COLLECT_MODE_SAMEFOLDER
@@ -19644,8 +19803,7 @@ function loop()
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Button(),        colors.big_button_normal)  -- 常态
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonHovered(), colors.big_button_hovered) -- 悬停
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonActive(),  colors.big_button_active)  -- 按下
-    reaper.ImGui_SameLine(ctx, nil, top_button_gap)
-    local clicked_pick_folder = reaper.ImGui_Button(ctx, T("Pick Folder"), top_button_w, topbar_h)
+    local clicked_pick_folder = SM_SearchAction(ctx, bar, "Pick Folder", MATERIAL_ICONS.pick_folder)
     reaper.ImGui_PopStyleColor(ctx, 3)
     if clicked_pick_folder then
       local saved_root = SM_GetState(EXT_SECTION, "preview_folder_root")
@@ -19680,9 +19838,8 @@ function loop()
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Button(),        colors.big_button_normal)
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonHovered(), colors.big_button_hovered)
     reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonActive(),  colors.big_button_active)
-    reaper.ImGui_SameLine(ctx, nil, top_button_gap)
     reaper.ImGui_BeginDisabled(ctx, not can_find_similar)
-    local clicked_find_similar = reaper.ImGui_Button(ctx, T("Find Similar"), top_button_w, topbar_h)
+    local clicked_find_similar = SM_SearchAction(ctx, bar, "Find Similar", MATERIAL_ICONS.find_similar)
     reaper.ImGui_EndDisabled(ctx)
     reaper.ImGui_PopStyleColor(ctx, 3)
 
@@ -19700,8 +19857,7 @@ function loop()
       reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Button(),        colors.big_button_normal)  -- 常态
       reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonHovered(), colors.big_button_hovered) -- 悬停
       reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_ButtonActive(),  colors.big_button_active)  -- 按下
-      reaper.ImGui_SameLine(ctx, nil, top_button_gap)
-      local clicked_play_his = reaper.ImGui_Button(ctx, T("Play History"), top_button_w, topbar_h)
+      local clicked_play_his = SM_SearchAction(ctx, bar, "Play History", MATERIAL_ICONS.play_history)
       reaper.ImGui_PopStyleColor(ctx, 3)
       if clicked_play_his then
         LoadRecentPlayed()
@@ -19725,45 +19881,21 @@ function loop()
     reaper.ImGui_PopStyleVar(ctx)
     reaper.ImGui_EndGroup(ctx)
 
-    reaper.ImGui_SameLine(ctx, nil, 10)
+    -- 数据库、设置、缩放始终靠右。
+    if responsive_layout then
+      SM_ContinueRow(ctx, bar.tools, UIScale(6), true)
+    else
+      reaper.ImGui_SameLine(ctx, nil, 10)
+      local avail = reaper.ImGui_GetContentRegionAvail(ctx)
+      local txt_w, txt_h = reaper.ImGui_CalcTextSize(ctx, "000000")
+      local pad = avail - txt_w - txt_h - UIScaleF(16)
+      if pad > 0 then
+        reaper.ImGui_Dummy(ctx, pad, 0)
+        reaper.ImGui_SameLine(ctx, nil, 10)
+      end
+    end
     reaper.ImGui_BeginGroup(ctx)
-
-    -- 创建数据库图标
-    reaper.ImGui_SameLine(ctx, nil, 0)
-    local avail = reaper.ImGui_GetContentRegionAvail(ctx) -- 计算可用宽度
-    local txt_w, txt_h = reaper.ImGui_CalcTextSize(ctx, "000000") -- 文字尺寸
-    local cb_w = txt_w + txt_h + UIScaleF(16) -- 设置图标+缩放菜单
-
-    -- 如果可用宽度足够，把光标推到右侧
-    if avail > cb_w then
-      reaper.ImGui_Dummy(ctx, avail - cb_w, 0)
-      reaper.ImGui_SameLine(ctx, nil, 0)
-    end
-
-    reaper.ImGui_SameLine(ctx, nil, 10)
-    PushUIFont(ctx, fonts.material, 16)
-    local glyph = MATERIAL_ICONS.database
-    local x0, y0, x1, y1 = CalcTextHitRect(ctx, glyph, dy)
-
-    local hovered = reaper.ImGui_IsMouseHoveringRect(ctx, x0, y0, x1, y1 + 2, true)
-    local active  = hovered and reaper.ImGui_IsMouseDown(ctx, 0)
-    local clicked = hovered and reaper.ImGui_IsMouseClicked(ctx, 0)
-
-    local col_normal  = colors.icon_normal or 0xFFFFFFFF
-    local col_hovered = colors.icon_hovered or 0xFFCC66FF
-    local col_active  = colors.icon_active or col_hovered
-    local col = hovered and (active and col_active or col_hovered) or col_normal
-
-    reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Text(), col)
-    reaper.ImGui_Text(ctx, glyph)
-    reaper.ImGui_PopStyleColor(ctx)
-    reaper.ImGui_PopFont(ctx)
-
-    if hovered then
-      reaper.ImGui_SetMouseCursor(ctx, reaper.ImGui_MouseCursor_Hand())
-    end
-
-    if clicked then
+    if SM_SearchTool(ctx, bar, "database") then
       reaper.ImGui_OpenPopup(ctx, T("Database Actions"))
     end
 
@@ -19942,56 +20074,14 @@ function loop()
 
     -- 设置弹窗图标
     reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
-    PushUIFont(ctx, fonts.material, 16)
-    local glyph = MATERIAL_ICONS.settings
-    local x0, y0, x1, y1 = CalcTextHitRect(ctx, glyph, dy)
-
-    local hovered = reaper.ImGui_IsMouseHoveringRect(ctx, x0, y0, x1, y1 + 2, true)
-    local active  = hovered and reaper.ImGui_IsMouseDown(ctx, 0)
-    local clicked = hovered and reaper.ImGui_IsMouseClicked(ctx, 0)
-
-    local col_normal  = colors.icon_normal or 0xFFFFFFFF
-    local col_hovered = colors.icon_hovered or 0xFFCC66FF
-    local col_active  = colors.icon_active or col_hovered
-    local col = hovered and (active and col_active or col_hovered) or col_normal
-
-    reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Text(), col)
-    reaper.ImGui_Text(ctx, glyph)
-    reaper.ImGui_PopStyleColor(ctx)
-    reaper.ImGui_PopFont(ctx)
-
-    if hovered then
-      reaper.ImGui_SetMouseCursor(ctx, reaper.ImGui_MouseCursor_Hand())
-    end
-    if clicked then
+    if SM_SearchTool(ctx, bar, "settings") then
       settings_window_open = true
       SM_SetState(EXT_SECTION, "popup_settings_open", tostring(settings_window_open), true)
     end
     
     -- 界面缩放图标
     reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
-    PushUIFont(ctx, fonts.material, 16)
-    local glyph = MATERIAL_ICONS.zoom_menu
-    local x0, y0, x1, y1 = CalcTextHitRect(ctx, glyph, dy)
-
-    local hovered = reaper.ImGui_IsMouseHoveringRect(ctx, x0, y0, x1, y1 + 2, true)
-    local active  = hovered and reaper.ImGui_IsMouseDown(ctx, 0)
-    local clicked = hovered and reaper.ImGui_IsMouseClicked(ctx, 0)
-
-    local col_normal  = colors.icon_normal or 0xFFFFFFFF
-    local col_hovered = colors.icon_hovered or 0xFFCC66FF
-    local col_active  = colors.icon_active or col_hovered
-    local col = hovered and (active and col_active or col_hovered) or col_normal
-
-    reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Text(), col)
-    reaper.ImGui_Text(ctx, glyph)
-    reaper.ImGui_PopStyleColor(ctx)
-    reaper.ImGui_PopFont(ctx)
-
-    if hovered then
-      reaper.ImGui_SetMouseCursor(ctx, reaper.ImGui_MouseCursor_Hand())
-    end
-    if clicked then
+    if SM_SearchTool(ctx, bar, "zoom_menu") then
       reaper.ImGui_OpenPopup(ctx, "##top_ui_scale_menu")
     end
     if reaper.ImGui_BeginPopup(ctx, "##top_ui_scale_menu") then
@@ -20009,6 +20099,10 @@ function loop()
     local base_x, base_y = reaper.ImGui_GetCursorPos(ctx)
     SM_DrawLeftTableToggle(ctx) -- 左侧表格开关按钮
     reaper.ImGui_SameLine(ctx, nil, 10)
+    if responsive_layout then
+      local x = reaper.ImGui_GetCursorPosX(ctx)
+      search_tag_row = { left = x, x = x, y = base_y, right = x + reaper.ImGui_GetContentRegionAvail(ctx) - UIScale(32) }
+    end
     DrawFilterSearchTag(ctx) -- 绘制过滤标签
 
     -- 是否显示 UCS 隐式搜索标签
@@ -20054,23 +20148,27 @@ function loop()
     end
     if has_cover then DrawCoverFilterTag(ctx) end
     -- 预留标签/面板图标的最大高度，避免标签关闭导致行基线偏移
-    reaper.ImGui_SetCursorPos(ctx, select(1, reaper.ImGui_GetCursorPos(ctx)), base_y)
-    reaper.ImGui_Dummy(ctx, 0, math.max(reaper.ImGui_GetTextLineHeight(ctx) + 2, 18, UIFontSize(16)))
+    local tag_bottom = search_tag_row and search_tag_row.y or base_y
+    local tag_h = math.max(reaper.ImGui_GetTextLineHeight(ctx) + 2, 18, UIFontSize(16))
+    search_tag_row = nil
+    reaper.ImGui_SetCursorPos(ctx, base_x, base_y)
+    reaper.ImGui_Dummy(ctx, 0, tag_bottom - base_y + tag_h)
     SM_DrawAlbumPanelToggle(ctx, true) -- 右侧专辑/metadata 面板开关按钮
 
     -- 自动缩放音频表格
     local avail_x, avail_y = reaper.ImGui_GetContentRegionAvail(ctx)
     local _, main_item_spacing_y = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing())
     local main_overflow_guard = math.max(1, UIScaleF(20)) + (IsLinux() and 2 or 0) -- 修复 Linux 下因界面高度取整误差导致主窗口右侧出现滚动条问题
-    max_img_h_offset = math.max(0, math.min(300, (avail_y - UIScaleF(bottom_fixed_height) - main_item_spacing_y - main_overflow_guard - 10) / ui_scale - base_img_h))
+    -- 至少保留表头和两行文件。高度不足时允许主窗口纵向滚动。
+    local min_list_h = responsive_layout and (reaper.ImGui_GetFrameHeight(ctx) + 2 * GetScaledRowHeight() + UIScale(24)) or 10
+    max_img_h_offset = math.max(0, math.min(300, (avail_y - UIScaleF(bottom_fixed_height) - main_item_spacing_y - main_overflow_guard - min_list_h) / ui_scale - base_img_h))
     if h_splitter_drag and reaper.ImGui_IsMouseDown(ctx, 0) then
       local _, my = reaper.ImGui_GetMousePos(ctx)
       local delta = (my - h_splitter_start_mouse_y) / ui_scale
       img_h_offset = math.max(0, math.min(max_img_h_offset, h_splitter_start_offset - delta))
     end
     -- 底部预留空间已包含控件, 分隔条, 波形预览, 滚动条和状态栏。
-    local child_h = math.max(10, avail_y - GetBottomPreviewReserveHeight() - main_item_spacing_y - main_overflow_guard)
-    if child_h < 10 then child_h = 10 end -- 最小高度保护(需要使用 if reaper.ImGui_BeginChild 才有效)
+    local child_h = math.max(min_list_h, avail_y - GetBottomPreviewReserveHeight() - main_item_spacing_y - main_overflow_guard)
 
     local split_px = splitter_w
     local middle_min_px = math.max(10, math.floor(avail_x * 0.30))
@@ -23489,13 +23587,10 @@ function loop()
     UI_PlayIconTrigger_Rewind(ctx)
 
     -- 预览路由
-    reaper.ImGui_SameLine(ctx, nil, 10)
     DrawPreviewRouteMenu(ctx)
 
     -- 音高旋钮
-    reaper.ImGui_SameLine(ctx, nil, UIScaleF(20))
-    reaper.ImGui_Text(ctx, T("Pitch:"))
-    reaper.ImGui_SameLine(ctx)
+    SM_LabelRow(ctx, "Pitch:", UIScale(24) + UIScale(50), 2, UIScaleF(20))
     -- local pitch_knob_min, pitch_knob_max = -6, 6 -- ±6 半音
     local pitch_knob_size = UIScale(24)
     reaper.ImGui_PushID(ctx, i)
@@ -23593,9 +23688,7 @@ function loop()
       end
     end
 
-    reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
-    reaper.ImGui_Text(ctx, T("Rate:"))
-    reaper.ImGui_SameLine(ctx)
+    SM_LabelRow(ctx, "Rate:", UIScale(24) + UIScale(50), 2, UIScaleF(10))
     local knob_size = UIScale(24)
     reaper.ImGui_PushID(ctx, i)
 
@@ -23710,11 +23803,22 @@ function loop()
     DrawTargetLoudnessControl()
 
     -- 水平音量推子
-    reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
-    reaper.ImGui_Text(ctx, T("Volume:"))
-    reaper.ImGui_SameLine(ctx, nil, UIScaleF(15))
+    local slider_w = 150
+    if responsive_layout then
+      local inner = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemInnerSpacing())
+      local fixed = UIScaleF(30) + UIScale(50) + inner + reaper.ImGui_CalcTextSize(ctx, "dB")
+      local remaining = reaper.ImGui_GetCursorScreenPos(ctx) + avail_x - reaper.ImGui_GetItemRectMax(ctx) - UIScaleF(10)
+      local overhead = fixed + reaper.ImGui_CalcTextSize(ctx, T("Volume:")) + 2
+      local room = remaining >= overhead + UIScale(65) and remaining or avail_x
+      slider_w = math.max(40, math.min(150, math.floor((room - overhead) / ui_scale)))
+      SM_LabelRow(ctx, "Volume:", fixed + UIScale(slider_w), 0, UIScaleF(10), UIScaleF(15))
+    else
+      reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
+      reaper.ImGui_Text(ctx, T("Volume:"))
+      reaper.ImGui_SameLine(ctx, nil, UIScaleF(15))
+    end
     local rv2
-    rv2, volume = ImGui_VolumeLine(ctx, "##volume_line", volume, min_db, max_db, 150, 3, 8, 0, 50)
+    rv2, volume = ImGui_VolumeLine(ctx, "##volume_line", volume, min_db, max_db, slider_w, 3, 8, 0, 50)
     local db_now = math.max(min_db, math.min(max_db, VAL2DB(volume or 1)))
     reaper.ImGui_SameLine(ctx, nil, UIScaleF(15))
     reaper.ImGui_PushItemWidth(ctx, UIScale(50))
@@ -23775,13 +23879,12 @@ function loop()
     -- reaper.ImGui_Dummy(ctx, peak_chans * (bar_width + spacing), bar_height)
 
     -- 简易频谱反馈
-    reaper.ImGui_SameLine(ctx, nil, 10)
-    DrawMiniSpectrumAnalyzer(ctx, UIScale(math.max(90, MINI_SPECTRUM_BANDS * 4)))
-    reaper.ImGui_SameLine(ctx, nil, 10)
+    local spectrum_w = UIScale(math.max(90, MINI_SPECTRUM_BANDS * 4))
+    SM_ContinueRow(ctx, spectrum_w, 10)
+    DrawMiniSpectrumAnalyzer(ctx, spectrum_w)
     SM_DrawPageBar(ctx)
 
     -- 播放器控件
-    reaper.ImGui_SameLine(ctx)
     do
       local src_len    = Wave.src_len or 0
       local rate       = play_rate or 1
@@ -23810,23 +23913,36 @@ function loop()
       local dv_w, _  = reaper.ImGui_CalcTextSize(ctx, duration_val_str)
       reaper.ImGui_PopFont(ctx)
 
-      local spacing = 8
-      local total_w = tl_w + tv_w + spacing + dl_w + dv_w
-
-      -- 推到右侧
-      local avail = reaper.ImGui_GetContentRegionAvail(ctx)
-      if avail > total_w then
-        reaper.ImGui_Dummy(ctx, avail - total_w, 0)
-        reaper.ImGui_SameLine(ctx, nil, 0)
+      if responsive_layout then
+        local gap = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing())
+        tl_w = reaper.ImGui_CalcTextSize(ctx, tlabel)
+        local total = tl_w + tv_w + dl_w + dv_w + 3 * gap
+        local compact = tv_w + dv_w + reaper.ImGui_CalcTextSize(ctx, "/") + 2 * gap
+        local remaining = reaper.ImGui_GetCursorScreenPos(ctx) + avail_x - reaper.ImGui_GetItemRectMax(ctx) - gap
+        if total > avail_x or (total > remaining and compact <= remaining) then
+          tlabel, dlabel = "", "/"
+          total = compact
+        end
+        SM_ContinueRow(ctx, total, gap, true)
+      else
+        reaper.ImGui_SameLine(ctx)
+        local total_w = tl_w + tv_w + 8 + dl_w + dv_w
+        local avail = reaper.ImGui_GetContentRegionAvail(ctx)
+        if avail > total_w then
+          reaper.ImGui_Dummy(ctx, avail - total_w, 0)
+          reaper.ImGui_SameLine(ctx, nil, 0)
+        end
       end
 
-      reaper.ImGui_Text(ctx, tlabel)
-      reaper.ImGui_SameLine(ctx)
+      if tlabel ~= "" then
+        reaper.ImGui_Text(ctx, tlabel)
+        reaper.ImGui_SameLine(ctx)
+      end
       PushUIFont(ctx, fonts.odrf, 16)
       reaper.ImGui_Text(ctx, time_val_str)
       reaper.ImGui_PopFont(ctx)
 
-      reaper.ImGui_SameLine(ctx)
+      SM_ContinueRow(ctx, reaper.ImGui_CalcTextSize(ctx, dlabel) + dv_w + reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_ItemSpacing()))
       reaper.ImGui_Text(ctx, dlabel)
       reaper.ImGui_SameLine(ctx)
       PushUIFont(ctx, fonts.odrf, 16)
@@ -23837,13 +23953,22 @@ function loop()
     -- 当前选中的数据库下拉菜单
     reaper.ImGui_AlignTextToFramePadding(ctx)
     reaper.ImGui_TextColored(ctx, colors.mole, T("Selected DB:"))
-    reaper.ImGui_SameLine(ctx, nil, UIScaleF(4))
+    do
+      local db_w = UIScale(150)
+      if responsive_layout then
+        local label = collect_mode == COLLECT_MODE_MEDIADB and T("No database selected.") or T("Not in Database mode")
+        local padding = reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_FramePadding())
+        local preferred = reaper.ImGui_CalcTextSize(ctx, label) + reaper.ImGui_GetFrameHeight(ctx) + 2 * padding
+        db_w = math.max(1, math.min(math.max(db_w, preferred), avail_x))
+      end
+      SM_ContinueRow(ctx, db_w, UIScaleF(4))
+      reaper.ImGui_SetNextItemWidth(ctx, db_w)
+    end
     if collect_mode == COLLECT_MODE_MEDIADB then
       local current_db_alias = T("No database selected.")
       if tree_state.cur_mediadb and tree_state.cur_mediadb ~= "" then
         current_db_alias = GetMediaDBDisplayName(tree_state.cur_mediadb)
       end
-      reaper.ImGui_SetNextItemWidth(ctx, UIScale(150))
       if reaper.ImGui_BeginCombo(ctx, "##selected_db_combo", current_db_alias, reaper.ImGui_ComboFlags_HeightLarge()) then
         for _, dbfile in ipairs(GetOrderedMediaDBFiles()) do
           local alias = GetMediaDBDisplayName(dbfile)
@@ -23861,7 +23986,6 @@ function loop()
         reaper.ImGui_EndCombo(ctx)
       end
     else
-      reaper.ImGui_SetNextItemWidth(ctx, UIScale(150))
       if reaper.ImGui_BeginCombo(ctx, "##selected_db_combo", T("Not in Database mode"), reaper.ImGui_ComboFlags_HeightLarge()) then
         -- 仅作为提示显示，不允许选择
         reaper.ImGui_BeginDisabled(ctx, true)
@@ -23883,7 +24007,7 @@ function loop()
     end
 
     -- 跳过静音
-    reaper.ImGui_SameLine(ctx, nil, UIScaleF(10))
+    SM_CheckboxRow(ctx, "Skip Silence", UIScaleF(10))
     local silence_changed
     silence_changed, skip_silence_enabled = reaper.ImGui_Checkbox(ctx, T("Skip Silence") .. "###Skip_Silence", skip_silence_enabled)
     if silence_changed then
@@ -23894,12 +24018,12 @@ function loop()
     end
 
     -- 自动播放切换按钮
-    reaper.ImGui_SameLine(ctx, nil, 10)
+    SM_CheckboxRow(ctx, "Auto Play Next", 10)
     local rv6
     rv6, auto_play_next = reaper.ImGui_Checkbox(ctx, T("Auto Play Next") .. "###Auto_Play_Next", auto_play_next)
 
     -- Tempo Sync 速度同步复选框
-    reaper.ImGui_SameLine(ctx, nil, 10)
+    SM_CheckboxRow(ctx, "Tempo Sync", 10)
     local sync_changed, new_sync = reaper.ImGui_Checkbox(ctx, T("Tempo Sync"), tempo_sync_enabled)
     if sync_changed then
       tempo_sync_enabled = new_sync
@@ -23998,7 +24122,7 @@ function loop()
     --   DrawTooltip("Select a database as the target for 'Add to Database' actions.\nRight-click files in the list to add them to this target.")
     -- end
 
-    reaper.ImGui_SameLine(ctx, nil, 10)
+    SM_ContinueRow(ctx, reaper.ImGui_CalcTextSize(ctx, "MIDI") + 2 * reaper.ImGui_GetStyleVar(ctx, reaper.ImGui_StyleVar_FramePadding()), 10)
     DrawMIDIChannelSelector(ctx)
 
     do
@@ -24078,18 +24202,16 @@ function loop()
     local show_path = file_info and file_info.path or ""
     show_path = normalize_path(show_path, false)
     if show_path ~= "" then
-      reaper.ImGui_SameLine(ctx)
-      local avail = reaper.ImGui_GetContentRegionAvail(ctx) -- 计算可用宽度
-      local txt_w, txt_h = reaper.ImGui_CalcTextSize(ctx, file_info.path) -- 文字尺寸
-      local cb_w = txt_w + txt_h - 10 -- + 16 -- 文字宽度+勾选框大小+间距
-
-      -- 如果可用宽度足够，把光标推到右侧
-      if avail > cb_w then
-        reaper.ImGui_Dummy(ctx, avail - cb_w, 0)
-        reaper.ImGui_SameLine(ctx, nil, 0)
+      local path_w = reaper.ImGui_CalcTextSize(ctx, show_path)
+      SM_ContinueRow(ctx, math.min(path_w, avail_x), nil, true)
+      if not responsive_layout then
+        local avail = reaper.ImGui_GetContentRegionAvail(ctx)
+        local pad = avail - path_w - reaper.ImGui_GetTextLineHeight(ctx) + 10
+        if pad > 0 then
+          reaper.ImGui_Dummy(ctx, pad, 0)
+          reaper.ImGui_SameLine(ctx)
+        end
       end
-
-      reaper.ImGui_SameLine(ctx)
       local sep = package.config:sub(1,1)
       local path_parts = {}
       local cur = 1
@@ -24114,6 +24236,16 @@ function loop()
       for part in string.gmatch(remain, "([^"..sep.."]+)") do
         table.insert(path_parts, part)
       end
+      local display_parts = path_parts
+
+      -- 过长时保留各级目录的点击行为，缩略单个超宽段。
+      if responsive_layout and path_w > avail_x then
+        display_parts = {}
+        local sep_w = reaper.ImGui_CalcTextSize(ctx, sep)
+        for i, part in ipairs(path_parts) do
+          display_parts[i] = MiniEllipsizeText(ctx, part, avail_x - sep_w)
+        end
+      end
 
       -- 预计算每个目录段的起止坐标
       local pos_x_list = {}
@@ -24122,24 +24254,26 @@ function loop()
       local tmp_x = cursor_x
       local font_size = reaper.ImGui_GetFontSize(ctx)
 
-      for i = 1, #path_parts - 1 do
-        local text = path_parts[i] .. sep
-        local text_w, _ = reaper.ImGui_CalcTextSize(ctx, text)
+      local row_start = tmp_x
+      local row_y = {}
+      for i = 1, #path_parts do
+        local text = display_parts[i] .. (i < #path_parts and sep or "")
+        local text_w = reaper.ImGui_CalcTextSize(ctx, text)
+        if responsive_layout and tmp_x + text_w > row_start + avail_x and i > 1 then
+          tmp_x = row_start
+          cursor_y = cursor_y + reaper.ImGui_GetTextLineHeightWithSpacing(ctx)
+        end
+        row_y[i] = cursor_y
         pos_x_list[i] = tmp_x
         pos_w_list[i] = text_w
         tmp_x = tmp_x + text_w
       end
-      -- 文件名段也要跟上，但不用高亮/可点
-      local filename = path_parts[#path_parts]
-      local text_w, _ = reaper.ImGui_CalcTextSize(ctx, filename)
-      pos_x_list[#path_parts] = tmp_x
-      pos_w_list[#path_parts] = text_w
       -- 计算鼠标悬停在哪一段
       local mouse_x, mouse_y = reaper.ImGui_GetMousePos(ctx)
       local hover_idx = nil
       for i = 1, #path_parts - 1 do
         if mouse_x >= pos_x_list[i] and mouse_x <= pos_x_list[i]+pos_w_list[i] and
-          mouse_y >= cursor_y and mouse_y <= cursor_y+font_size then
+          mouse_y >= row_y[i] and mouse_y <= row_y[i]+font_size then
           hover_idx = i
           break
         end
@@ -24151,14 +24285,16 @@ function loop()
       for i = 1, #path_parts do
         if i > 1 then
           full_path = full_path .. sep .. path_parts[i]
-          reaper.ImGui_SameLine(ctx, nil, 0)
+          if row_y[i] == row_y[i-1] then reaper.ImGui_SameLine(ctx, nil, 0) end
         end
 
         local is_file = (i == #path_parts)
-        local text = is_file and path_parts[i] or (path_parts[i] .. sep)
+        local text = is_file and display_parts[i] or (display_parts[i] .. sep)
         local col = (not is_file and hover_idx and i <= hover_idx) and colors.link_text or colors.normal_text -- 鼠标经过时纯白，其他保持默认文字颜色
         reaper.ImGui_TextColored(ctx, col, text)
-
+        if display_parts[i] ~= path_parts[i] and reaper.ImGui_IsItemHovered(ctx) then
+          reaper.ImGui_SetTooltip(ctx, show_path)
+        end
         -- 点击目录段
         if not is_file and hover_idx and i == hover_idx and reaper.ImGui_IsItemHovered(ctx) and reaper.ImGui_IsItemClicked(ctx, 0) then
           local path = normalize_path(full_path, true)
@@ -24241,7 +24377,8 @@ function loop()
     local avail_w, avail_h = reaper.ImGui_GetContentRegionAvail(ctx)
     local img_info = last_selected_info
     local has_cover = img_info and HasCoverImage(img_info)
-    local left_img_w = has_cover and UIScale(130) or 1 -- 无图片时显示为1的宽度，后续使用reaper.ImGui_Dummy(ctx, -11, 0)补偿回正常宽度
+    local left_img_w = has_cover and UIScale(130) or 1
+    if responsive_layout and has_cover then left_img_w = math.min(left_img_w, math.floor(avail_w / 3)) end
     local gap = 0
     local right_img_w = avail_w - left_img_w - gap
 
@@ -24269,6 +24406,7 @@ function loop()
         local img_h = PixelFloor(UIScale(130))
         img_w = math.max(1, math.min(img_w, PixelFloor(avail_w)))
         img_h = math.max(1, math.min(img_h, PixelFloor(avail_h)))
+        if responsive_layout then img_h = math.min(img_h, img_w) end
 
         -- 使用 SetCursorPos，不用 Dummy，避免 Dummy 增加内容滚动范围
         local cur_x, cur_y = reaper.ImGui_GetCursorPos(ctx)
@@ -24504,6 +24642,10 @@ function loop()
         local avail_w, avail_h = reaper.ImGui_GetContentRegionAvail(ctx)
         local msg = T("No audio selected. Select a folder or click a file to preview.")
         local tw, th = reaper.ImGui_CalcTextSize(ctx, msg)
+        if responsive_layout and tw > avail_w then
+          msg = T("No selection")
+          tw, th = reaper.ImGui_CalcTextSize(ctx, msg)
+        end
         local cur_x, cur_y = reaper.ImGui_GetCursorPos(ctx)
         reaper.ImGui_SetCursorPos(ctx, cur_x + (avail_w - tw) * 0.5, cur_y + (avail_h - th) * 0.5)
         reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Text(), colors.gray)
@@ -25283,16 +25425,16 @@ function loop()
         end
 
         if media_analysis_task then
-          reaper.ImGui_SameLine(ctx, nil, UIScale(10))
-          reaper.ImGui_Text(ctx, T("Calculating peak volume and loudness: %d/%d", media_analysis_task.processed or 0, media_analysis_task.total or 0))
+          local msg = T("Calculating peak volume and loudness: %d/%d", media_analysis_task.processed or 0, media_analysis_task.total or 0)
+          SM_ContinueRow(ctx, reaper.ImGui_CalcTextSize(ctx, msg), UIScale(10))
+          if responsive_layout then reaper.ImGui_TextWrapped(ctx, msg) else reaper.ImGui_Text(ctx, msg) end
         end
         if custom_tags_update_task then
-          reaper.ImGui_SameLine(ctx, nil, UIScale(10))
+          SM_ContinueRow(ctx, reaper.ImGui_CalcTextSize(ctx, T("Updating custom tags...")), UIScale(10))
           reaper.ImGui_Text(ctx, T("Updating custom tags..."))
         end
 
         -- 插入选区音频到REAPER文本提示
-        reaper.ImGui_SameLine(ctx, nil,  UIScale(10))
         if select_start_time and select_end_time and math.abs(select_end_time - select_start_time) > 0.01 then
           local cur_info = last_selected_info
           local do_insert = false
@@ -25302,8 +25444,10 @@ function loop()
             do_insert = true
           end
           PushUIFont(ctx, fonts.sans_serif, 13)
+          local hint = T("Shift+S to insert the selected audio section into the project.")
+          SM_ContinueRow(ctx, reaper.ImGui_CalcTextSize(ctx, hint), UIScale(10))
           reaper.ImGui_PushStyleColor(ctx, reaper.ImGui_Col_Text(), colors.gray or 0x909090FF)
-          reaper.ImGui_Text(ctx, T("Shift+S to insert the selected audio section into the project."))
+          if responsive_layout then reaper.ImGui_TextWrapped(ctx, hint) else reaper.ImGui_Text(ctx, hint) end
           reaper.ImGui_PopStyleColor(ctx)
           reaper.ImGui_PopFont(ctx)
 
@@ -25351,7 +25495,7 @@ function loop()
         local measured_fixed = (bottom_layout_end_y - bottom_layout_start_y - img_h) / ui_scale
         if measured_fixed == measured_fixed and measured_fixed > 0 then
           measured_fixed = math.floor(measured_fixed * 2 + 0.5) / 2
-          measured_fixed = math.max(40, math.min(180, measured_fixed))
+          measured_fixed = math.max(40, responsive_layout and measured_fixed or math.min(180, measured_fixed))
           if math.abs(measured_fixed - bottom_fixed_height) > 0.25 then
             bottom_fixed_height = measured_fixed
           end
