@@ -2161,6 +2161,7 @@ const HISTORY_SECONDS = 24 * 60 * 60;
 const HISTORY_DETAIL_SECONDS = 60 * 60;
 const HISTORY_COMPACT_INTERVAL = 60;
 const nextHistoryCompaction = new WeakMap();
+const historyOrigins = new WeakMap();
 const CEILING = 0;
 const MAX_SCALE_TOP = 30;
 const DISTRIBUTION_FLOOR = -70;
@@ -2467,6 +2468,8 @@ function retainHistory(points, point) {
   const detailFrom = Math.floor(point.time - HISTORY_DETAIL_SECONDS);
   let read = 0, write = 0, retainedSecond = -Infinity;
   while (points[read].time < cutoff) read++;
+  // Evicting old data must not restart the live graph's sampling grid.
+  if (read && !historyOrigins.has(points)) historyOrigins.set(points, points[0].time);
   for (; points[read].time < detailFrom; read++) {
     const sample = points[read];
     sample.step=1;
@@ -3732,7 +3735,7 @@ function visibleHistory(points, start, end, width, mode = 'sampleMax', reportCol
   const hop = HISTORY_HOP_SECONDS;
   const ticks = Math.max(2, Math.round((end - start) / hop));
   const ratio = Math.min(1, (positions - 1) / (ticks - 1));
-  const origin = points[0].time;
+  const origin = reportColumns == null ? (historyOrigins.get(points) ?? points[0].time) : points[0].time;
   const available = Math.round((points.at(-1).time - origin) / hop) + 1;
   const total = Math.floor(available * ratio);
   const clock = (end - origin) / hop;
@@ -3755,7 +3758,12 @@ function visibleHistory(points, start, end, width, mode = 'sampleMax', reportCol
       Math.ceil(2 * (end - start) / (width * advance));
     first = Math.max(0, Math.floor(left) - guard);
     stop = Math.min(total, Math.ceil(clock * ratio));
-    x0 = start + (first - left) * advance;
+    // Project compressed extrema at the last hop of each interval.
+    // Ease in the difference over the first part of scrolling so that
+    // switching from the partial-window grid cannot kick the plot back.
+    // Limit the correction to less than 1% of the scrolling speed.
+    const phaseShift = mode === 'sampleNearest' ? 0 : Math.min((1 / ratio - 1) * hop, (start - origin) / 128);
+    x0 = start + (first - left) * advance + phaseShift;
   } else {
     // Retain the original endpoint alignment for partial windows and reports.
     const cursor = Math.round(clock);
@@ -3954,10 +3962,11 @@ function zoneRules(ctx,c,y,top,bottom,left,right){
   });
   ctx.restore();
 }
-function drawComparison(ctx,overlay,start,end,active,x,y,width,top,mini){
+function drawComparison(ctx,overlay,start,end,active,x,y,width,top,mini,onset){
   const other=overlay.comparison;
   if(!other?.length||!active.length)return;
-  const points=visibleHistory(other,start,end,width,overlay.sampling);
+  const points = mini ? overviewHistory(other, start, end, width, overlay.sampling, onset)
+    : visibleHistory(other, start, end, width, overlay.sampling);
   ctx.save();
   ctx.strokeStyle=ctx.fillStyle=overlay.overlayTint;
   ctx.setLineDash(mini?[3,2]:[6,3]);ctx.lineWidth=mini?1:1.6;
@@ -4738,7 +4747,7 @@ function prepareDynamics(ctx, visible, x, y, width, palette, mode, profile, ink)
   // Hold the final compressed bucket horizontally up to its time boundary.
   // The clip still owns the rightmost column, including a single bucket.
   const tail = visible.at(-1);
-  if (meter && tail.plotEnd > tail.plotTime) {
+  if ((meter || overview) && tail.plotEnd > tail.plotTime) {
     const right = x(tail.plotEnd);
     upper.push([right, upper.at(-1)[1]]);
     lower.push([right, lower.at(-1)[1]]);
@@ -5129,6 +5138,124 @@ function drawHistory(canvas, points, start, end, active, fill, reference, pointe
   ctx.fillText(referenceLabel, scaleLabelRight, referenceY + labelOffset);
 }
 
+// Keep completed navigator bins on the audio clock. Dividing the growing
+// recording into a fresh set of equal columns on every update moves old
+// transients between columns. Only the time-to-pixel projection should move.
+const overviewCaches = new WeakMap();
+const OVERVIEW_DETAIL_SECONDS = 8 * GRAPH_POSITIONS * HISTORY_HOP_SECONDS;
+// Restore the foot of a rise hidden by a maximum bin. Never bridge a
+// transport gap or add a measurement to the underlying history.
+function overviewRise(points, lo, entry, visible, centre, onset) {
+  const previous = visible.at(-1);
+  if (!(previous?.lufsMomentary <= -150 && previous.lufsShortTerm <= -150)) return centre;
+  if (entry.leadingSilence == null) {
+    let n = 0;
+    while (n < entry.count && points[lo + n].peak <= -150) ++n;
+    entry.leadingSilence = n;
+  }
+  const i = lo + entry.leadingSilence;
+  const first = points[i];
+  if (!first || first.time >= centre || gapBetween(points[i - 1], first)) return centre;
+
+  // Keep the first peak between the silence boundary and the bin centre.
+  const peakTime = (first.time + centre) / 2;
+  const foot = onset.foot(first.time);
+  if (foot.plotTime >= peakTime || foot.plotTime < visible.at(-2)?.plotTime) return centre;
+  previous.plotTime = Math.min(previous.plotTime, foot.plotTime);
+  visible.push(foot);
+  return peakTime;
+}
+
+// At a silence boundary the first two maxima can share a device pixel.
+// Preserve the leading corner of that narrow peak in the miniature only.
+// Fade back to the original segment as the two columns become resolvable.
+function overviewShoulder(visible, next, time, onset) {
+  const first = visible.at(-1);
+  if (first.gap || next.gap) return;
+  const span = time - first.plotTime;
+  const blend = clamp(2 * (1 - span * onset.pitch), 0, 1);
+  if (!blend || span <= 0) return;
+  const fraction = 1 / 32;
+  const shoulder = { time: first.time, plotTime: first.plotTime + span * fraction };
+  let rising = false;
+  for (const key of ['lufsMomentary', 'lufsShortTerm', 'rmsMomentary', 'rmsShortTerm']) {
+    if (!finite(first[key]) || !finite(next[key])) continue;
+    const delta = next[key] - first[key];
+    shoulder[key] = first[key] + fraction * delta;
+    if (delta <= 0 || (key !== 'lufsMomentary' && key !== 'lufsShortTerm')) continue;
+    // Retain more of the fast M attack than the slower S envelope.
+    const attack = key === 'lufsMomentary' ? .125 : .25;
+    first[key] += blend * delta * attack;
+    shoulder[key] += blend * delta * (1 - fraction);
+    if (onset.layered && key === 'lufsShortTerm') {
+      // Centre the remaining S rise under the M outline, never before
+      // the foot. The M crest and the sample times stay on their own grid.
+      const foot = visible.at(-2);
+      const lead = span * fraction * (1 - attack) * .5 * blend;
+      const shift = Math.min(lead, first.plotTime - foot.plotTime);
+      // Both points are temporary drawing copies. Save only these two
+      // coordinates, so neither drawing path needs a per-sample branch.
+      (onset.corners ??= []).push({ first, shoulder, start: first.plotTime, end: shoulder.plotTime });
+      first.plotTime -= shift;
+      shoulder.plotTime -= shift;
+      // Compensate the round join at the base of the overlaid M stroke.
+      foot.lufsMomentary += onset.capInset * blend;
+    }
+    rising = true;
+  }
+  if (rising) visible.push(shoulder);
+}
+
+function overviewHistory(points, start, end, width, mode = 'sampleMax', onset) {
+  const span = end - start, hop = HISTORY_HOP_SECONDS;
+  if (span <= OVERVIEW_DETAIL_SECONDS) return visibleHistory(points, start, end, width, mode);
+  if (!points.length || width <= 0) return [];
+
+  // Between 1000 and 2000 intervals, doubling their duration as history grows.
+  const stride = 2 ** Math.floor(Math.log2(span / (2 * GRAPH_POSITIONS)));
+  const revision = projectEdits.get(points) ?? 0;
+  let cache = overviewCaches.get(points);
+  if (!cache || cache.stride !== stride || cache.mode !== mode || cache.revision !== revision) {
+    cache = { stride, mode, revision, rows: new WeakMap() };
+    overviewCaches.set(points, cache);
+  }
+  const visible = [], stop = nearestIndex(points, end + 1e-6);
+  let afterRise = false;
+  let lo = nearestIndex(points, start + hop - 1e-6, 0, stop);
+  while (lo < stop) {
+    const first = points[lo], plotTime = first.time - hop;
+    const boundary = (Math.floor((plotTime + 1e-6) / stride) + 1) * stride;
+    const hi = nearestIndex(points, boundary + hop - 1e-6, lo + 1, stop);
+    // Compaction can shift indices or replace samples. Reuse only a complete
+    // match, including the last point of the still-growing rightmost bin.
+    let entry = cache.rows.get(first);
+    if (!entry || entry.last !== points[hi - 1] || entry.count !== hi - lo) {
+      entry = { last: points[hi - 1], count: hi - lo, row: graphBucket(points, lo, hi, 0, mode) };
+      cache.rows.set(first, entry);
+    }
+    const prior = points[lo - 1];
+    if (visible.length && first.elapsed != null && gapBetween(prior, first))
+      visible.push({ gap: true, time: prior.time + .00001 });
+    // Centre an aggregate within its measured interval, keeping the
+    // recording start and nearest-sample timestamps exact.
+    let time = !visible.length || mode === 'sampleNearest' ? plotTime
+      : (plotTime + entry.last.time - hop) / 2;
+    if (afterRise) {
+      if (!gapBetween(prior, first)) overviewShoulder(visible, entry.row, time, onset);
+      afterRise = false;
+    }
+    if (onset && mode === 'sampleMax' && prior?.peak <= -150 && entry.row.peak > -150) {
+      const peakTime = overviewRise(points, lo, entry, visible, time, onset);
+      afterRise = peakTime < time;
+      time = peakTime;
+    }
+    visible.push({ ...entry.row, plotTime: time, until: hi });
+    lo = hi;
+  }
+  if (visible.length) visible.at(-1).plotEnd = points[stop - 1].time - hop;
+  return visible;
+}
+
 // In an overview TP and PSR are mutually exclusive. Only project the
 // selected field, without allocating all six series for every bucket.
 function overviewSamples(points, start, end, width, sampling, key, alertThreshold) {
@@ -5138,7 +5265,7 @@ function overviewSamples(points, start, end, width, sampling, key, alertThreshol
   const n = points.length - 1;
   // Keep the existing cached sampler for long sessions, compressed
   // storage, discontinuities and manually shifted overview windows.
-  const fallback = () => visibleHistory(points, start, end, width, sampling);
+  const fallback = () => overviewHistory(points, start, end, width, sampling);
   if (n < 1 || ticks < 2 || n >= ticks || n > 4 * capacity || Math.abs(points[n].time - end) > 1e-6)
     return fallback();
   const origin = points[0].time;
@@ -5218,8 +5345,12 @@ const Overview = React.memo(function Overview({ points, active, fill, timeWindow
   function begin(event) {
     if (event.button !== 0 || !(points.length||overlays.comparison?.length)) return;
     const node = event.currentTarget;
-    const unit = (latest - earliest) / node.getBoundingClientRect().width;
-    const hit = earliest + (event.clientX - node.getBoundingClientRect().left - node.clientLeft) * unit;
+    // Match the canvas projection exactly. Even one border pixel can
+    // represent minutes when the navigator covers a day.
+    const rect = canvas.current.getBoundingClientRect();
+    if (!rect.width) return;
+    const unit = (latest - earliest) / rect.width;
+    const hit = earliest + clamp(event.clientX - rect.left, 0, rect.width) * unit;
     node.setPointerCapture(event.pointerId);
     const end = hit < from || hit > to ? seek(hit + (to - from) / 2) : to;
     drag.current = { id: event.pointerId, x: event.clientX, unit, end };
@@ -5257,12 +5388,31 @@ const Overview = React.memo(function Overview({ points, active, fill, timeWindow
     const x = time => (time - earliest) / span * width;
     const fraction = chartScale(fill, scaleTop, overlays.drLimit, overlays.peakTop,overlays.scaleRange,overlays.peakRange);
     const y = level => bottom - fraction(level) * (bottom - top);
+    // Project the compressed trace to the outer edges of the navigator.
+    // The canvas excludes both borders, and the 1 px stroke is centred on
+    // its path. Introduce the overhang in proportion to the compressed
+    // duration so crossing the detail limit never shifts the entire trace.
+    const stroke = 1;
+    const compressed = Math.max(0, 1 - OVERVIEW_DETAIL_SECONDS / span);
+    const insetX = dr || tp ? 1 : (1 + stroke / 2) * compressed;
+    const pitch = (width + 2 * insetX) / span;
+    const plotX = insetX ? time => (time - earliest) * pitch - insetX : x;
+    // The silence boundary is on the navigator time axis, without the
+    // half-stroke extension used for the crest of the trace.
+    const onset = fill === SERIES[0] || fill === SERIES[1] ? {
+      pitch: pitch * target.width / width,
+      layered: fill === SERIES[1] && overlays.graphFill && active.includes(SERIES[0]),
+      capInset: (overlays.scaleRange ?? SCALE_SPAN) * stroke / (16 * (bottom - top)),
+      foot(time) {
+        const column = (time - earliest) / span * (width + 2) - 1;
+        // Start half a stroke below the floor so its cap stays outside the chart.
+        const floor = scaleTop - (overlays.scaleRange ?? SCALE_SPAN) * (1 + stroke / (2 * (bottom - top)));
+        return { time, plotTime: earliest + (column + insetX) / pitch, lufsMomentary: floor, lufsShortTerm: floor };
+      }
+    } : null;
     const visible = dr || tp
       ? overviewSamples(points, earliest, latest, width, overlays.sampling, fill.key, overlays.alerts ? overlays.threshold : Infinity)
-      : visibleHistory(points, earliest, latest, width, overlays.sampling);
-    // Include the navigator border in the projected extent. Selection,
-    // drag coordinates and annotations retain their full time span.
-    const plotX = dr || tp ? time => (time - earliest) / span * (width + 2) - 1 : x;
+      : overviewHistory(points, earliest, latest, width, overlays.sampling, onset);
     const left = clamp(x(from), 0, width), right = clamp(x(to), 0, width);
     ctx.fillStyle = palette.surface; ctx.fillRect(0, 0, width, height);
     ctx.save();
@@ -5270,7 +5420,7 @@ const Overview = React.memo(function Overview({ points, active, fill, timeWindow
     ctx.save();
     clipHistoryTail(ctx, visible, plotX, top, bottom, fill === SERIES[1]);
     ctx.lineJoin = 'round';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = stroke;
     if (fill === PSR_SERIES) {
       const paintDynamics = prepareDynamics(ctx, visible, plotX, y, width, palette, 'overview',null,overlays.colors?.drInk);
       paintDynamics(0);
@@ -5289,6 +5439,14 @@ const Overview = React.memo(function Overview({ points, active, fill, timeWindow
         ctx.stroke();
       }
     }
+    // Both the continuous and segmented S paths used the adjusted edge.
+    // Restore exact positions before drawing M, RMS and time markers.
+    if (onset?.corners) {
+      for (const { first, shoulder, start, end } of onset.corners) {
+        first.plotTime = start;
+        shoulder.plotTime = end;
+      }
+    }
     for (const item of active) {
       if (item === fill) continue;
       const momentary = item.key === 'lufsMomentary';
@@ -5297,7 +5455,10 @@ const Overview = React.memo(function Overview({ points, active, fill, timeWindow
       ctx.stroke();
     }
     ctx.restore();
-    drawComparison(ctx,overlays,earliest,latest,active,x,y,width,top,true);
+    // Keep A/B on the same trace grid. The draggable window and time
+    // markers still refer to the full interactive canvas.
+    if (onset) onset.layered = false; // A/B draws outlines only.
+    drawComparison(ctx,overlays,earliest,latest,active,dr || tp ? x : plotX,y,width,top,true,onset);
     drawOverlays(ctx, historyMarkers(points, visible, earliest, latest), x, y, top, bottom, 0, width, overlays, palette, true);
     ctx.restore();
     if (!timeWindow.live && timeWindow.latest >= earliest && timeWindow.latest <= latest) {
@@ -5305,7 +5466,13 @@ const Overview = React.memo(function Overview({ points, active, fill, timeWindow
       ctx.fillRect(clamp(x(timeWindow.latest), 0, width - 1), 0, 1, height);
     }
     ctx.fillStyle = palette.overviewWindow; ctx.fillRect(left, 0, right - left, height);
-    ctx.strokeStyle = palette.overviewMarker; ctx.strokeRect(left + .5, .5, Math.max(0, right - left - 1), height - 1);
+    if (right - left < 1) {
+      ctx.fillStyle = palette.overviewMarker;
+      ctx.fillRect(clamp((left + right - 1) / 2, 0, width - 1), 0, 1, height);
+    } else {
+      ctx.strokeStyle = palette.overviewMarker;
+      ctx.strokeRect(left + .5, .5, right - left - 1, height - 1);
+    }
   });
   return h('div', { className: 'overview', tabIndex: 0, role: 'slider',
     'aria-label': t('panHint'), 'aria-valuemin': timeWindow.minimum, 'aria-valuemax': timeWindow.maximum,
@@ -7149,7 +7316,7 @@ function EventsPanel({data,locate}){
 
 function reportText(data,{ t, layoutName, meterNumber, fixed, number }) {
   const {profile,stats,dynamics,layout,name,sampleRate,points,banks}=data;
-  const lines=['Loudness Trace  ·  v0.1.14',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
+  const lines=['Loudness Trace  ·  v0.1.15',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
     t('target')+' '+number(profile.lufs)+' LUFS  ·  '+number(profile.peak)+' dBTP',
     t('inputGain')+' '+fixed(data.inputGain??0)+' dB',
     t('measuredTo',{time:timecode(points.at(-1)?.elapsed??points.at(-1)?.time)}),''];
