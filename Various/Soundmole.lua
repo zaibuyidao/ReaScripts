@@ -1,6 +1,6 @@
 -- @description Soundmole
 -- @author zaibuyidao
--- @version 1.0.281
+-- @version 1.0.282
 -- @changelog
 --   Added responsive search and player controls for narrow docked and floating windows.
 --   Toggle Responsive layout in Settings > Appearance > Window to restore the fixed layout.
