@@ -242,8 +242,8 @@
     .meter-data .dia-range dt { white-space:nowrap; }
     .file-mode .selection-badge { top:53px; }
     .bar-values+span { font-family:var(--mono); }
-    .meter-body:has(.meter-data:only-child) { grid-template-columns:var(--data-width) !important; }
-    .meter-body:has(.meter-housing:only-child) { grid-template-columns:162px !important; }
+    .compact .meter-body:has(.meter-data:only-child) { grid-template-columns:var(--data-width) !important; }
+    .compact .meter-body:has(.meter-housing:only-child) { grid-template-columns:162px !important; }
     .settings-panel .limit-value { width:96px; border-radius:5px; padding:5px; }
     .settings-panel [data-page="Setups"] .settings-options { display:flex; gap:5px; }
     .settings-panel [data-page="Setups"] button { font-size:11px; padding-inline:6px; }
@@ -352,40 +352,43 @@
       --history-foot: 5px;
       --history-label-space: calc(2 * var(--history-label-gap) + var(--history-label-height));
       --meter-edge: 5px;
-      --meter-gap: 11px;
+      --meter-gap: 10px;
       --meter-side-space: 30px;
       --tp-start-space: 25px;
       --main-meter-end: 15px;
-      --meter-end: 5px;
       --peak-strip: 150px;
-      --distribution-column: calc(var(--distribution-rule-length) + var(--meter-gap) + 1px);
       --bar-gap: 10px;
       --bar-width: 25px;
       --triangle-left: 101px;
       --triangle-depth: 15.588px;
-      --main-meter-width: calc(var(--triangle-left) + var(--triangle-depth) + var(--meter-side-space) + var(--main-meter-end));
+      --main-meter-width: 150px;
       --data-width: clamp(160px,calc(160px + (100vw / var(--ui-zoom) - 1050px) * .14),300px);
-      --meter-panel-width: calc(285px + var(--data-width));
-      --history-scale-gap: 12px;
-      flex: 1; display: grid; grid-template-columns: var(--meter-panel-width) minmax(0, 1fr); min-height: 0;
-    }
-    .workspace.with-stereo-peak {
-      grid-template-columns: calc(var(--meter-panel-width) + var(--peak-strip)) minmax(0, 1fr);
+      flex: 1; display: flex; min-height: 0; justify-content: center;
     }
     .meter-panel {
-      display: flex; flex-direction: column; min-width: 0;
-      padding: var(--meter-edge) var(--meter-end) var(--meter-edge) 0;
+      flex: none; display: flex; flex-direction: column; min-width: 0;
+      padding-block: var(--meter-edge);
     }
     .meter-body {
       flex: 1; min-height: 0; display: grid;
-      grid-template-columns: var(--main-meter-width) minmax(0, 1fr) var(--distribution-column);
     }
-    .with-stereo-peak .meter-body {
-      grid-template-columns: var(--peak-strip) var(--main-meter-width) minmax(0, 1fr) var(--distribution-column);
+    /* Size the strip from its visible children. The main meter owns the
+       clearance after its pointer; every other join gets one gutter. */
+    .console:not(.compact) .meter-body {
+      grid-auto-flow: column; grid-auto-columns: max-content;
     }
+    .console:not(.compact) .meter-body:not(:has(.meter-housing)) .meter-data,
+    .meter-data + .distribution, .stereo-peak + .distribution, .distribution:first-child {
+      margin-left: var(--meter-gap);
+    }
+    .console:not(.compact) .meter-panel:only-child:has(.meter-data:first-child, .distribution:first-child) {
+      padding-right: var(--meter-gap);
+    }
+    .meter-panel:has(.meter-housing:last-child) + .history { padding-left: 0; }
     /* Independent channel true-peak scale. */
     .stereo-peak {
       --peak-label-gutter: 40px;
+      width: var(--peak-strip);
       position: relative; display: grid; grid-template-rows: 20px minmax(0, 1fr) 38px;
       min-width: 0; padding-inline: var(--tp-start-space) var(--meter-side-space);
     }
@@ -452,7 +455,8 @@
       --bar-left: calc(var(--left-tick-left) + var(--axis-tick-width) + var(--bar-gap));
       --right-tick-left: calc(var(--bar-left) + var(--bar-width) + var(--bar-gap));
       display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0;
-      padding: 8px var(--main-meter-end) 0 var(--meter-side-space);
+      width: var(--main-meter-width);
+      padding: 8px var(--main-meter-end) 0 calc(var(--main-meter-width) - var(--triangle-left) - var(--triangle-depth) - var(--main-meter-end));
     }
     .meter-scale { position: relative; min-height: 285px; cursor: default; touch-action: none; user-select: none; }
     .meter-tick { position: absolute; inset-inline: 0; z-index: 1; }
@@ -695,13 +699,13 @@
     [data-readout-style=ledger] .peak-bank { background:none; }
     [data-readout-style=ledger] .reading-line + .reading-line { border-top:1px solid var(--edge); }
 
-    .distribution { position: relative; min-width: 0; min-height: 235px; margin: 4px 0 8px var(--meter-gap); }
+    .distribution { position: relative; min-width: 0; min-height: 235px; width: calc(var(--distribution-rule-length) + 1px); margin: 4px 0 8px; }
     :is(.distribution, .plot-area, .overview) canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
     /* Right: detail history and overview scrubber. */
     .history {
       position: relative; display: flex; flex-direction: column; min-width: 0;
-      padding: 4px 10px var(--history-foot) calc(var(--history-scale-gap) - var(--meter-end) - 1px);
+      flex: 1; padding: 4px var(--meter-gap) var(--history-foot);
     }
     .plot-area { position: relative; flex: 1; min-height: 220px; }
     .plot-area canvas { cursor: default; touch-action: none; }
@@ -874,7 +878,7 @@
     .compact .workspace { display:grid; min-height:0; grid-template-columns:1fr;grid-template-rows:minmax(0,1fr); }
     .compact .meter-panel { padding-right: 10px; overflow: visible; }
     .compact .meter-body { min-width: 0; grid-template-columns: minmax(158px,1fr) var(--data-width); }
-    .compact .meter-housing { width: 162px; justify-self:center; }
+    .compact .meter-housing { width: 162px; padding-left: var(--meter-side-space); justify-self:center; }
     .compact .control-bar { padding-inline: 7px; gap: 5px; }
     .compact .control-bar :is(.channel-layout, .legend, .history-range, .target-shortcut, .meter-actions>button:not(.reset)) { display: none; }
     .compact .control-bar .meter-mode { width: 60px; }
@@ -3382,7 +3386,7 @@ function MeterPanel({ modules, dynamics, layout, profile, short, showStereoPeak,
   const level = short ? shortTerm : momentary;
   const markerLevel = short ? momentary : shortTerm;
   return h('aside', { className: 'meter-panel', 'aria-label': t('meterReadings') },
-    h('div', { className: 'meter-body',style:{gridTemplateColumns:modules.columns} },
+    h('div', { className: 'meter-body' },
       showStereoPeak && h(TruePeakStrip, { layout, truePeak, truePeakDisplay, truePeakMax, truePeakHold:dynamics?.truePeakHold, target: profile.peak, peakTop, peakDrag,peakRange:profile.peakRange,peakStep:profile.peakStep }),
       modules.main&&h(LevelColumn, { level, markerLevel, profile, short, scaleRef, scaleTop, scaleDrag,
         rangeLow: low, rangeHigh: high }),
@@ -7316,7 +7320,7 @@ function EventsPanel({data,locate}){
 
 function reportText(data,{ t, layoutName, meterNumber, fixed, number }) {
   const {profile,stats,dynamics,layout,name,sampleRate,points,banks}=data;
-  const lines=['Loudness Trace  ·  v0.1.15',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
+  const lines=['Loudness Trace  ·  v0.1.16',name+'  ·  '+layoutName(layout)+'  ·  '+sampleRate+' Hz',
     t('target')+' '+number(profile.lufs)+' LUFS  ·  '+number(profile.peak)+' dBTP',
     t('inputGain')+' '+fixed(data.inputGain??0)+' dB',
     t('measuredTo',{time:timecode(points.at(-1)?.elapsed??points.at(-1)?.time)}),''];
@@ -7967,12 +7971,7 @@ function workspaceModules(p) {
   const main=p.showMain||(mini&&!p.showData);
   const data=p.showData,dist=!mini&&p.showDistribution,peak=!mini&&p.showStereoPeak;
   const history=!mini&&p.showHistory;
-  const columns=[peak&&'var(--peak-strip)',main&&'var(--main-meter-width)',data&&'minmax(var(--data-width),1fr)',dist&&'var(--distribution-column)'].filter(Boolean);
-  const fixedWidth=(main?162:0)+(dist?118:0)+5;
-  const width='calc('+fixedWidth+'px'+(data?' + var(--data-width)':'')+(peak?' + var(--peak-strip)':'')+')';
-  const full=main&&data&&dist;
-  return {main,data,dist,peak,history,columns:mini&&data&&main?'minmax(158px,1fr) var(--data-width)':columns.join(' '),
-    grid:mini||full&&history?undefined:columns.length?(history?width+' minmax(0,1fr)':width):'minmax(0,1fr)'};
+  return {main,data,dist,peak,history,panel:peak||main||data||dist};
 }
 
 function CurveButton({ item, enabled, setPreference }) {
@@ -8992,10 +8991,9 @@ function App() {
     '--ruler-size':preferences.rulerSize/100,'--tp-size':preferences.tpSize/100,
     '--panel-zoom':panelZoom,
   } },
-    h('div', { className: `workspace${showStereoPeak&&!compact ? ' with-stereo-peak' : ''}`,
-      style: {gridTemplateColumns:modules.grid,justifyContent:modules.history?'normal':'center',
+    h('div', { className: 'workspace', style: {
         '--peak-channels': peakLayout.labels.length, '--peak-strip': peakLayout.labels.length>12?`clamp(450px, calc(100vw / var(--ui-zoom) - 600px), ${90+30*peakLayout.labels.length}px)`:`${150+30*(peakLayout.labels.length-2)}px` } },
-      !!modules.columns&&h(MeterPanel, { modules,dynamics:region?{...raw,...dynamics}:dynamics,layout:peakLayout,profile,short,
+      modules.panel&&h(MeterPanel, { modules,dynamics:region?{...raw,...dynamics}:dynamics,layout:peakLayout,profile,short,
         showStereoPeak:modules.peak,histogram:modules.dist?histogram:null,scaleRef,scaleTop,
         scaleDrag: loudnessDrag, peakTop: preferences.peakTop, peakDrag,
         resetPeak, resetDisabled: !!region || !!file || !view.connected || !view.peakResetAvailable || view.bankPending,

@@ -1,8 +1,8 @@
 desc:Loudness Trace (ReawebAPI)
-version: 0.1.15
+version: 0.1.16
 tags:analysis loudness meter
 author: zaibuyidao
-changelog: Stabilize scrolling in long sessions, improve peak alignment on the history graph and correct the overview drag position.
+changelog: Fix horizontal spacing between visible meter modules when other modules are hidden.
 provides:
   Loudness Trace.json
   .webui/index.html
