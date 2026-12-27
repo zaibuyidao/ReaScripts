@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="5e5e9e8316ff2142b0594066194f2fde294cd87f">
+<index version="1" name="zaibuyidao Scripts" commit="1edcdb247b6699f55bdaaa31bf10b91f343679d4">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -2204,6 +2204,20 @@ Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></chan
         <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/6f11c9d7447c0a79102e9b9562550a38a62076a5/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
         <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/6f11c9d7447c0a79102e9b9562550a38a62076a5/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
         <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/6f11c9d7447c0a79102e9b9562550a38a62076a5/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.16" author="zaibuyidao" time="2026-12-27T16:19:15Z">
+        <changelog><![CDATA[Fix horizontal spacing between visible meter modules when other modules are hidden.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/ee97422b416efbeb25502559641f84bfecd0320c/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/ee97422b416efbeb25502559641f84bfecd0320c/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/ee97422b416efbeb25502559641f84bfecd0320c/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/ee97422b416efbeb25502559641f84bfecd0320c/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.17" author="zaibuyidao" time="2026-12-27T16:55:10Z">
+        <changelog><![CDATA[Group settings and tools by task, add a quick index, and show complete extrema and A/B tables.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/1edcdb247b6699f55bdaaa31bf10b91f343679d4/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.jsfx</source>
+        <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/1edcdb247b6699f55bdaaa31bf10b91f343679d4/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/1edcdb247b6699f55bdaaa31bf10b91f343679d4/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/1edcdb247b6699f55bdaaa31bf10b91f343679d4/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
       </version>
     </reapack>
   </category>
