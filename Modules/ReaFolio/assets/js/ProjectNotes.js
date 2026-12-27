@@ -314,7 +314,7 @@ export class ProjectNotes {
     return task.finally(() => { if (this.moveTask === task) this.moveTask = null; });
   }
 
-  async performMoveNote(title, {rename, beforeActivate, destinations, copy = false} = {}) {
+  async performMoveNote(title, {rename, beforeActivate, destinations, references, confirmLinks, copy = false} = {}) {
     if (this.stopped || this.state.busy || this.state.switching || this.scopeRequest || this.state.refreshing ||
         this.repo.images.pending || !this.repo.root) throw failure('BUSY');
     this.state.busy = true;
@@ -342,9 +342,13 @@ export class ProjectNotes {
         if (this.repo.root !== sourceRoot || (await this.currentProject()).key !== project.key)
           throw failure('TRANSFER_PROJECT_CHANGED');
       };
+      if (!copy && confirmLinks) {
+        const report = await references.moveReport(this.repo, note, targetRoot, destination);
+        if (!await confirmLinks(report)) return null;
+      }
       await assertCurrent();
       resumeIndex = this.repo.pauseIndex();
-      moved = await this.repo.transfers.move({sourceRoot, targetRoot, note, title: destination, copy, assertCurrent, destinations});
+      moved = await this.repo.transfers.move({sourceRoot, targetRoot, note, title: destination, copy, assertCurrent, destinations, references});
       await beforeActivate?.();
       this.state.switching = true;
       if (!copy) {

@@ -1,3 +1,5 @@
+import {restoreNoteLinks} from './NoteLinks.js';
+
 // Capture Ctrl/Cmd+Enter before the editor handles Enter; Ctrl+S remains strikethrough.
 export function handleSaveShortcut(event, save) {
   if (event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey) ||
@@ -81,7 +83,19 @@ export function installMarkdownPreservation(editor, initialMarkdown = '') {
   const getMarkdown = editor.getMarkdown.bind(editor);
   const Parser = editor.toastMark.constructor;
   const normalize = text => text.replace(/\r\n?/g, '\n');
-  const parse = text => new Parser(normalize(text), editor.toastMark.parser.options).getRootNode();
+  const parse = text => {
+    const root = new Parser(normalize(text), editor.toastMark.parser.options).getRootNode();
+    // Toast UI represents an absent title on ordinary links as '' and on
+    // autolinks as null. Normalize just those links in these comparison trees.
+    if (text.includes('#/note/')) {
+      const walker = root.walker();
+      for (let item; (item = walker.next());) {
+        const node = item.node;
+        if (node.type === 'link' && node.title === '' && node.destination?.startsWith('#/note/')) node.title = null;
+      }
+    }
+    return root;
+  };
   let snapshot, cachedModel, cachedText;
 
   function blocks(text, root) {
@@ -151,7 +165,7 @@ export function installMarkdownPreservation(editor, initialMarkdown = '') {
       // headings; never touch intentional source escapes or code blocks.
       const serialized = block.type === 'heading'
         ? block.text.replace(/^(#{1,6}[ \t]+\d+)\\([.)])(?=[ \t])/gm, '$1$2') : block.text;
-      candidate += gap + (original?.text ?? serialized);
+      candidate += gap + (original?.text ?? restoreNoteLinks(serialized));
       cursor = block.end;
       previousOriginal = original;
     }

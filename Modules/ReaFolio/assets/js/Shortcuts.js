@@ -7,9 +7,12 @@ const general = [
   ['options', ['Ctrl+,']],
   ['shortcutHome', ['Ctrl+Alt+H']],
   ['shortcutEdit', ['E']],
+  ['linkBack', ['Alt+←']],
 ];
 
 const markdown = [
+  ['linkNote', ['[[']],
+  ['linkOpenInEditor', [(/Mac/.test(navigator.platform) ? 'Cmd+' : 'Ctrl+') + translate('linkClick')]],
   ['pasteText', [/Mac/.test(navigator.platform) ? 'Cmd+Shift+V' : 'Ctrl+Shift+V']],
   ['shortcutBold', ['Ctrl+B']],
   ['shortcutItalic', ['Ctrl+I']],

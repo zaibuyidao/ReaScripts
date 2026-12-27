@@ -569,10 +569,85 @@ async get(title){
   this.preview?.opened.add(key);
   this.notes.set(key,current);this.baselines.set(key,{...current});
   return {...current};
-}async save(e,t,n=null){cl(e),this.images.syncTask&&await this.images.syncTask.catch(()=>{}),(this.busy||this.images.pending)&&X(`BUSY`),new TextEncoder().encode(t).length>16777213&&X(`BUFFER_LIMIT`),this.busy=!0;try{let r=e+`.md`,i=t,a=!1,o;if(n!==null){a=e!==n,a&&!this.backend&&X(`BACKEND_CLOSED`),o=this.baselines.get(Z(n)),o||X(`CONFLICT`),r=a?e+`.md`:o.filename;let{path:s,stat:c}=await this.checkedPath(o.filename);(!c.exists||c.type!==`file`)&&X(`CONFLICT`);let l=await this.host.fs.readText(s);(ul(l)!==o.digest||l!==o.raw)&&X(`CONFLICT`);let u=o.raw.includes(`\r
-`)?`\r
-`:`
-`;i=(o.raw.startsWith(`﻿`)?`﻿`:``)+t.replace(/\r\n|\r|\n/g,u)}else(await this.host.fs.readDirectory(this.root)).some(e=>Z(e.name)===Z(r))&&X(`FILE_EXISTS`);a&&(await this.host.fs.readDirectory(this.root)).some(e=>e.name!==o.filename&&Z(e.name)===Z(r))&&X(`FILE_EXISTS`);let{path:s}=await this.checkedPath(r),c;if(a){c=await this.recoverySlot({operation:`rename`,title:o.title,filename:o.filename,newFilename:r});let e=await this.checkedPath(`.reafolio-trash/${c}.pending.md`);await this.host.fs.writeText(e.path,i)}this.writeRevision=(this.writeRevision||0)+1;try{a?await this.backend.request(`rename-note`,{root:this.root,filename:o.filename,destination:r,token:c,expectedText:o.raw,expectedStaged:dl(i)}):await this.host.fs.writeText(s,i,{overwrite:n!==null})}finally{this.writeRevision++}a&&(this.notes.delete(Z(n)),this.baselines.delete(Z(n)),delete this.metadata[this.root+`/`+o.filename]);let l={title:e,filename:r,raw:i,content:i.replace(/^\uFEFF/,``),digest:ul(i),lastModified:Date.now()/1e3,tags:ml(i)};this.notes.set(Z(e),l),this.baselines.set(Z(e),{...l}),this.metadata[this.root+`/`+r]={digest:l.digest,time:l.lastModified},this.emit();try{await this.host.fs.writeText(this.dataPath+`/observed-changes.json`,JSON.stringify(this.metadata),{overwrite:!0})}catch(e){this.report(e)}return{...l}}finally{this.busy=!1,this.scheduleImageSync()}}async remove(e){cl(e),this.images.syncTask&&await this.images.syncTask.catch(()=>{}),(this.busy||this.images.pending)&&X(`BUSY`),this.backend||X(`BACKEND_CLOSED`);let t=this.baselines.get(Z(e));t||X(`CONFLICT`),this.busy=!0;try{let{path:n}=await this.checkedPath(t.filename,!0),r=await this.host.fs.readText(n);r!==t.raw&&X(`CONFLICT`);let i=await this.recoverySlot({operation:`delete`,title:t.title,filename:t.filename});this.writeRevision=(this.writeRevision||0)+1;try{await this.backend.request(`delete-note`,{root:this.root,filename:t.filename,token:i,expectedText:r})}finally{this.writeRevision++}return this.notes.delete(Z(e)),this.baselines.delete(Z(e)),delete this.metadata[this.root+`/`+t.filename],this.emit(),!0}finally{this.busy=!1,this.scheduleImageSync()}}async recoverySlot(e){let t=this.root+`/.reafolio-trash`;(await this.host.fs.stat(t)).exists||await this.host.fs.makeDirectory(t);let n=await this.checkedPath(`.reafolio-trash`);(!n.stat.exists||n.stat.type!==`directory`)&&X(`UNSAFE_PATH`);let r=crypto.randomUUID(),i=await this.checkedPath(`.reafolio-trash/${r}.json`);return await this.checkedPath(`.reafolio-trash/${r}.md`),await this.host.fs.writeText(i.path,JSON.stringify({...e,time:new Date().toISOString()})),r}draftKey(e){return JSON.stringify([this.pathKey(this.root),Z(e||``)])}getDraft(e){return this.drafts[this.draftKey(e)]||null}saveDraft(e,t){let n=this.draftKey(e);return this.drafts[n]={...t,root:this.root,originalTitle:e||``,time:Date.now()},this.flushDrafts()}clearDraft(e){return delete this.drafts[this.draftKey(e)],this.flushDrafts()}flushDrafts(){let e=JSON.stringify(this.drafts),t=()=>this.host.fs.writeText(this.dataPath+`/drafts.json`,e,{overwrite:!0});return this.draftQueue=this.draftQueue.catch(()=>{}).then(t),this.draftQueue.then(e=>(this.scheduleImageSync(),e))}async imageURL(e){let t;try{t=decodeURIComponent(e.split(/[?#]/)[0])}catch{X(`UNSAFE_PATH`)}(!t||/^(?:[a-z]+:|\/|\\)/i.test(t)||t.includes(`\\`)||t.split(`/`).some(e=>e===`..`||!e||/[<>:"|?*\x00-\x1f]/.test(e)))&&X(`UNSAFE_PATH`);let n={png:`image/png`,jpg:`image/jpeg`,jpeg:`image/jpeg`,gif:`image/gif`,webp:`image/webp`,bmp:`image/bmp`}[t.split(`.`).pop().toLowerCase()];n||X(`IMAGE_UNSUPPORTED`);let r;try{r=await this.checkedPath(t,!0)}catch(e){if(e.code!==`FILE_NOT_FOUND`||(r=await this.images.archivedPath(t),!r))throw e}r.stat.size>8388608&&X(`IMAGE_TOO_LARGE`);let i;try{i=await this.host.fs.readBinary(r.path)}catch(e){if(e.code!==`FILE_NOT_FOUND`)throw e;let n=await this.images.archivedPath(t);if(!n)throw e;i=await this.host.fs.readBinary(n.path)}return i.byteLength>8388608&&X(`IMAGE_TOO_LARGE`),URL.createObjectURL(new Blob([i],{type:n}))}};function ml(e){let t=e.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`]*`/g,``);return[...new Set(Gc(t).map(e=>Z(e.text.slice(1))))]}var hl=[{code:`en`,name:`English`},{code:`zh-CN`,name:`简体中文`},{code:`zh-TW`,name:`正體中文`},{code:`ja`,name:`日本語`},{code:`ko`,name:`한국어`}],gl;try{gl=localStorage.getItem(`reafolio.language`)}catch{}var _l=Yt(hl.some(e=>e.code===gl)?gl:`en`),vl=Object.fromEntries(`newNote|New Note|新建笔记|新增筆記|新規ノート|새 노트
+}
+// A same-name replacement uses the rename journal too. All referrers get the
+// same conflict checks and recovery copies as a user-initiated rename.
+async replaceNote(note, destination, raw) {
+  if (new TextEncoder().encode(raw).length > 16777213) X('BUFFER_LIMIT');
+  const token = await this.recoverySlot({operation:'rename', title:note.title,
+    filename:note.filename, newFilename:destination});
+  const staged = await this.checkedPath('.reafolio-trash/' + token + '.pending.md');
+  await this.host.fs.writeText(staged.path, raw, {overwrite:false});
+  await this.backend.request('rename-note', {root:this.root, filename:note.filename, destination,
+    token, expectedText:note.raw, expectedStaged:dl(raw)});
+}
+recordSaved(title, filename, raw) {
+  const note = {title, filename, raw, content:raw.replace(/^\uFEFF/, ''), digest:ul(raw),
+    lastModified:Date.now()/1000, tags:ml(raw)};
+  this.notes.set(Z(title), note);
+  this.baselines.set(Z(title), {...note});
+  this.metadata[this.root + '/' + filename] = {digest:note.digest, time:note.lastModified};
+  return note;
+}
+async save(title, content, previous = null, references) {
+  cl(title);
+  await this.images.syncTask?.catch(() => {});
+  if (this.busy || this.images.pending) X('BUSY');
+  if (new TextEncoder().encode(content).length > 16777213) X('BUFFER_LIMIT');
+  this.busy = true;
+  let resume;
+  try {
+    const renamed = previous !== null && previous !== title;
+    if (renamed) {
+      if (!this.backend) X('BACKEND_CLOSED');
+      await this.scan();
+      resume = this.pauseIndex();
+    }
+    let filename = title + '.md', raw = content, original, updatedLinks = 0;
+    if (previous !== null) {
+      original = this.baselines.get(Z(previous));
+      if (!original) X('CONFLICT');
+      if (!renamed) filename = original.filename;
+      const source = await this.checkedPath(original.filename);
+      if (!source.stat.exists || source.stat.type !== 'file') X('CONFLICT');
+      const disk = await this.host.fs.readText(source.path);
+      if (ul(disk) !== original.digest || disk !== original.raw) X('CONFLICT');
+      const newline = original.raw.includes('\r\n') ? '\r\n' : '\n';
+      raw = (original.raw.startsWith('\uFEFF') ? '\uFEFF' : '') + content.replace(/\r\n|\r|\n/g, newline);
+    }
+    if (renamed || !original) {
+      const entries = await this.host.fs.readDirectory(this.root);
+      if (entries.some(entry => entry.name !== original?.filename && Z(entry.name) === Z(filename))) X('FILE_EXISTS');
+    }
+    const {path} = await this.checkedPath(filename);
+    this.writeRevision = (this.writeRevision || 0) + 1;
+    try {
+      if (renamed) {
+        if (references) {
+          const result = await references.rename(this, original, title, raw);
+          raw = result.raw;
+          updatedLinks = result.count;
+        } else await this.replaceNote(original, filename, raw);
+      } else await this.host.fs.writeText(path, raw, {overwrite:!!original});
+    } finally { this.writeRevision++; }
+    if (renamed) {
+      this.notes.delete(Z(previous));
+      this.baselines.delete(Z(previous));
+      delete this.metadata[this.root + '/' + original.filename];
+    }
+    const saved = this.recordSaved(title, filename, raw);
+    this.emit();
+    try {
+      await this.host.fs.writeText(this.dataPath + '/observed-changes.json', JSON.stringify(this.metadata), {overwrite:true});
+    } catch (error) { this.report(error); }
+    return {...saved, updatedLinks};
+  } finally {
+    this.busy = false;
+    resume?.();
+    this.scheduleImageSync();
+  }
+}
+async remove(e){cl(e),this.images.syncTask&&await this.images.syncTask.catch(()=>{}),(this.busy||this.images.pending)&&X(`BUSY`),this.backend||X(`BACKEND_CLOSED`);let t=this.baselines.get(Z(e));t||X(`CONFLICT`),this.busy=!0;try{let{path:n}=await this.checkedPath(t.filename,!0),r=await this.host.fs.readText(n);r!==t.raw&&X(`CONFLICT`);let i=await this.recoverySlot({operation:`delete`,title:t.title,filename:t.filename});this.writeRevision=(this.writeRevision||0)+1;try{await this.backend.request(`delete-note`,{root:this.root,filename:t.filename,token:i,expectedText:r})}finally{this.writeRevision++}return this.notes.delete(Z(e)),this.baselines.delete(Z(e)),delete this.metadata[this.root+`/`+t.filename],this.emit(),!0}finally{this.busy=!1,this.scheduleImageSync()}}async recoverySlot(e){let t=this.root+`/.reafolio-trash`;(await this.host.fs.stat(t)).exists||await this.host.fs.makeDirectory(t);let n=await this.checkedPath(`.reafolio-trash`);(!n.stat.exists||n.stat.type!==`directory`)&&X(`UNSAFE_PATH`);let r=crypto.randomUUID(),i=await this.checkedPath(`.reafolio-trash/${r}.json`);return await this.checkedPath(`.reafolio-trash/${r}.md`),await this.host.fs.writeText(i.path,JSON.stringify({...e,time:new Date().toISOString()})),r}draftKey(e){return JSON.stringify([this.pathKey(this.root),Z(e||``)])}getDraft(e){return this.drafts[this.draftKey(e)]||null}saveDraft(e,t){let n=this.draftKey(e);return this.drafts[n]={...t,root:this.root,originalTitle:e||``,time:Date.now()},this.flushDrafts()}clearDraft(e){return delete this.drafts[this.draftKey(e)],this.flushDrafts()}flushDrafts(){let e=JSON.stringify(this.drafts),t=()=>this.host.fs.writeText(this.dataPath+`/drafts.json`,e,{overwrite:!0});return this.draftQueue=this.draftQueue.catch(()=>{}).then(t),this.draftQueue.then(e=>(this.scheduleImageSync(),e))}async imageURL(e){let t;try{t=decodeURIComponent(e.split(/[?#]/)[0])}catch{X(`UNSAFE_PATH`)}(!t||/^(?:[a-z]+:|\/|\\)/i.test(t)||t.includes(`\\`)||t.split(`/`).some(e=>e===`..`||!e||/[<>:"|?*\x00-\x1f]/.test(e)))&&X(`UNSAFE_PATH`);let n={png:`image/png`,jpg:`image/jpeg`,jpeg:`image/jpeg`,gif:`image/gif`,webp:`image/webp`,bmp:`image/bmp`}[t.split(`.`).pop().toLowerCase()];n||X(`IMAGE_UNSUPPORTED`);let r;try{r=await this.checkedPath(t,!0)}catch(e){if(e.code!==`FILE_NOT_FOUND`||(r=await this.images.archivedPath(t),!r))throw e}r.stat.size>8388608&&X(`IMAGE_TOO_LARGE`);let i;try{i=await this.host.fs.readBinary(r.path)}catch(e){if(e.code!==`FILE_NOT_FOUND`)throw e;let n=await this.images.archivedPath(t);if(!n)throw e;i=await this.host.fs.readBinary(n.path)}return i.byteLength>8388608&&X(`IMAGE_TOO_LARGE`),URL.createObjectURL(new Blob([i],{type:n}))}};function ml(e){let t=e.replace(/```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`]*`/g,``);return[...new Set(Gc(t).map(e=>Z(e.text.slice(1))))]}var hl=[{code:`en`,name:`English`},{code:`zh-CN`,name:`简体中文`},{code:`zh-TW`,name:`正體中文`},{code:`ja`,name:`日本語`},{code:`ko`,name:`한국어`}],gl;try{gl=localStorage.getItem(`reafolio.language`)}catch{}var _l=Yt(hl.some(e=>e.code===gl)?gl:`en`),vl=Object.fromEntries(`newNote|New Note|新建笔记|新增筆記|新規ノート|새 노트
 notesImported|Imported {count} Markdown note(s).|已导入 {count} 篇 Markdown 笔记。|已匯入 {count} 篇 Markdown 筆記。|Markdown ノートを {count} 件取り込みました。|Markdown 노트 {count}개를 가져왔습니다。
 dropMarkdownOnly|Only .md files are imported as notes.|仅支持将 .md 文件导入为笔记。|僅支援將 .md 檔案匯入為筆記。|ノートとして取り込めるのは .md ファイルのみです。|.md 파일만 노트로 가져올 수 있습니다.
 menu|Menu|菜单|選單|メニュー|메뉴
@@ -581,6 +656,29 @@ shortcutsGeneral|General|常用|常用|基本操作|일반
 shortcutsMarkdown|Markdown editing|Markdown 编辑|Markdown 編輯|Markdown 編集|Markdown 편집
 pasteText|Paste as plain text|粘贴为纯文本|貼上純文字|プレーンテキストで貼り付け|일반 텍스트로 붙여넣기
 plainPaste|Paste as plain text by default|默认以纯文本粘贴|預設貼上純文字|常にプレーンテキストで貼り付け|기본적으로 일반 텍스트로 붙여넣기
+focusSearchOnStartup|Focus search on startup|启动时自动聚焦搜索框|啟動時自動聚焦搜尋框|起動時に検索欄にフォーカスする|시작할 때 검색창에 포커스
+linkNote|Link to a note|链接到笔记|連結到筆記|ノートにリンク|노트 연결
+linkBack|Back to previous note|返回上一篇笔记|返回上一篇筆記|前のノートに戻る|이전 노트로 돌아가기
+showBacklinks|Show backlinks below notes|在笔记底部显示反向链接|在筆記底部顯示反向連結|ノートの下部にバックリンクを表示|노트 하단에 백링크 표시
+backlinks|Backlinks|反向链接|反向連結|バックリンク|백링크
+moreBacklinks|Show all|显示全部|顯示全部|すべて表示|모두 표시
+createLinked|Create note|创建笔记|建立筆記|ノートを作成|노트 만들기
+createLinkedPrompt|Create “{title}” in this notebook and start editing?|在当前笔记库中创建「{title}」并开始编辑吗？|要在目前的筆記庫中建立「{title}」並開始編輯嗎？|このノートブックに「{title}」を作成して編集しますか？|현재 노트북에 ‘{title}’ 노트를 만들고 편집할까요?
+linksUpdated|Updated links in {count} notes|已更新 {count} 篇笔记中的链接|已更新 {count} 篇筆記中的連結|{count} 件のノートのリンクを更新しました|노트 {count}개의 링크를 업데이트했습니다
+moveLinks|Check links before moving|移动前检查链接|移動前檢查連結|移動前にリンクを確認|이동 전 링크 확인
+moveIncoming|These notes will lose their link to this note|以下笔记指向本文的链接将失效|這些筆記指向本文的連結將失效|このノートへのリンクが切れるノート|이 노트로 연결된 링크가 끊어질 노트
+moveMissing|Links with no destination in the new notebook|目标笔记库中找不到以下笔记|目標筆記庫中找不到以下筆記|移動先にないノート|대상 노트북에 없는 노트
+moveRedirected|These links will open namesakes in the destination|以下链接将指向目标库中的同名笔记|這些連結將指向目標庫中的同名筆記|移動先の同名ノートを開くリンク|대상 노트북의 같은 이름의 노트로 연결되는 링크
+moveAdvice|Copy instead to keep the original note and its incoming links.|如需保留原笔记和指向它的链接，请改用复制。|如需保留原筆記與指向它的連結，請改用複製。|元のノートとその参照を残すにはコピーしてください。|원본과 원본으로 연결되는 링크를 유지하려면 복사하세요.
+moveAnyway|Move anyway|仍然移动|仍要移動|移動する|계속 이동
+error_LINK_DRAFT|Resolve the draft in this note first|请先处理这篇笔记的草稿|請先處理這篇筆記的草稿|先に下書きを確認してください|먼저 이 노트의 초안을 확인하세요
+error_LINK_SCAN|Some notes could not be checked. Refresh the notebook and try again.|部分笔记无法检查，请刷新笔记库后重试。|部分筆記無法檢查，請重新整理後再試。|一部のノートを確認できません。更新後に再試行してください。|일부 노트를 확인할 수 없습니다. 새로 고침 후 다시 시도하세요.
+error_LINK_RECOVERY|Could not restore all references. Check the notes and .reafolio-trash backups.|部分引用未能恢复，请检查笔记及 .reafolio-trash 中的备份。|部分引用未能還原，請檢查筆記和 .reafolio-trash 備份。|復元できない参照があります。.reafolio-trash のバックアップを確認してください。|일부 참조를 복원하지 못했습니다. .reafolio-trash 백업을 확인하세요.
+error_LINK_TITLE|Use a title without square brackets to preserve links.|为保留链接，请使用不含方括号的标题。|為保留連結，請使用不含方括號的標題。|リンクを維持するには角括弧を含まないタイトルにしてください。|링크를 유지하려면 대괄호가 없는 제목을 사용하세요.
+linkMissing|Note not found in this notebook|在当前笔记库中找不到笔记|在目前的筆記庫中找不到筆記|このノートブックにノートがありません|현재 노트북에서 노트를 찾을 수 없습니다
+linkNoMatch|No matching notes|没有匹配的笔记|沒有符合的筆記|一致するノートはありません|일치하는 노트가 없습니다
+linkOpenInEditor|Open link in editor|编辑时打开链接|編輯時開啟連結|編集中にリンクを開く|편집 중 링크 열기
+linkClick|Click|单击|按一下|クリック|클릭
 showTagTree|Enable the tag tree on the home page|在首页启用标签树|在首頁啟用標籤樹|ホームでタグツリーを有効にする|홈에서 태그 트리 사용
 homeList|List|列表|清單|リスト|목록
 indexingNotes|Indexing|正在建立索引|正在建立索引|インデックスを作成中|색인 생성 중

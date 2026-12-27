@@ -27,9 +27,12 @@ import {readHomeCache, writeHomeCache} from './HomeCache.js';
 import {windowedRows} from './WindowedRows.js';
 import {TagTree} from './TagTree.js';
 
+let firstVisit = true;
 const Home = {
   __name: 'Home',
   setup() {
+    const focusOnMount = firstVisit && preferences.focusSearchOnStartup;
+    firstVisit = false;
     const store = useGlobalStore();
     const loadingIndicator = ref();
     const notes = ref([]);
@@ -138,6 +141,7 @@ const Home = {
           h(SearchInput, {
             class: [preferences.showTagTree ? 'mb-3' : 'mb-5', 'shadow-[0_0_20px] shadow-theme-shadow'],
             initialSearchTerm: searchTerm.value,
+            focusOnMount,
             navigateOnEnter: ready(),
             'onUpdate:searchTerm': value => {searchTerm.value = value;},
           }),

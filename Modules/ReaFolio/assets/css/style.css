@@ -192,3 +192,59 @@
 .reafolio-link-error{color:rgb(225 29 72);font-size:.8125rem}
 .reafolio-link-error:empty,.reafolio-link-details:empty{display:none}
 @media(max-width:420px){.reafolio-link-dialog{padding:16px}.reafolio-link-header h2{font-size:1.05rem}.reafolio-link-controls{bottom:-16px}}
+
+/* Note references share the notebook accent, distinct from web and file links. */
+.note-content .toastui-editor-contents a[href^="#/note/"] {
+  color:rgb(var(--theme-brand));text-decoration:underline;
+  text-decoration-color:rgb(var(--theme-brand) / .5);text-underline-offset:3px;
+}
+body:not(.dark) .note-content .toastui-editor-contents a[href^="#/note/"]{color:#a14b12}
+.note-content .toastui-editor-contents a[href^="#/note/"]:hover {
+  text-decoration-color:currentColor;background:rgb(var(--theme-brand) / .12)
+}
+.note-title-row{display:flex;align-items:center;min-width:0}
+.note-title-row>span{overflow:hidden;text-overflow:ellipsis}
+.note-title-row>input{min-width:0}
+.note-link-back{
+  display:grid;place-items:center;flex:none;width:28px;height:30px;margin-right:6px;
+  border-radius:5px;color:rgb(var(--theme-text-muted));cursor:pointer
+}
+.note-link-back:hover{color:rgb(var(--theme-text));background:rgb(var(--theme-background-elevated))}
+.note-link-back:focus-visible{outline:2px solid rgb(var(--theme-brand))}
+.note-link-picker{
+  position:fixed;z-index:80;box-sizing:border-box;width:max-content;
+  min-width:min(120px,calc(100vw - 16px));max-width:min(280px,calc(100vw - 16px));
+  max-height:min(150px,40vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  padding:2px;border:1px solid rgb(var(--theme-border) / .6);border-radius:5px;
+  background:rgb(var(--theme-background-elevated));color:rgb(var(--theme-text));
+  box-shadow:0 2px 8px rgb(0 0 0 / .14);user-select:none;font-size:14px;line-height:18px
+}
+.note-link-picker:not(:has([role=option])){padding:5px 10px;color:rgb(var(--theme-text-muted))}
+.note-link-picker [role=option]{
+  padding:3px 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;border-radius:3px
+}
+.note-link-picker mark{color:rgb(var(--theme-brand));background:transparent}
+body:not(.dark) .note-link-picker mark{color:#a14b12}
+.note-link-picker [aria-selected=true]{background:rgb(var(--theme-text) / .12)}
+
+/* References are local to the active notebook. */
+.note-content .toastui-editor-contents a.note-link-missing[href^="#/note/"]{
+  color:#e78d8d;text-decoration:underline dashed;text-underline-offset:3px
+}
+body:not(.dark) .note-content .toastui-editor-contents a.note-link-missing[href^="#/note/"]{color:#ae343b}
+.note-content .toastui-editor-contents a.note-link-missing::after{
+  content:'+';margin-left:2px;vertical-align:super;font-size:.75em;line-height:0
+}
+.note-backlinks{padding:12px 0 16px;border-top:1px solid rgb(var(--theme-border) / .55)}
+.note-backlinks-heading{display:flex;gap:8px;color:rgb(var(--theme-text-muted));font-size:13px;margin-bottom:5px}
+.note-backlinks button{
+  display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:14px;line-height:26px;color:rgb(var(--theme-text));text-align:left
+}
+.note-backlinks button:hover,.note-backlinks button:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.note-backlinks button.note-backlinks-more{font-size:13px;color:rgb(var(--theme-text-muted))}
+[data-reafolio-modal] [role=dialog] p:has(.link-check-label){max-height:50vh;overflow:auto;overflow-wrap:anywhere}
+.link-check-label,.link-check-titles,.link-check-advice{display:block;font-size:14px;line-height:1.55}
+.link-check-titles{margin:3px 0 14px;color:rgb(var(--theme-brand))}
+body:not(.dark) .link-check-titles{color:#a14b12}
+.link-check-advice{color:rgb(var(--theme-text-muted));font-size:13px}

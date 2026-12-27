@@ -1,17 +1,13 @@
 -- @description ReaFolio
 -- @author zaibuyidao
--- @version 0.2.8
+-- @version 0.2.9
 -- @changelog
---   Report ReaFolio's name, version, author and description to ReaWebAPI through index.html.
---   Paste plain text with Ctrl+Shift+V or make it the default in Settings.
---   Copy notes and their images between Global and Project without removing the original.
---   Drag the frameless window from a wider strip above the toolbar.
---   Enable the optional home tag tree in Settings. Use #group/subgroup for nested tags.
---   Speed up startup and scope switching, reduce repeated history and image checks, and preload the home view.
---   Batch note reads and reuse unchanged notes using ReaWebAPI file versions.
---   Open notes from the title list while full-text search and tags finish indexing.
---   Cache the search index locally across launches and check for edits made while closed.
---   Render long lists in pages, speed up search and batch attachment reference checks.
+--   Update links on rename and check for affected links before moving a note.
+--   Optionally show backlinks below notes in Settings (off by default).
+--   Create a note from a missing link after confirmation.
+--   Type [[ to choose a note. Use [[Title|Label]] for custom link text.
+--   Follow links within the current notebook and return with the back arrow or Alt+Left.
+--   Opt in to focusing the home search box on startup in Settings (off by default).
 -- @links
 --   ReaWebAPI https://github.com/zaibuyidao/ReaWebAPI
 --   Upstream source https://github.com/dullage/flatnotes

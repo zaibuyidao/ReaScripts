@@ -303,7 +303,7 @@ export class NoteTransfers {
     }
   }
 
-  async move({sourceRoot, targetRoot, note, title, copy = false, destinations, assertCurrent = async () => {}}) {
+  async move({sourceRoot, targetRoot, note, title, copy = false, destinations, references, assertCurrent = async () => {}}) {
     if (this.running || this.repo.busy || this.repo.images.pending || !this.repo.backend) fail('BUSY');
     this.running = true; this.repo.busy = true;
     this.repo.writeRevision = (this.repo.writeRevision || 0) + 1;
@@ -314,7 +314,8 @@ export class NoteTransfers {
       if (!await this.available(targetRoot, title)) fail('FILE_EXISTS');
       if (await this.text(sourceRoot, note.filename) !== note.raw) fail('CONFLICT');
       const token = crypto.randomUUID();
-      const prepared = await this.rewrite(note.raw, sourceRoot, targetRoot, token, destinations);
+      const content = references && title !== note.title ? references.rewrite(note.raw, note.title, title) : note.raw;
+      const prepared = await this.rewrite(content, sourceRoot, targetRoot, token, destinations);
       if (new TextEncoder().encode(prepared.raw).length > 16777213) fail('BUFFER_LIMIT');
       // A v1 reader must never resume a copy as a move and archive the template.
       record = {version: copy ? 2 : 1, operation: copy ? 'copy' : 'move', token, archiveToken: crypto.randomUUID(), rollbackToken: crypto.randomUUID(),
