@@ -1,13 +1,9 @@
 -- @description ReaFolio
 -- @author zaibuyidao
--- @version 0.2.9
+-- @version 0.2.10
 -- @changelog
---   Update links on rename and check for affected links before moving a note.
---   Optionally show backlinks below notes in Settings (off by default).
---   Create a note from a missing link after confirmation.
---   Type [[ to choose a note. Use [[Title|Label]] for custom link text.
---   Follow links within the current notebook and return with the back arrow or Alt+Left.
---   Opt in to focusing the home search box on startup in Settings (off by default).
+--   Show backlinks in a compact, collapsible panel separate from the note text.
+--   Enable the panel in Settings (off by default).
 -- @links
 --   ReaWebAPI https://github.com/zaibuyidao/ReaWebAPI
 --   Upstream source https://github.com/dullage/flatnotes

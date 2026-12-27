@@ -735,12 +735,21 @@ const Backlinks = {
     return ()=>{
       const titles=rows.value;
       if (!titles.length) return null;
-      return se('section',{class:'note-backlinks','aria-label':y('backlinks')},[
-        se('div',{class:'note-backlinks-heading'},[y('backlinks'),se('span',null,String(titles.length))]),
-        (expanded.value?titles:titles.slice(0,5)).map(title=>se('button',{key:title,title,type:'button',
-          onClick:()=>props.open(title)},title)),
-        titles.length>5&&!expanded.value?se('button',{type:'button',class:'note-backlinks-more',
-          onClick:()=>expanded.value=true},y('moreBacklinks')):null
+      return se('details',{class:'note-backlinks',open:true},[
+        se('summary',null,[
+          se('svg',{viewBox:'0 0 24 24',width:16,height:16,'aria-hidden':'true',fill:'none',
+            stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round'},[
+            se('path',{d:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'})
+          ]),
+          y('backlinks'),
+          se('span',{class:'note-backlinks-count'},String(titles.length))
+        ]),
+        se('div',{class:'note-backlinks-list'},[
+          (expanded.value?titles:titles.slice(0,5)).map(title=>se('button',{key:title,title,type:'button',
+            onClick:()=>props.open(title)},title)),
+          titles.length>5&&!expanded.value?se('button',{type:'button',class:'note-backlinks-more',
+            onClick:()=>expanded.value=true},y('moreBacklinks')):null
+        ])
       ]);
     };
   }
