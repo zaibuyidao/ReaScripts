@@ -1,9 +1,9 @@
 desc:1175 Compressor (ReawebAPI)
 desc:1175 FAST Attack Compressor with Program-Dependent Release [Stillwell]
 tags: dynamics compressor
-version: 0.1.5
+version: 0.1.6
 author: Stillwell
-changelog: Bundle the WebUI in one HTML file. Update ReaWebAPI meter recovery, keyboard routing and editor sizing.
+changelog: Update the bundled WebUI SDK to ReaWebAPI 0.3.10.23. Record startup timings only when the host enables performance diagnostics on supported versions.
 provides:
   1175 Compressor.json
   .webui/index.html
