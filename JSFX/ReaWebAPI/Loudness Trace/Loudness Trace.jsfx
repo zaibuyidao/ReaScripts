@@ -1,5 +1,5 @@
-desc:Loudness Trace (ReawebAPI)
-version: 0.1.18
+desc:Loudness Trace (ReaWebAPI)
+version: 0.1.19
 tags:analysis loudness meter
 author: zaibuyidao
 changelog: Use lightweight FX identity for per-instance settings and follow the host performance diagnostics setting.
