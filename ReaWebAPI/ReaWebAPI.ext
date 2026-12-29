@@ -1,5 +1,5 @@
 @description ReaWebAPI: Web Runtime for REAPER
-@version 0.3.10.22
+@version 0.3.10.23
 @author zaibuyidao
 @link https://github.com/zaibuyidao/ReaWebAPI
 @provides
@@ -18,5 +18,5 @@
   [script main] api-reference/ReaWebAPI - API Reference.lua https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua
   [script nomain] api-reference/reawebapihelp.html https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/reawebapihelp.html
 @changelog
-  `reaper.fs.readTextBatch()` reads up to 128 UTF-8 files from one directory (4 MiB total) and returns text or an error for each file in order.
-  `reaper.fs.readDirectory(path, { versions: true })` can return file change tokens so apps can skip rereading unchanged files.
+  Choose Off, Basic (errors) or Debug in Diagnostics. In Debug mode, select apps, a window or a JSFX instance, choose categories and set a time limit.
+  Off stops automatic logging, probes and diagnostic timing. The new `getIdentity()` method returns the JSFX instance GUID and binding details without collecting a full diagnostic snapshot.
