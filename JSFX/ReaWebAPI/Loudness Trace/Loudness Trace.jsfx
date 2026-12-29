@@ -1,8 +1,8 @@
 desc:Loudness Trace (ReawebAPI)
-version: 0.1.17
+version: 0.1.18
 tags:analysis loudness meter
 author: zaibuyidao
-changelog: Group settings and tools by task, add a quick index, and show complete extrema and A/B tables.
+changelog: Use lightweight FX identity for per-instance settings and follow the host performance diagnostics setting.
 provides:
   Loudness Trace.json
   .webui/index.html
