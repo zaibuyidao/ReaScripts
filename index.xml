@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="ae1cae7b4d9a3bfd6274ba09742b8147a47147d0">
+<index version="1" name="zaibuyidao Scripts" commit="14220370c9403b6cae458ec4c7858c6a6bbfa12b">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -2246,6 +2246,12 @@ Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></chan
     <reapack name="RefScope.jsfx" type="effect" desc="RefScope (ReaWebAPI)">
       <version name="0.1.0" author="zaibuyidao" time="2026-12-30T17:11:01Z">
         <source>https://github.com/zaibuyidao/ReaScripts/raw/193e3f73f4145f4dff8f70578916c45451aae28b/JSFX/ReaWebAPI/RefScope/RefScope.jsfx</source>
+      </version>
+      <version name="0.1.1" author="zaibuyidao" time="2026-12-30T17:19:45Z">
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/14220370c9403b6cae458ec4c7858c6a6bbfa12b/JSFX/ReaWebAPI/RefScope/RefScope.jsfx</source>
+        <source file="RefScope.json">https://github.com/zaibuyidao/ReaScripts/raw/14220370c9403b6cae458ec4c7858c6a6bbfa12b/JSFX/ReaWebAPI/RefScope/RefScope.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/14220370c9403b6cae458ec4c7858c6a6bbfa12b/JSFX/ReaWebAPI/RefScope/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/14220370c9403b6cae458ec4c7858c6a6bbfa12b/JSFX/ReaWebAPI/RefScope/.webui/reaweb_jsfx.inc</source>
       </version>
     </reapack>
   </category>
