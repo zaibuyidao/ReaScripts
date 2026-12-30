@@ -1,0 +1,534 @@
+desc:RefScope (ReaWebAPI)
+version: 0.1.0
+tags: analyzer reference AB meter
+author: zaibuyidao
+options:no_meter
+options:maxmem=33554432
+options:gmem=RefScope_meter_v1
+import .webui/reaweb_jsfx.inc
+slider1:0<-70368744177664,70368744177664,1>-ReaWebAPI transport v1
+slider2:ab=0<0,1,1{A,B}>-A/B
+slider3:mode=0<0,2,1{Stereo,Mono,Side}>-Monitor
+slider4:dry=0<0,1,1{Off,On}>-Bypass monitor
+in_pin:Left
+in_pin:Right
+out_pin:Left
+out_pin:Right
+
+@init
+ext_noinit=1; ext_tail_size=-1;
+reaweb_jsfx_init(0,65536);
+// [196608,262144) PCM FIFO, 8192 reply, [10000,10072) filter states, [65536,98304) SDK.
+// Only the selected file is resident. Longer references pack two signed
+// 24-bit samples into each double, leaving headroom for the loader.
+// Four intact stereo blocks for display recovery, outside the SDK region.
+// [110592,114672) lossless history for identical left/right channels.
+dual_base=110592; dual_count=0;
+// [114672,118512) Six blocks of reversible stereo display history.
+predict_base=114672; predict_count=0;
+history_base=98304; history_count=0; waiting=0; next_display=0;
+pcm=262144; temp=131072; cap=__memtop()-pcm-4;
+gain_db=-10; gain=10^(gain_db/20); listen=0; loop_hi=1; filt_lo=10; filt_hi=30000;
+// Linear amplitude ramps are independent of frequency smoothing.
+// Retargeting a running ramp starts from the last audible sample.
+mix_a.value=mix_a.target=1;
+mix_b.value=mix_b.target=0;
+sync_env.value=sync_env.target=1;
+ref_gain.value=ref_gain.target=gain;
+direct.value=direct.target=1;
+crossfeed.value=crossfeed.target=0;
+function ramp_to(dest,seconds) instance(value,target,delta,left) (
+  target!=dest ? (
+    target=dest;
+    left=max(1,floor(srate*seconds));
+    delta=(target-value)/left;
+  );
+);
+function ramp_next() instance(value,target,delta,left) (
+  left>0 ? (
+    left-=1;
+    value=left ? value+delta : target;
+  );
+  value;
+);
+// ---- Recover from display backpressure ----
+// Full-range history carries four raw stereo blocks, six predicted
+// stereo blocks or eight blocks with identical channels.
+// After a stall choose the newest packet containing every unread sample.
+// Never skip a reference, filter transition or active measurement packet.
+// ---- Exact Float32 display values ----
+// Round normal values to the wire format, with ties going to even.
+// This helper only runs on a candidate history block. Keep the audio intact.
+function wire_float(x) instance(unit) local(a,b,m,i,r) (
+  a=abs(x);
+  b=2^floor(log(a)*1.4426950408889634);
+  b>a ? b*=0.5 : b*2<=a ? b*=2;
+  unit=b/8388608;
+  m=a/unit; i=floor(m); r=m-i;
+  r>0.5 || (r===0.5 && i%2) ? i+=1;
+  a=i*unit;
+  i>=16777216 ? unit*=2;
+  x<0 ? -a : a;
+);
+// ---- Lossless stereo display blocks ----
+// A 640-value block holds one gain, a power-of-two scale, 510 left
+// samples and 128 exact integers. Each integer carries four six-bit
+// corrections. A single unrepresentable value keeps the raw stereo path.
+function predict_stereo(src,dst) local(ok,i,l,r,have,k,p,q,step,d,word,mul,at) (
+  ok=1; i=0; have=0; at=512; word=0; mul=1;
+  while (
+    l=src[i*2]; r=src[i*2+1];
+    d=0;
+    !(l===0 && r===0) ? (
+      ok=abs(l)>(2^(-84)) && abs(l)<(2^50) && abs(r)>(2^(-84)) && abs(r)<(2^50);
+      ok && !have ? (
+        k=wire_gain.wire_float(r/l);
+        ok=abs(k)>=(2^(-80)) && abs(k)<=(2^80);
+        step=wire_gain.unit*0.5;
+        have=1;
+      );
+      ok ? (
+        l=wire_left.wire_float(l);
+        r=wire_right.wire_float(r);
+        q=wire_left.unit*8388608*step;
+        p=floor(l*k/q);
+        d=r/q-p;
+        ok=d>=-32 && d<32 && d===floor(d) && r===(p+d)*q;
+      );
+    );
+    dst[2+i]=l;
+    word+=(d+32)*mul; mul*=64; i+=1;
+    i%4==0 || i==510 ? (
+      dst[at]=word; at+=1; word=0; mul=1;
+    );
+    ok && i<510;
+  );
+  dst[0]=k; dst[1]=step;
+  ok && have;
+);
+
+function flush_packet() local(addr,skip,candidate,depth) (
+  pending>0 && !waiting ? (
+    addr=196608+(first_packet%16)*4096;
+    skip=0;
+    pending>1 && addr[5]<0 ? (
+      depth=min(7,pending-1);
+      loop(depth,
+        candidate=196608+((first_packet+depth)%16)*4096;
+        !skip && candidate[5]<0 && -candidate[5]>=first_packet+depth-next_display+1 ? (
+          addr=candidate;
+          skip=depth;
+        );
+        depth-=1;
+      );
+    );
+    reaweb_jsfx_publish(0,addr,4096,8,(first_packet+skip)*510) ? (
+      pending-=skip+1;first_packet+=skip+1;next_display=first_packet;
+    );
+  );
+);
+function stop_load() (
+  loading ? file_close(fd);
+  loading=0; frames=0; loaded=0; fault=0; ready=0;
+);
+function open_ref() local(ch,rate,n) (
+  stop_load();
+  strlen(#path)>0 ? (
+    fd=file_open(#path);
+    fd<0 ? fault=1 : (
+      file_riff(fd,ch,rate); n=file_avail(fd);
+      ch!=2 || rate<8000 || n<4 || n>cap*2 ? (fault=2; file_close(fd);) : (
+        frames=floor(n/2); file_rate=rate; packed=frames*2>cap; loading=1;
+      );
+    );
+  );
+);
+function pack_lr(l,r) (
+  floor(min(16777215,max(0,l*8388608+8388608.5)))*16777216+
+  floor(min(16777215,max(0,r*8388608+8388608.5)));
+);
+function load_block() local(size,m,i,k,j) (
+  size=min(frames-loaded,packed ? 16384 : 65536);
+  m=file_mem(fd,packed ? temp : pcm+loaded*2,size*2);
+  m!=size*2 ? (stop_load(); fault=1;) : (
+    packed ? (
+      i=0; j=loaded;
+      loop(size,pcm[j]=pack_lr(temp[i],temp[i+1]);i+=2;j+=1;);
+    );
+    loaded+=size;
+    loaded>=frames ? (file_close(fd); loading=0; ready=1;);
+  );
+);
+// Six-pole Butterworth at BOTH ends of a solo. A topology-preserving
+// state-variable section keeps the two integrator states during sweeps.
+function coeff(g,q) instance(k,h,d) (
+  k=g; d=g+1/q; h=1/(1+d*g);
+);
+function cutoff(f) instance(section1,section2,section3) local(g) (
+  g=tan($pi*f/srate);
+  section1.coeff(g,0.517638087272644);
+  section2.coeff(g,0.7071067690849304);
+  section3.coeff(g,1.9318516254425049);
+);
+function svf(x,st,high) instance(k,h,d) local(hpout,bpout,lpout) (
+  hpout=(x-d*st[0]-st[1])*h;
+  bpout=k*hpout+st[0]; st[0]=bpout+k*hpout;
+  lpout=k*bpout+st[1]; st[1]=lpout+k*bpout;
+  high ? hpout : lpout;
+);
+function cascade(x,st,high) instance(section1,section2,section3) (
+  x=section1.svf(x,st,high);
+  x=section2.svf(x,st+2,high);
+  section3.svf(x,st+4,high);
+);
+function band(x,st) (
+  x=hp.cascade(x,st,1);
+  lp.cascade(x,st+6,0);
+);
+// Geometric 20 ms frequency ramps, advanced after each sub-block.
+function set_goal(freq) instance(goal,now,remaining,ratio) (
+  freq != goal ? (
+    goal=freq; remaining=max(1,floor(srate*0.02));
+    ratio=exp(log(goal/now)/remaining);
+  );
+);
+function advance(n) instance(goal,now,remaining,ratio) (
+  remaining>0 ? (
+    remaining=max(0,remaining-n);
+    now=remaining ? now*ratio^n : goal;
+  );
+);
+function sample_ref(i,j,t) local(p,q,l1,l2,r1,r2) (
+  packed ? (
+    p=pcm[i];q=pcm[j];l1=floor(p/16777216);l2=floor(q/16777216);
+    r1=p-l1*16777216;r2=q-l2*16777216;
+    bl=((l1+(l2-l1)*t)/8388608-1)*gain;
+    br=((r1+(r2-r1)*t)/8388608-1)*gain;
+  ) : (
+    i*=2;j*=2;
+    bl=(pcm[i]+(pcm[j]-pcm[i])*t)*gain;
+    br=(pcm[i+1]+(pcm[j+1]-pcm[i+1])*t)*gain;
+  );
+);
+@slider
+slider1=reaweb_jsfx_handshake(slider1);
+
+@block
+slider1=reaweb_jsfx_handshake(slider1);
+cmd=reaweb_jsfx_service();
+cmd==1 ? (
+  reaweb_jsfx_id==0 ? (
+    previous_key=key; key=reaweb_jsfx_value(1); seek=reaweb_jsfx_value(2);
+    // A deliberate last-slot removal must not briefly unmute A.
+    empty_b=!key && seek==-2 && ab;
+    strcpy(#incoming,""); k=3;
+    loop(reaweb_jsfx_value(0)-2,str_setchar(#incoming,k-3,reaweb_jsfx_value(k));k+=1;);
+    key!=previous_key || strcmp(#incoming,#path) || fault || !ready && !loading ? (
+      strcpy(#path,#incoming);strcpy(#last_path,#path);open_ref();pos=max(0,min(frames-1,floor(seek*file_rate)));
+    ) : seek>=0 ? pos=max(0,min(frames-1,floor(seek*file_rate)));
+    8192[0]=!fault;
+  ) : (
+    gain_db=reaweb_jsfx_value(1);
+    loop_lo=reaweb_jsfx_value(2); loop_hi=reaweb_jsfx_value(3);
+    synced=reaweb_jsfx_value(4); offset=reaweb_jsfx_value(5);
+    rolling=reaweb_jsfx_value(6); back_a=reaweb_jsfx_value(7);
+    filt_lo=reaweb_jsfx_value(8); filt_hi=reaweb_jsfx_value(9);
+    // -2 is an explicit empty B audition. Keep the packet's manual field in -1..1.
+    manual=reaweb_jsfx_value(10);
+    empty_b=manual==-2; empty_b ? manual=0;
+    // A negative idle token requests low-latency display delivery.
+    // Measurement identifiers are positive and take priority.
+    capture_id=reaweb_jsfx_value(11);
+    fast_trace=capture_id<0;
+    capture_id=max(0,capture_id); measuring=capture_id&1;
+    seek=reaweb_jsfx_value(12);
+    seek>=0 ? pos=max(0,min(frames-1,floor(seek*file_rate)));
+    8192[0]=1;
+  );
+  reaweb_jsfx_reply(0,8192,1);
+);
+reload ? (reload=0;open_ref();pos=saved_time*file_rate;);
+loading ? load_block();
+live=reaweb_jsfx_stream_active(0);
+!live && was_live ? (
+  manual=0; measuring=0; capture_id=0; fast_trace=0; (back_a || empty_b) && ab ? (ab=0;sliderchange(ab););
+  fill=0;
+);
+// Discard pre-seek packet tails so the first meter window begins on the host block.
+seek_jump=(play_state&1) && abs(play_position-next_host_time)>2/srate;
+next_host_time=play_position+samplesblock/srate;
+(!live || srate!=old_rate || play_state!=prev_play_state || seek_jump || samplesblock!=old_block) ? (first_packet=counter;pending=0;fill=0;history_count=0;dual_count=0;predict_count=0;waiting=0;next_display=counter;slow_until=0;);
+old_block=samplesblock; prev_play_state=play_state;
+was_live=live;
+live && pending>0 ? flush_packet();
+target_gain=10^(max(-24,min(6,gain_db))/20);
+ref_gain.ramp_to(target_gain,0.020);
+direct.ramp_to(mode==0 ? 1 : 0.5,0.015);
+crossfeed.ramp_to(mode==0 ? 0 : (mode==1 ? 0.5 : -0.5),0.015);
+srate!=old_rate ? (
+  limit_hz=min(30000,srate*0.495);
+  hp.now=hp.goal=10; lp.now=lp.goal=limit_hz;
+  hp.remaining=lp.remaining=0;
+  memset(10000,0,72); old_rate=srate;
+);
+lo_goal=min(limit_hz,max(10,filt_lo));
+hi_goal=min(limit_hz,max(10,filt_hi));
+hi_goal<=lo_goal ? hi_goal=min(limit_hz,lo_goal*1.05);
+hp.set_goal(lo_goal); lp.set_goal(hi_goal);
+// A 0.2% tolerance in normalized log-frequency space selects full range.
+band_on=filt_lo>10*3000^0.002 || filt_hi<10*3000^0.998 || hp.remaining>0 || lp.remaining>0;
+band_on ? (
+  band_left=samplesblock; band_chunk=0;
+) : was_band_on ? memset(10000,0,72);
+// Preserve true channel identity on the full-range passthrough.
+  // Keep the host's denormal protection while the IIR filters run.
+  ext_nodenorm=!band_on;
+  was_band_on=band_on;
+playing=play_state&1;
+run=ready && (synced ? playing : (manual>0 || ((manual==0 || measuring) && playing))) && (ab || rolling || measuring || synced || manual>0);
+// Both gains ramp independently. Pausing B must not expose live A.
+// Loading, file errors and disconnected editors keep the mix audible.
+!live || (previous_ab && !ab) ? empty_b=0;
+previous_ab=ab;
+empty_silent=empty_b && !key && !loading && !fault && !strlen(#path);
+mix_a.ramp_to(!ab || (!ready && !empty_silent),0.035);
+mix_b.ramp_to(ab && run,0.035);
+step=file_rate/srate;
+// The loop is half-open. A transport restart resets an armed loop,
+// while a plain stop/start without a loop resumes the parked cursor.
+start=max(0,floor(loop_lo*frames)); stop=min(frames,floor(loop_hi*frames));
+// [0,1] means no loop for compatibility. [0,2] arms the whole file.
+loop_armed=!synced && ready && stop>start && (loop_lo>0 || loop_hi!=1);
+!loop_armed ? (start=0; stop=frames;);
+loop_armed && playing && !host_was_playing ? pos=start;
+host_was_playing=playing;
+synced ? (
+  start=0; stop=frames;
+  // Compare in host samples even when the host is parked. Disabling
+  // sync must resume at the visible edit cursor, not the previous take.
+  ready ? (
+    shift_frames=sign(offset)*floor(abs(offset)*srate+0.5);
+    host_frame=floor(play_position*srate+0.5);
+    target_pos=(host_frame+shift_frames)*step;
+    previous_frame=sync_active && step==last_sync_step ? sync_sample : floor(pos/step+0.5);
+    big_jump=abs(host_frame+shift_frames-previous_frame)>64;
+    // Small explicit nudges, starts and seeks still anchor exactly.
+    big_jump || !sync_active || shift_frames!=last_shift || key!=last_sync_key
+      || step!=last_sync_step || host_frame!=sync_expected ? (
+      sync_sample=host_frame+shift_frames;
+      pos=target_pos;
+    );
+    big_jump ? (
+      sync_env.value=sync_env.target=0;
+      sync_env.ramp_to(1,0.005);
+    );
+    last_shift=shift_frames; last_sync_key=key; last_sync_step=step;
+    sync_expected=host_frame+samplesblock;
+  );
+);
+sync_active=synced && ready && playing;
+// A loop captures any outside seek. With no active loop, leaving
+// sync outside the file parks at the nearest real sample until B rolls.
+!synced && ready && (pos<start || pos>=stop) ? (
+  pos=loop_armed ? start : max(0,min(frames-1,pos));
+);
+sample_in_block=0;
+
+@sample
+al=spl0;ar=spl1; bl=br=0;
+!fill ? packet_pos=pos;
+gain=ref_gain.ramp_next();
+listen_a=mix_a.ramp_next();
+listen=mix_b.ramp_next();
+// Retain B through the audible tail of a pause or B-to-A fade.
+run || (ready && listen>0) ? (
+  pos>=0 && pos<frames ? (
+    idx=floor(pos); next=idx+1; next>=stop || next>=frames ? next=synced?idx:floor(start);
+    sample_ref(idx,next,pos-idx);
+  );
+  // Advance through out-of-file silence as well as audible samples.
+  synced && sync_env.left>0 ? (
+    sync_scale=sync_env.ramp_next(); bl*=sync_scale; br*=sync_scale;
+  );
+  // Integer host cursor avoids a one-frame drift when crossing sample zero.
+  synced && sync_active ? (sync_sample+=1; pos=sync_sample*step;) : pos+=step;
+  !synced && pos>=stop ? (
+    // A very short reference may wrap more than once during resampling.
+    overflow=pos-stop;
+    pos=start+overflow-floor(overflow/(stop-start))*(stop-start);
+  );
+);
+// Analyze the requested full-range mid or side before the monitor ramps.
+// For match/sync, collect both full-band, unmonitored signals.
+capture_id || packet_capture ? (raw_al=al; raw_ar=ar; raw_bl=bl; raw_br=br;);
+pre_a=mode==2 ? .5*(al-ar) : .5*(al+ar);
+pre_b=mode==2 ? .5*(bl-br) : .5*(bl+br);
+same=direct.ramp_next(); other=crossfeed.ramp_next();
+same!=1 || other!=0 ? (
+  tmp_l=al; al=same*tmp_l+other*ar; ar=other*tmp_l+same*ar;
+  tmp_l=bl; bl=same*tmp_l+other*br; br=other*tmp_l+same*br;
+);
+// Mix before filtering. The two displayed signals and the audible
+// output each have their own history during crossfades.
+out_l=al*listen_a+bl*listen; out_r=ar*listen_a+br*listen;
+band_on ? (
+  !band_chunk ? (
+    hp.cutoff(min(limit_hz,max(10,hp.now)));
+    lp.cutoff(min(limit_hz,max(1.01*hp.now,lp.now)));
+    band_chunk=hp.remaining || lp.remaining ? min(32,band_left) : band_left;
+    band_left-=band_chunk;
+    hp.advance(band_chunk); lp.advance(band_chunk);
+  );
+  al=band(al,10000);ar=band(ar,10012);
+  bl=band(bl,10024);br=band(br,10036);
+  out_l=band(out_l,10048);out_r=band(out_r,10060);
+  band_chunk-=1;
+);
+!dry ? (spl0=out_l;spl1=out_r;);
+live ? (
+  // Always 2 header frames and 510 audio frames. Latch the layout for
+  // the whole packet, even when a command arrives midway through it.
+  !fill ? (
+    packet_mem=196608+(counter%16)*4096;
+    packet_mem[0]=srate;packet_mem[1]=tempo;packet_mem[2]=play_state;packet_mem[3]=play_position+sample_in_block/srate;
+    packet_mem[4]=file_rate>0?packet_pos/file_rate:0;packet_mem[5]=key;packet_mem[6]=fault?-fault:(frames?loaded/frames:0);
+    packet_capture=capture_id;
+    history_ok=!key && !packet_capture;
+    pair_ok=key>0 && ready;
+    history_slot=history_base+(counter%4)*1020;
+    dual_slot=dual_base+(counter%8)*510; dual_ok=1;
+    packet_b=packet_capture ? ab && !dry : ab;
+    packet_mem[7]=run;packet_mem[8]=packet_b;packet_mem[9]=mode;
+    packet_mem[10]=manual+packet_capture*4;packet_mem[11]=gain;
+    packet_mem[12]=sample_in_block;packet_mem[13]=beat_position+sample_in_block*tempo/(60*srate);packet_mem[14]=samplesblock;packet_mem[15]=counter%16777216;
+  );
+  p=packet_mem+16+fill*8;
+  packet_capture ? (
+    0[p]=raw_al;0[p+1]=raw_ar;0[p+2]=raw_bl;0[p+3]=raw_br;
+    // Preserve the other scope. The selected one follows the stereo output.
+    0[p+4]=packet_b ? al : bl;0[p+5]=packet_b ? ar : br;
+  ) : (
+    0[p]=al;0[p+1]=ar;0[p+2]=bl;0[p+3]=br;
+    0[p+4]=pre_a;0[p+5]=pre_b;
+  );
+  0[p+6]=spl0;0[p+7]=spl1;
+  // Full-range A only. Check the entire packet, including any command or
+  // ramp boundary. Otherwise keep the regular eight values for each sample.
+  history_ok ? (
+    !key && !capture_id && !ab && !mode && !dry && !band_on && !fault &&
+      same==1 && other==0 && listen_a==1 && !listen ? (
+        history_slot[fill*2]=al;history_slot[fill*2+1]=ar;
+        al===ar ? dual_slot[fill]=al : dual_ok=0;
+      ) : history_ok=0;
+  );
+    // A/B can share a message only if the monitor is an exact copy of
+    // one of the two stereo sources throughout both blocks.
+    pair_ok && (key!=packet_mem[5] || !ready || capture_id!=packet_capture || dry || mode ||
+      band_on || fault || same!=1 || other!=0 || packet_b!=ab ||
+      listen_a!=1-packet_b || listen!=packet_b) ? pair_ok=0;
+    fill+=1;
+  fill==510 ? (
+    // With no reference or processing, A is the stereo output. Use the
+    // spare payload for up to three previous blocks, newest first. A
+    // negative source ID encodes depth. Slot IDs are always nonnegative.
+    history_ok ? (
+      history_count=min(4,history_count+1);
+      // ---- Lossless display batching ----
+      // Depths 1..4 store both channels. Longer records require identical
+      // channels or exact stereo reconstruction throughout the whole group.
+      dual_count=dual_ok ? min(8,dual_count+1) : 0;
+      // Independent stereo usually fails prediction within two samples.
+      // Keep a full four-block stereo history even when prediction succeeds.
+      !dual_ok && srate>=44100 && predict_stereo(history_slot,predict_base+(counter%6)*640) ?
+        predict_count=min(6,predict_count+1) : predict_count=0;
+      depth_a=max(history_count,max(dual_count,predict_count));
+      packet_mem[5]=-depth_a;
+      history_i=0;
+      predict_count>4 ? (
+        packet_mem[10]=8;
+        loop(depth_a,
+          memcpy(packet_mem+16+640*history_i,predict_base+((counter+6-history_i)%6)*640,640);
+          history_i+=1;
+        );
+      ) : depth_a>4 ? (
+        loop(depth_a,
+          memcpy(packet_mem+16+510*history_i,dual_base+((counter+8-history_i)%8)*510,510);
+          history_i+=1;
+        );
+      ) : (
+        loop(history_count,
+          memcpy(packet_mem+16+1020*history_i,history_base+((counter+4-history_i)%4)*1020,1020);
+          history_i+=1;
+        );
+      );
+    ) : (history_count=0;dual_count=0;predict_count=0;);
+    // ---- Coalesce consecutive display blocks ----
+    // The audio thread never waits. Hold only an otherwise empty queue.
+    // A standalone A includes its predecessor in the existing history.
+    // For A/B store both stereo pairs in chronological order, 4 values
+    // per sample. Never combine transitions, separate measurements or filters.
+    combine=0;
+    waiting ? (
+      older=196608+((counter+15)%16)*4096;
+      // Flush the full predecessor before a stereo transition if
+      // the new packet cannot represent every unpublished block.
+      waiting==1 && history_ok && depth_a>=counter-next_display+1 ? combine=1;
+      waiting==2 && pair_ok && older[5]==packet_mem[5] && older[8]==packet_b &&
+        older[7]==packet_mem[7] && older[1]==packet_mem[1] && floor(older[10]/4+0.5)==packet_capture &&
+        (!packet_capture || older[11]==packet_mem[11]) ? (
+        // Stage through the unused scratch region below the file buffer.
+        i=0;
+        loop(510,
+          memcpy(104448+i*4,older+16+i*8,4);
+          memcpy(106488+i*4,packet_mem+16+i*8,4);
+          i+=1;
+        );
+        memcpy(packet_mem+16,104448,4080);
+        packet_mem[10]=-8-packet_capture;
+        combine=1;
+      );
+      waiting=0;
+      combine ? (first_packet+=1;pending-=1;) : flush_packet();
+    );
+    // Keep the first block of a new stream, and flush an unmatched
+    // predecessor in its original layout before any incompatible block.
+    // ---- Backpressure on the display stream ----
+    // Keep ordinary stereo at four blocks. Extend a group only when
+    // every block fits a lossless representation.
+    // Keep short batches at lower rates and after transport changes.
+    history_ok ? (
+      gmem[reaweb_jsfx_slot+16]-gmem[reaweb_jsfx_slot+17]>=3 ?
+        slow_until=counter+28;
+      // Every unpublished sample must remain in this history packet.
+      // Longer full-range groups give the ordered stream more time to
+      // receive each acknowledgement, including short editor stalls.
+      display_group=srate<32000 ? 2 : 4;
+      dual_count>=4 && srate>=44100 ? display_group=counter<slow_until ? 8 : (srate<48000 ? 5 : 6);
+      predict_count>=4 ? display_group=srate<48000 ? 5 : 6;
+      // Keep inter-packet gaps below a short trace's read reserve.
+      // Larger packets remain available for recovering a delayed receiver.
+      fast_trace ? display_group=2;
+      pending==0 && history_count>1 && (!combine ||
+        counter-next_display+1<min(display_group,depth_a+1)) ?
+        waiting=1;
+    ) : (
+      slow_until=0;
+      !combine && pending==0 && pair_ok ? waiting=2;
+    );
+    counter+=1;pending+=1;fill=0;flush_packet();
+    pending>=16 ? (first_packet+=1;pending-=1;);
+  );
+);
+sample_in_block+=1;
+
+@serialize
+file_avail(0)>=0 ? reading=1 : reading=0;
+!reading ? saved_time=file_rate>0?pos/file_rate:0;
+before_key=key;file_string(0,#path); file_var(0,key); file_var(0,saved_time);
+file_var(0,gain_db);file_var(0,loop_lo);file_var(0,loop_hi);
+file_var(0,synced);file_var(0,offset);file_var(0,rolling);file_var(0,back_a);
+file_var(0,filt_lo);file_var(0,filt_hi);
+reading ? (strcmp(#path,#last_path) || key!=before_key ? (strcpy(#last_path,#path);reload=1;) : (pos=saved_time*file_rate;));
+slider1=reaweb_jsfx_handshake(slider1);
+@gfx
+0;

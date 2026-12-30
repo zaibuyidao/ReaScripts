@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "JSFX_WebUI": {
+    "entry": ".webui/index.html",
+    "width": 1360,
+    "height": 800,
+    "dawKeyboard": true,
+    "native": {
+      "protocolVersion": 1,
+      "gmem": "RefScope_meter_v1",
+      "base": 0,
+      "transportParam": 0,
+      "streams": [
+        {
+          "id": "monitor",
+          "kind": "audio",
+          "channels": 8,
+          "source": "A/B stereo, full spectra, stereo monitor and timing",
+          "fftSize": 2048
+        }
+      ],
+      "commands": [
+        {
+          "id": "source",
+          "args": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 1024,
+            "items": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 17000000
+            }
+          },
+          "result": {
+            "type": "boolean"
+          }
+        },
+        {
+          "id": "control",
+          "args": {
+            "type": "array",
+            "minItems": 12,
+            "maxItems": 12,
+            "items": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 17000000
+            }
+          },
+          "result": {
+            "type": "boolean"
+          }
+        }
+      ]
+    }
+  }
+}
