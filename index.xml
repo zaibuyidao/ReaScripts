@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="ba0f11374d37b860cf8c0c14e3b1df80eae18c6c">
+<index version="1" name="zaibuyidao Scripts" commit="ae1cae7b4d9a3bfd6274ba09742b8147a47147d0">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -2239,6 +2239,13 @@ Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></chan
         <source file="Loudness Trace.json">https://github.com/zaibuyidao/ReaScripts/raw/1e3dffff99b3de302af0b0000c1f6eb484602917/JSFX/ReaWebAPI/Loudness%20Trace/Loudness%20Trace.json</source>
         <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/1e3dffff99b3de302af0b0000c1f6eb484602917/JSFX/ReaWebAPI/Loudness%20Trace/.webui/index.html</source>
         <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/1e3dffff99b3de302af0b0000c1f6eb484602917/JSFX/ReaWebAPI/Loudness%20Trace/.webui/reaweb_jsfx.inc</source>
+      </version>
+    </reapack>
+  </category>
+  <category name="JSFX/ReaWebAPI/RefScope">
+    <reapack name="RefScope.jsfx" type="effect" desc="RefScope (ReaWebAPI)">
+      <version name="0.1.0" author="zaibuyidao" time="2026-12-30T17:11:01Z">
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/193e3f73f4145f4dff8f70578916c45451aae28b/JSFX/ReaWebAPI/RefScope/RefScope.jsfx</source>
       </version>
     </reapack>
   </category>
@@ -12890,6 +12897,24 @@ Off stops automatic logging, probes and diagnostic timing. The new `getIdentity(
         <source type="script" file="api-reference/native-api.json">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ba0f11374d37b860cf8c0c14e3b1df80eae18c6c/ReaWebAPI/api-reference/native-api.json</source>
         <source main="main" type="script" file="api-reference/ReaWebAPI - API Reference.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ba0f11374d37b860cf8c0c14e3b1df80eae18c6c/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua</source>
         <source type="script" file="api-reference/reawebapihelp.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ba0f11374d37b860cf8c0c14e3b1df80eae18c6c/ReaWebAPI/api-reference/reawebapihelp.html</source>
+      </version>
+      <version name="0.3.10.24" author="zaibuyidao" time="2026-12-30T17:12:47Z">
+        <changelog><![CDATA[The English and Chinese API Reference now covers JSFX WebUI SDK types and methods, including `getIdentity()`. A new guide explains how to select diagnostic targets and enable performance timing.
+Automated checks flag missing API entries, missing translations and broken internal links in the API Reference.]]></changelog>
+        <source platform="win64" type="extension" file="reaper_reawebapi-x64.dll">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/extension/reaper_reawebapi-x64.dll</source>
+        <source platform="darwin-arm64" type="extension" file="reaper_reawebapi-arm64.dylib">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/extension/reaper_reawebapi-arm64.dylib</source>
+        <source platform="darwin64" type="extension" file="reaper_reawebapi-x86_64.dylib">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/extension/reaper_reawebapi-x86_64.dylib</source>
+        <source platform="linux64" type="extension" file="reaper_reawebapi-x86_64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/extension/reaper_reawebapi-x86_64.so</source>
+        <source platform="linux64" type="extension" file="reawebapi-webview-x86_64">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/extension/reawebapi-webview-x86_64</source>
+        <source platform="linux64" type="extension" file="reawebapi-video-x86_64/reawebapi-video-x86_64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/extension/reawebapi-video-x86_64/reawebapi-video-x86_64.so</source>
+        <source platform="linux-aarch64" type="extension" file="reaper_reawebapi-aarch64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/extension/reaper_reawebapi-aarch64.so</source>
+        <source platform="linux-aarch64" type="extension" file="reawebapi-webview-aarch64">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/extension/reawebapi-webview-aarch64</source>
+        <source platform="linux-aarch64" type="extension" file="reawebapi-video-aarch64/reawebapi-video-aarch64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/extension/reawebapi-video-aarch64/reawebapi-video-aarch64.so</source>
+        <source main="main" type="script" file="web/ReaWebAPI_Demo.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/web/ReaWebAPI_Demo.lua</source>
+        <source type="script" file="web/index.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/web/index.html</source>
+        <source type="script" file="api-reference/native-api.json">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/api-reference/native-api.json</source>
+        <source main="main" type="script" file="api-reference/ReaWebAPI - API Reference.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua</source>
+        <source type="script" file="api-reference/reawebapihelp.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/api-reference/reawebapihelp.html</source>
       </version>
     </reapack>
   </category>
