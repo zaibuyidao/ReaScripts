@@ -1,7 +1,11 @@
 desc:RefScope (ReaWebAPI)
-version: 0.1.0
+version: 0.1.1
 tags: analyzer reference AB meter
 author: zaibuyidao
+provides:
+  RefScope.json
+  .webui/index.html
+  .webui/reaweb_jsfx.inc
 options:no_meter
 options:maxmem=33554432
 options:gmem=RefScope_meter_v1
