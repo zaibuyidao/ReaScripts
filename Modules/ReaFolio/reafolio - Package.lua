@@ -1,12 +1,14 @@
 -- @description ReaFolio
 -- @author zaibuyidao
--- @version 0.2.10
+-- @version 0.2.11
 -- @changelog
---   Show backlinks in a compact, collapsible panel separate from the note text.
---   Enable the panel in Settings (off by default).
+--   Render Mermaid diagrams offline in the note viewer and Markdown preview.
+--   Double-click a diagram in WYSIWYG to edit its source with a live preview.
+--   Load Mermaid on demand and follow the light or dark theme.
 -- @links
 --   ReaWebAPI https://github.com/zaibuyidao/ReaWebAPI
 --   Upstream source https://github.com/dullage/flatnotes
+--   Mermaid https://github.com/mermaid-js/mermaid/tree/mermaid@13.0.0
 -- @metapackage
 -- @provides
 --   [nomain] assets/css/*.css
@@ -20,6 +22,8 @@
 --   [nomain] assets/icons/favicon.ico
 --   [nomain] assets/icons/safari-pinned-tab.svg
 --   [nomain] assets/js/*.js
+--   [nomain] assets/mermaid/*.js
+--   [nomain] assets/mermaid/LICENSE.txt
 --   [nomain] index.html
 --   [nomain] lua/*.lua
 --   [main=main] zaibuyidao_ReaFolio.lua
@@ -31,4 +35,5 @@
 --   Runs offline. The default notebook is the notes folder beside this package.
 --   Settings: Ctrl+,. New note: Ctrl+N. Close: Esc (confirms unsaved changes).
 --   Images use relative attachments/ paths; unused images move to .reafolio-trash.
+--   Use fenced mermaid code blocks to draw diagrams in Markdown notes.
 --   Includes only runtime files and required license notices.

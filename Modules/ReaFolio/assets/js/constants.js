@@ -743,7 +743,8 @@ projectScope|Project|工程|專案|プロジェクト|프로젝트
 globalNotesDirectory|Global Notes Folder|全局笔记文件夹|全域筆記資料夾|グローバルノートのフォルダー|전역 노트 폴더
 projectNotesFolder|Project Notes Folder|工程笔记文件夹|專案筆記資料夾|プロジェクトノートのフォルダー|프로젝트 노트 폴더
 projectNotesFolderHelp|Folder name inside the REAPER project directory. Default: .reafolio. Changing it does not move existing notes.|REAPER 工程目录内的文件夹名称，默认为 .reafolio。更改后不会移动已有笔记。|REAPER 專案目錄內的資料夾名稱，預設為 .reafolio。變更後不會移動既有筆記。|REAPER プロジェクトの保存先に作成するフォルダー名。既定値は .reafolio です。変更しても既存のノートは移動しません。|REAPER 프로젝트 디렉터리 안의 폴더 이름입니다. 기본값: .reafolio. 변경해도 기존 노트는 이동하지 않습니다.
-projectSaveFirst|Save this REAPER project before using Project Notes.|请先保存当前 REAPER 工程，再使用工程笔记。|請先儲存目前的 REAPER 專案，再使用專案筆記。|プロジェクトノートを使う前に、現在の REAPER プロジェクトを保存してください。|프로젝트 노트를 사용하려면 현재 REAPER 프로젝트를 먼저 저장하세요.
+projectUnsaved|Project not saved|工程未保存|專案尚未儲存|プロジェクト未保存|저장되지 않은 프로젝트
+projectSaveFirst|Save to use Project Notes.|保存后即可使用工程笔记。|儲存後即可使用專案筆記。|保存するとプロジェクトノートが使えます。|저장 후 프로젝트 노트를 사용할 수 있습니다.
 projectUnavailable|The project notes folder is unavailable. Check the folder or switch to Global.|无法访问工程笔记目录。请检查目录，或切换到全局笔记。|無法存取專案筆記目錄。請檢查目錄，或切換至全域筆記。|プロジェクトノートのフォルダーにアクセスできません。保存先を確認するか、グローバルに切り替えてください。|프로젝트 노트 폴더에 접근할 수 없습니다. 폴더를 확인하거나 전역으로 전환하세요.
 error_INVALID_PROJECT_FOLDER|Enter a single valid folder name, without a path or trailing dot.|请输入有效的单个文件夹名称，不可包含路径或以句点结尾。|請輸入有效的單一資料夾名稱，不可包含路徑或以句點結尾。|パスや末尾のピリオドを含まない、有効なフォルダー名を入力してください。|경로나 끝의 마침표가 없는 올바른 단일 폴더 이름을 입력하세요.
 notesFolder|Notes Folder|笔记文件夹|筆記資料夾|ノートフォルダー|노트 폴더

@@ -146,6 +146,7 @@
 }
 .notes-scope-bar{display:flex;align-items:center;gap:.5rem;flex:1;min-width:0}
 .notes-scope-bar.is-starting .notes-scope-button:disabled{opacity:1}
+.app-notifications .unsaved-project-notice{border-left-color:rgb(var(--theme-brand))}
 .notes-project-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.6875rem;color:rgb(var(--theme-text-muted))}
 @media(max-width:420px){.notes-nav-actions button span{display:none}.notes-nav-actions button svg{margin-right:0}}
 @media print{.notes-scope-bar{display:none}}

@@ -1,0 +1,3 @@
+# Preserve the official npm files byte-for-byte on Windows checkouts.
+mermaid.min.js -text linguist-vendored
+LICENSE.txt -text
