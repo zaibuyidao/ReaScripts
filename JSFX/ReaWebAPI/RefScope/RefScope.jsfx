@@ -1,5 +1,5 @@
 desc:RefScope (ReaWebAPI)
-version: 0.1.1
+version: 0.1.2
 tags: analyzer reference AB meter
 author: zaibuyidao
 provides:
@@ -30,6 +30,8 @@ reaweb_jsfx_init(0,65536);
 dual_base=110592; dual_count=0;
 // [114672,118512) Six blocks of reversible stereo display history.
 predict_base=114672; predict_count=0;
+// [118512,122582) Optional recovery history, eleven 370-value blocks.
+burst_base=118512; burst_count=0; burst_until=0;
 history_base=98304; history_count=0; waiting=0; next_display=0;
 pcm=262144; temp=131072; cap=__memtop()-pcm-4;
 gain_db=-10; gain=10^(gain_db/20); listen=0; loop_hi=1; filt_lo=10; filt_hi=30000;
@@ -111,12 +113,62 @@ function predict_stereo(src,dst) local(ok,i,l,r,have,k,p,q,step,d,word,mul,at) (
   ok && have;
 );
 
+// ---- Reversible packing for a stalled display ----
+// Each channel has 128 words of 6-bit errors, 16 coefficients and up
+// to 41 literal samples. A second-order predictor only reduces the
+// transport size. The receiver reconstructs the original Float32 PCM.
+// When a block cannot fit we retain the normal stereo packet.
+function pack_channel(src,dst) local(i,j,n,at,k,peak,mid,a,b,x,y,q,d,ok,word,mul) (
+  i=0; at=144; a=b=0; word=0; mul=1; ok=1;
+  while (
+    i%32==0 ? (
+      j=i+1; n=min(30,508-i); peak=k=0;
+      loop(n,
+        mid=src[j*2];
+        abs(mid)>peak ? (
+          peak=abs(mid);
+          k=(src[j*2-2]+src[j*2+2])/mid;
+        );
+        j+=1;
+      );
+      k=abs(k)>(2^(-40)) && abs(k)<=4 ? wire_coeff.wire_float(k) : 0;
+      dst[128+floor(i/32)]=k;
+    );
+    x=src[i*2];
+    ok=x===0 || (abs(x)>(2^(-84)) && abs(x)<(2^50));
+    ok ? (
+      x!==0 ? x=wire_input.wire_float(x);
+      y=b*k-a;
+      q=1;
+      y!==0 ? (
+        q=2^floor(log(abs(y))*1.4426950408889634);
+        q>abs(y) ? q*=0.5 : q*2<=abs(y) ? q*=2;
+        q/=16777216;
+      );
+      d=x/q-floor(y/q);
+      d>=-31 && d<=31 && d===floor(d) && x===(floor(y/q)+d)*q ? d+=31 : (
+        d=63;
+        at<185 ? (dst[at]=x;at+=1;) : ok=0;
+      );
+      word+=d*mul; mul*=64;
+      i%4==3 || i==509 ? (
+        dst[floor(i/4)]=word;
+        word=0; mul=1;
+      );
+      a=b; b=x;
+    );
+    i+=1; ok && i<510;
+  );
+  ok && at<185 ? memset(dst+at,0,185-at);
+  ok;
+);
+
 function flush_packet() local(addr,skip,candidate,depth) (
   pending>0 && !waiting ? (
     addr=196608+(first_packet%16)*4096;
     skip=0;
     pending>1 && addr[5]<0 ? (
-      depth=min(7,pending-1);
+      depth=min(10,pending-1);
       loop(depth,
         candidate=196608+((first_packet+depth)%16)*4096;
         !skip && candidate[5]<0 && -candidate[5]>=first_packet+depth-next_display+1 ? (
@@ -231,6 +283,11 @@ cmd==1 ? (
       strcpy(#path,#incoming);strcpy(#last_path,#path);open_ref();pos=max(0,min(frames-1,floor(seek*file_rate)));
     ) : seek>=0 ? pos=max(0,min(frames-1,floor(seek*file_rate)));
     8192[0]=!fault;
+  ) : reaweb_jsfx_value(11)==-3 ? (
+    // A one-shot display recovery hint never changes playback state.
+    !key && !fast_trace && !capture_id && (play_state&1) ?
+      burst_until=counter+16;
+    8192[0]=1;
   ) : (
     gain_db=reaweb_jsfx_value(1);
     loop_lo=reaweb_jsfx_value(2); loop_hi=reaweb_jsfx_value(3);
@@ -261,7 +318,7 @@ live=reaweb_jsfx_stream_active(0);
 // Discard pre-seek packet tails so the first meter window begins on the host block.
 seek_jump=(play_state&1) && abs(play_position-next_host_time)>2/srate;
 next_host_time=play_position+samplesblock/srate;
-(!live || srate!=old_rate || play_state!=prev_play_state || seek_jump || samplesblock!=old_block) ? (first_packet=counter;pending=0;fill=0;history_count=0;dual_count=0;predict_count=0;waiting=0;next_display=counter;slow_until=0;);
+(!live || srate!=old_rate || play_state!=prev_play_state || seek_jump || samplesblock!=old_block) ? (first_packet=counter;pending=0;fill=0;history_count=0;dual_count=0;predict_count=0;waiting=0;next_display=counter;slow_until=0;burst_count=0;burst_until=0;);
 old_block=samplesblock; prev_play_state=play_state;
 was_live=live;
 live && pending>0 ? flush_packet();
@@ -445,10 +502,25 @@ live ? (
       // Keep a full four-block stereo history even when prediction succeeds.
       !dual_ok && srate>=44100 && predict_stereo(history_slot,predict_base+(counter%6)*640) ?
         predict_count=min(6,predict_count+1) : predict_count=0;
-      depth_a=max(history_count,max(dual_count,predict_count));
+      // Prepare recovery history early for reliably predictable stereo.
+      burst_slot=burst_base+(counter%11)*370;
+      !fast_trace && (counter<burst_until || predict_count>=4) && srate>=44100 &&
+        pack_channel(history_slot,burst_slot) &&
+        pack_channel(history_slot+1,burst_slot+185) ?
+        burst_count=min(11,burst_count+1) : burst_count=0;
+      depth_a=max(burst_count,max(history_count,max(dual_count,predict_count)));
       packet_mem[5]=-depth_a;
+      // Advertise the recovery hint only on full-range packets. Older
+      // processors reserve the source status field for file loading.
+      packet_mem[6]=2;
       history_i=0;
-      predict_count>4 ? (
+      burst_count>max(4,max(predict_count,dual_count)) ? (
+        packet_mem[10]=12;
+        loop(depth_a,
+          memcpy(packet_mem+16+370*history_i,burst_base+((counter+11-history_i)%11)*370,370);
+          history_i+=1;
+        );
+      ) : predict_count>4 ? (
         packet_mem[10]=8;
         loop(depth_a,
           memcpy(packet_mem+16+640*history_i,predict_base+((counter+6-history_i)%6)*640,640);
@@ -465,7 +537,7 @@ live ? (
           history_i+=1;
         );
       );
-    ) : (history_count=0;dual_count=0;predict_count=0;);
+    ) : (history_count=0;dual_count=0;predict_count=0;burst_count=0;);
     // ---- Coalesce consecutive display blocks ----
     // The audio thread never waits. Hold only an otherwise empty queue.
     // A standalone A includes its predecessor in the existing history.
@@ -511,10 +583,14 @@ live ? (
       predict_count>=4 ? display_group=srate<48000 ? 5 : 6;
       // Keep inter-packet gaps below a short trace's read reserve.
       // Larger packets remain available for recovering a delayed receiver.
+      burst_count>=4 ? display_group=counter<burst_until ? 11 : 8;
       fast_trace ? display_group=2;
       pending==0 && history_count>1 && (!combine ||
         counter-next_display+1<min(display_group,depth_a+1)) ?
         waiting=1;
+      // Stop grouping immediately after one longer delivery. Extra
+      // batches here can starve a receiver that has already caught up.
+      !waiting && packet_mem[10]==12 ? burst_until=0;
     ) : (
       slow_until=0;
       !combine && pending==0 && pair_ok ? waiting=2;

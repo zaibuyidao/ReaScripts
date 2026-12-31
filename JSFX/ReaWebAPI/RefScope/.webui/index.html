@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  RefScope 0.1.0  |  ReaWebAPI
+  RefScope 0.1.2  |  ReaWebAPI
   TABLE OF CONTENTS
   Find a section by its number and title, or search for the ID in square brackets.
 
@@ -36,7 +36,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="application-name" content="RefScope" />
-    <meta name="version" content="0.1.0" />
+    <meta name="version" content="0.1.2" />
     <title>RefScope</title>
     <!-- ========== 01  Interface Styles  [styles] ========== -->
     <style id="styles">
@@ -688,6 +688,8 @@
         pointer-events: none;
       }
       .slot.over.fileDrop::after { content: '+'; }
+      /* Keep a single drop target as the number fades under the drag indicator. */
+      #strip .slot > * { pointer-events: none; }
       #strip .slot.over.fileDrop > * { visibility: hidden; }
       @media (prefers-reduced-motion: reduce) {
         .slot { transition: none; }
@@ -2426,6 +2428,17 @@
         '레퍼런스 파일을 열 수 없습니다. 파일을 다시 찾거나 이 슬롯에서 제거하세요.',
         'Impossible d’ouvrir la référence. Localisez le fichier ou retirez-le de cet emplacement.',
         'Не вдалося відкрити еталонний файл. Знайдіть його або вилучіть із цього слота.',
+      ],
+    ],
+    [
+      'Cannot decode this WMA file. Convert it to WAV or FLAC and try again.',
+      [
+        '无法解码此 WMA 文件。请转换为 WAV 或 FLAC 后重试。',
+        '無法解碼此 WMA 檔案。請轉換成 WAV 或 FLAC 後再試。',
+        'この WMA ファイルをデコードできません。WAV または FLAC に変換して、もう一度お試しください。',
+        '이 WMA 파일을 디코딩할 수 없습니다. WAV 또는 FLAC로 변환한 후 다시 시도하세요.',
+        'Impossible de décoder ce fichier WMA. Convertissez-le en WAV ou en FLAC et réessayez.',
+        'Не вдалося декодувати цей файл WMA. Перетворіть його на WAV або FLAC і спробуйте ще раз.',
       ],
     ],
     [
@@ -4194,7 +4207,13 @@ window.guides = {
         const hopsPerMs = this.rate / 1024000;
         const elapsed = now - this.shortTail;
         const reserve = Math.min(5, 2 + 27 * hopsPerMs);
-        const ideal = this.frames / 1024 + elapsed * hopsPerMs - reserve;
+        // ---- Drain available FFT hops after a late delivery ----
+        // The origin estimator can absorb an entire temporary queue.
+        // A delayed stream already spent the display reserve in transit.
+        // Release it progressively and preserve every buffered FFT hop.
+        const pendingMs = Math.max(0, this.delivery - 32);
+        const lookback = Math.max(0, reserve - pendingMs * hopsPerMs);
+        const ideal = this.frames / 1024 + elapsed * hopsPerMs - lookback;
         // Drain to the newest complete hop on starvation. Keep a
         // maximum of four queued hops, and never replay old frames.
         const position = Math.max(this.fftShown ?? 0, Math.min(ideal, end / 1024));
@@ -4738,7 +4757,21 @@ window.guides = {
     // Account for interpolation in the display smoother. The detector's
     // independent attack and release continue to run at the FFT hop rate.
     const tau = paced ? Math.max(0.031, 0.04 - 512 / analyzer.rate) : 0.04;
-    const blend = visible && !st.hidden && dt > 0 ? -Math.expm1(-dt / tau) : 1;
+    // ---- Catch up the visible curve using source time ----
+    // A late message may contain multiple completed hops. Smooth the
+    // curve over the actual time they cover instead of charging another
+    // full display delay. FFT analysis, peak history and audio stay on
+    // their own clocks. Never carry a timestamp across a transport reset.
+    const epoch = analyzer.shortEpoch;
+    const hop = analyzer.fftShown;
+    const advancing = paced && epoch?.playing && epoch === st.epoch &&
+      Number.isFinite(hop) && Number.isFinite(st.hop) && hop > st.hop;
+    const late = advancing && analyzer.delivery > 60;
+    const sourceDt = late ? (hop - st.hop) * 1024 / analyzer.rate : 0;
+    st.epoch = epoch;
+    st.hop = paced ? hop : undefined;
+    const smoothDt = Math.max(dt, Math.min(0.15, sourceDt));
+    const blend = visible && !st.hidden && dt > 0 ? -Math.expm1(-smoothDt / tau) : 1;
     st.hidden = !visible;
     for (let i = 0; i < count; i++) {
       const v = st.maxima ? (st.maxima[i] = Math.max(raw[i], st.maxima[i])) : raw[i];
@@ -5271,24 +5304,64 @@ window.guides = {
           const hz = Math.round(1000 / sorted[sorted.length >> 1]);
           const interval = 1000 / hz;
           const span = a.rate / hz;
-          // Late and irregular deliveries have already spent time
-          // in the queue. Keep a smaller reserve in that case.
-          const margin = Math.min(epoch.bursty ? 36 : 64, 3072000 / a.rate);
-          const projected = head + (now - epoch.tail - epoch.readOrigin - margin) * a.rate / 1000;
           if (hz >= 48 && hz <= 240 && interval < reserveMs &&
               sorted.filter(ms => Math.abs(ms - interval) < 0.55).length >= 8) {
-            const pos = epoch.epochFrames + projected - head + epoch.blockFrames;
-            const snapped = projected + Math.round(pos / span) * span - pos;
-            // Follow elapsed display time when delivery is regular.
-            // On bursts, keep a whole number of display intervals instead.
-            const advance = epoch.bursty ? Math.round(elapsed / interval) * span : audioStep;
-            const next = cache.readGrid?.cursor + advance - missing;
-            cursor = cache.readGrid?.hz === hz && Math.abs(next - projected) < span * 0.85
-              ? next : snapped;
-            // Stay on the same cadence if the next segment has
-            // not arrived. Never extrapolate beyond available audio.
-            if (cursor > head) cursor -= Math.ceil((cursor - head) / span) * span;
-            cache.readGrid = { hz, cursor };
+            // ---- Phase-continuous short display clock ----
+            // A display interval is not an audio block. Rounding the
+            // first read to a refresh boundary gives every new editor
+            // a different phase. Track the rolling source origin instead.
+            const budget = Math.min(4096, a.rate * 0.086);
+            // ---- Compensate an anticipative transport start ----
+            // Compare the first packet with the lower tail of subsequent
+            // arrivals. A host can process a large batch at transport start.
+            // Retain the ordinary reserve when there was no such batch.
+            const base = Math.max(span, budget - span / 2);
+            const lead = -epoch.readOrigin * a.rate / 1000;
+            const offset = lead - budget - epoch.blockFrames - span / 6;
+            const anchored = epoch.fromStart && lead > budget + epoch.blockFrames &&
+              lead < 3 * budget;
+            // The first callback also contains scheduler jitter. Give its
+            // estimate slightly more than half weight and limit the adjustment to a
+            // fraction of one display interval on either side of the base.
+            const reserve = anchored && budget > 2 * span
+              ? clamp(base + (offset - base) * 0.6, Math.max(span, base - span * 2 / 3), base + span / 5)
+              : base;
+            const projected = head + (now - epoch.tail - epoch.readOrigin) * a.rate / 1000 - reserve;
+            // ---- First stable presentation interval ----
+            // The block boundary is an independent estimate of the start
+            // phase. Blend once, then use elapsed sample time. A full snap
+            // could displace an arbitrary waveform by half a frame.
+            let phase = cache.readGrid?.hz === hz ? cache.readGrid.phase : null;
+            // The startup burst can outlast a full second. It affects
+            // arrival spread, not the lower timing envelope used here.
+            // Acquire as soon as that envelope and rAF cadence are ready.
+            if (phase == null && anchored && cache.shortAge >= 450 && epoch.epochFrames < 2 * a.rate) {
+              const pos = epoch.epochFrames + projected - head + epoch.blockFrames;
+              const distance = Math.round(pos / span) * span - pos;
+              phase = distance * 0.75;
+            }
+            // Taper the correction near the edge of the history buffer.
+            // A clipped read has no reliable sub-frame phase information.
+            const weight = clamp((budget - span / 4 - offset) / (span * 0.375), 0, 1);
+            const targetEnd = projected + (phase ?? 0) * weight;
+            const next = cache.readGrid?.cursor + audioStep - missing;
+            const diff = targetEnd - next;
+            // Advance in elapsed samples and track only sustained skew.
+            // Reacquire on a discontinuity instead of playing back history.
+            // ---- Reject delivery jitter after the initial lock ----
+            // A long-running display tracks persistent clock skew, not every
+            // change in the lower envelope of transport arrival times.
+            const settled = cache.shortAge >= 1100 && epoch.fromStart;
+            const tolerance = settled ? Math.min(span / 6, a.rate * 0.002) : 0;
+            const excess = diff - clamp(diff, -tolerance, tolerance);
+            const max = audioStep * (settled ? 0.0005 : 0.024);
+            const correction = excess * -Math.expm1(-elapsed / (settled ? 1300 : 220));
+            cursor = cache.readGrid?.hz === hz && Math.abs(diff) < span
+              ? next + clamp(correction, -max, max) : targetEnd;
+            // Clip only the visible read. A single starved frame must not
+            // displace the running clock or alter subsequent trigger phases.
+            cache.readGrid = { hz, cursor, phase };
+            cursor = clamp(cursor, head - 4096, head);
           } else cache.readGrid = null;
         }
         cache.readAt = sequenced ? Math.max(cache.blockEnd ?? 0, cursor) :
@@ -5363,7 +5436,7 @@ window.guides = {
     }
     for (let i = 0; i < 1024; ++i) {
       const j = trace
-        ? Math.floor((i * (trace.length - 1)) / 1023)
+        ? Math.floor(Math.fround(Math.fround(i / 1023) * (trace.length - 1)))
         : 2 * Math.round((i * (bins.length / 2 - 1)) / 1023);
       held[2 * i] = Math.min(held[2 * i], trace ? trace[j] : bins[j]);
       held[2 * i + 1] = Math.max(held[2 * i + 1], trace ? trace[j] : bins[j + 1]);
@@ -8771,7 +8844,7 @@ window.RefScopeBridge = connectJSFX;
       const diff = remote.findIndex((value, i) => value !== installed[i]);
       const newer = diff >= 0 && remote[diff] > installed[diff];
       show($('brand'), [
-        'RefScope  0.1.0',
+        'RefScope  0.1.2',
         t(newer ? 'Update available' : 'Up to date'),
         t('Version') + '  ·  ' + version,
         newer && [t('View update'), () => external('/tree/HEAD/Modules/RefScope')],
@@ -8824,7 +8897,7 @@ window.RefScopeBridge = connectJSFX;
   }
   function settings(at) {
     show(at, [
-      'RefScope   0.1.0',
+      'RefScope   0.1.2',
       [t('Start tutorial'), tour],
       check('hints', 'Show help hints'),
       '-',
@@ -8855,7 +8928,7 @@ window.RefScopeBridge = connectJSFX;
         t('About'),
         () =>
           show(at, [
-            'RefScope  ·  0.1.0',
+            'RefScope  ·  0.1.2',
             'ReaWebAPI',
             t('Insert RefScope last on the master track to monitor your mix.'),
             [t('Check for updates'), updates],
@@ -9760,7 +9833,7 @@ window.RefScopeBridge = connectJSFX;
     if (!ready || (find && s.slots[i] !== find)) return;
     const chosen = find ? Array.from(list).slice(0, 1) : Array.from(list);
     if (!chosen.length) return;
-    s.pane = true;
+    // Keep the current view when dropping onto the analyzer or the slot strip.
     const tasks = [];
     for (const file of chosen) {
       if (i < 0 || i >= s.slots.length) {
@@ -9841,7 +9914,9 @@ window.RefScopeBridge = connectJSFX;
         if (valid()) {
           dismissImport(slotImports.indexOf(task));
           if (s.emptyB) toggleAB(0);
-          error(e);
+          if (/\.wma$/i.test(file.name) && e?.message === 'This file could not be decoded as audio.')
+            toast(t('Cannot decode this WMA file. Convert it to WAV or FLAC and try again.'), 4800);
+          else error(e);
         }
       } finally {
         if (valid()) dismissImport(slotImports.indexOf(task));
@@ -10495,7 +10570,8 @@ window.RefScopeBridge = connectJSFX;
       if (!clk || previous == null || clk.rate !== rate || step > 128 ||
           playing !== clk.playing || jump ||
           stamp < clk.last || stamp - clk.last > 650) {
-        clk = packet.clock = { last: stamp, rate, tail: stamp, origin: 0, index: 0, arrivals: [] };
+        const fromStart = playing && !!clk && !clk.playing && clk.rate === rate;
+        clk = packet.clock = { last: stamp, rate, tail: stamp, origin: 0, index: 0, arrivals: [], fromStart };
       } else {
         clk.tail += step * 510000 / rate;
         clk.epochFrames += step * 510;
@@ -10523,11 +10599,6 @@ window.RefScopeBridge = connectJSFX;
         // Keep a separate, responsive origin for short traces. The FFT
         // uses the slower delivery estimate even after a burst on start.
         clk.readOrigin = offset;
-        // ---- Observe packet timing independently of render delays ----
-        // Use the central spread. Ignore isolated delayed callbacks, and
-        // require a clear recovery before switching back to elapsed time.
-        const spread = sorted[Math.floor((sorted.length - 1) * 0.80)] - offset;
-        clk.bursty = spread > (clk.bursty ? 5 : 8);
         // Learn the clock quickly at first. A scheduling stall should
         // not reset the phase of a trace that is already on screen.
         const limit = index < 16 || Math.abs(offset - clk.origin) > 45 ? Infinity : 0.04;
@@ -10606,15 +10677,37 @@ window.RefScopeBridge = connectJSFX;
       // the exact corrections for a second, independently rounded channel.
       const shared = -data[5] > 4;
       const predicted = shared && data[10] === 8;
-      const count = Math.min(8, -data[5], distance);
+      const burst = shared && data[10] === 12;
+      const count = Math.min(burst ? 11 : 8, -data[5], distance);
       const expanded = shared ? new Float32Array(1020) : null;
       const size = data[14] > 0 ? data[14] : 510;
       const mono = new Float32Array(510);
       A.sideMode = false;
       for (let age = count - 1; age >= 0; --age) {
-        const start = 16 + (predicted ? 640 : shared ? 510 : 1020) * age;
+        const start = 16 + (burst ? 370 : predicted ? 640 : shared ? 510 : 1020) * age;
         const stereo = shared ? expanded : data.subarray(start, start + 1020);
-        if (predicted) {
+        if (burst) {
+          // ---- Exact stereo recovery after a delayed delivery ----
+          // The second-order predictor, correction and escaped literals
+          // refer only to PCM already present in this packet.
+          for (let channel = 0; channel < 2; ++channel) {
+            const src = start + channel * 185;
+            let at = src + 144, a = 0, b = 0;
+            for (let k = 0; k < 510; ++k) {
+              const word = data[src + (k >> 2)];
+              const d = (word >>> ((k & 3) * 6)) & 63;
+              const y = b * data[src + 128 + (k >> 5)] - a;
+              const v = Math.abs(y);
+              let unit = v ? 2 ** Math.floor(Math.log2(v)) : 16777216;
+              if (v && unit > v) unit *= 0.5;
+              else if (unit * 2 <= v) unit *= 2;
+              const q = unit / 16777216;
+              a = b;
+              b = d === 63 ? data[at++] : (Math.floor(y / q) + d - 31) * q;
+              stereo[2 * k + channel] = b;
+            }
+          }
+        } else if (predicted) {
           // Every intermediate product fits exactly in a JavaScript double.
           const gain = data[start], step = data[start + 1];
           for (let k = 0; k < 510; ++k) {
@@ -10696,6 +10789,7 @@ window.RefScopeBridge = connectJSFX;
       const live = await fx.streams.open('monitor');
       stream = live;
       packet.sequence = undefined;
+      let recoveryAfter = 0;
       live.on('data', (p) => {
         // The audio callback owns p. Clear its optional pull-queue copy
         // and return promptly so the bridge can acknowledge the message.
@@ -10703,6 +10797,16 @@ window.RefScopeBridge = connectJSFX;
         queueMicrotask(() => {
           if (live !== stream || live.closed) return;
           packet(p);
+          presentDelayedSpectrum(p.data);
+          // ---- Notify the producer only after an actual delivery stall ----
+          // The ordinary stream needs no extra calls. A late page can ask
+          // for one brief burst while the old ordered messages drain.
+          if (playing && p.data[5] < 0 && p.data[6] === 2 && s.main === 'spectrum' &&
+              packet.received - hostTime * 1000 - packet.floor > 105 &&
+              !s.compact && !s.pane && !job && !controlBusy && performance.now() >= recoveryAfter) {
+            recoveryAfter = performance.now() + 1200;
+            command('control', [0, 0, 1, 0, 0, 0, 0, 10, 30000, 0, -3, -1]).catch(() => {});
+          }
           // Send the idle hint once when the visible plot or tempo changes.
           if (!!s.fastTrace !== shortView()) {
             s.fastTrace = shortView();
@@ -10762,6 +10866,28 @@ window.RefScopeBridge = connectJSFX;
       lastSweep = now;
     }, 0);
   }
+  // ---- Present the next available spectrum after a stalled page ----
+  // Use the completed input hops as soon as they reach the UI. Only the
+  // spectrum may advance here. Keep the other plots on the display clock.
+  let spectrumUntil = -Infinity, spectrumAt = -Infinity, spectrumHead = -1;
+  function presentDelayedSpectrum(data) {
+    if (!active || document.hidden || !playing || data[5] >= 0 || s.main !== 'spectrum' ||
+        s.speed !== 1 || s.compact || s.pane || s.freeze || s.probe || s.hold || s.peakLine ||
+        s.link || s.hasB || s.ab || job) return;
+    const lag = packet.received - hostTime * 1000 - packet.floor;
+    const now = performance.now();
+    if (lag > 80) spectrumUntil = now + 120;
+    if (now > spectrumUntil || now - spectrumAt < 8 || A.frames - A.fftFrame < 1024) return;
+    const previousTime = s.plotTime;
+    s.plotTime = now;
+    try {
+      plots.draw($('spectrum'), 'spectrum', s, A, B, true);
+      spectrumAt = now;
+      spectrumHead = A.frames;
+    } finally {
+      s.plotTime = previousTime;
+    }
+  }
   function draw(now) {
     requestAnimationFrame(draw);
     if (!active || document.hidden) return;
@@ -10777,6 +10903,8 @@ window.RefScopeBridge = connectJSFX;
     for (const k of types) {
       if ((s.pane && k === s.main) || (s.expanded && k !== s.main)) continue;
       if (k === 'scope' && liveSweep() && now - lastSweep < 32) continue;
+      // Do not repaint the same samples with an older animation timestamp.
+      if (k === 'spectrum' && s.main === k && spectrumHead === A.frames && now <= spectrumAt) continue;
       plots.draw($(k), k, s, A, B, s.main === k);
     }
     if (!s.expanded) plots.draw($('meter'), 'meter', s, M, M);
