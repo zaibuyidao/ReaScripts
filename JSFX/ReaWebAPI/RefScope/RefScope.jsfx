@@ -1,7 +1,8 @@
 desc:RefScope (ReaWebAPI)
-version: 0.1.4
+version: 0.1.5
 tags: analyzer reference AB meter
 author: zaibuyidao
+changelog: Use native ReaWebAPI audio decoding when available. Reduce memory use for long FLAC and MP3 files and shorten waits when switching references. Update menu checkmarks and game controls.
 provides:
   RefScope.json
   .webui/index.html

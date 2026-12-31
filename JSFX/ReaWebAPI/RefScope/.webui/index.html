@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  RefScope 0.1.4  |  ReaWebAPI
+  RefScope 0.1.5  |  ReaWebAPI
   TABLE OF CONTENTS
   Find a section by its number and title, or search for the ID in square brackets.
 
@@ -36,7 +36,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="application-name" content="RefScope" />
-    <meta name="version" content="0.1.4" />
+    <meta name="version" content="0.1.5" />
     <title>RefScope</title>
     <!-- ========== 01  Interface Styles  [styles] ========== -->
     <style id="styles">
@@ -1133,7 +1133,23 @@
         background: color-mix(in srgb, var(--a) 15%, var(--raised));
         border-color: color-mix(in srgb, var(--a) 35%, transparent);
       }
-      #helpThemes button[aria-pressed=true]::after { content: '✓'; margin-left: auto; color: var(--a); }
+      /* Straight check strokes, independent of the language's fallback font. */
+      #menu button[aria-checked] > span {
+        display: inline-grid;
+        place-items: center;
+        min-width: 1em;
+        min-height: 1.15em;
+      }
+      #menu button[aria-checked=true] > span::before,
+      #helpThemes button[aria-pressed=true]::after {
+        content: '';
+        display: block;
+        width: 1em;
+        height: 1em;
+        background: currentColor;
+        clip-path: polygon(8% 54%, 16% 46%, 39% 69%, 84% 19%, 92% 26%, 39% 85%);
+      }
+      #helpThemes button[aria-pressed=true]::after { margin-left: auto; color: var(--a); }
       @media (max-height: 545px), (max-width: 925px) {
         #menu.help { gap: .34em; padding: .25em .9em .5em; }
         #menu.help > label { min-height: 2.65em; }
@@ -2095,8 +2111,49 @@
       .game p { margin: .45em 0; }
       .keys { color: var(--muted); display: flex; flex-wrap: wrap; gap: .12em 1em; line-height: 1.65; }
       .keys span { white-space: nowrap; }
-      .moves { margin-top: .85em; display: flex; gap: .24em; }
-      .moves button { padding: .4em; flex: 1; min-width: 0; font-size: 1.1em; }
+      /* ---- Break controls | directional keys and drop actions ---- */
+      .moves {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: .38em;
+        margin-top: .88em;
+      }
+      .moves button {
+        display: grid;
+        place-items: center;
+        height: 2.5em;
+        min-width: 0;
+        padding: 0;
+        border-radius: .61em;
+        border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+        background: linear-gradient(color-mix(in srgb, var(--text) 7%, var(--card)), var(--card));
+        box-shadow: inset 0 1px rgb(255 255 255 / 7%), 0 2px 3px rgb(0 0 0 / 16%);
+        color: color-mix(in srgb, var(--text) 86%, var(--muted));
+        transition: color .12s, border-color .12s, box-shadow .12s;
+        touch-action: manipulation;
+      }
+      .moves svg {
+        width: min(1.45em, 80%);
+        height: 1.45em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        pointer-events: none;
+      }
+      .moves button:hover {
+        filter: none;
+        color: var(--a);
+        border-color: color-mix(in srgb, var(--a) 55%, transparent);
+      }
+      .moves button:is(:active, .pressed) {
+        transform: translateY(1px);
+        color: var(--a);
+        background: color-mix(in srgb, var(--a) 13%, var(--bg));
+        border-color: color-mix(in srgb, var(--a) 55%, transparent);
+        box-shadow: inset 0 1px 3px rgb(0 0 0 / 18%);
+      }
       .message {
         position: absolute;
         inset: 0;
@@ -2447,6 +2504,11 @@
       "\u2190 \u2192 Move   \u2191 Rotate   \u2193 Lower   Space Drop   P Pause",
       ["← → 移动   ↑ 旋转   ↓ 加速   空格 直落   P 暂停", "← → 移動   ↑ 旋轉   ↓ 加速   空白鍵 直落   P 暫停", "← → 移動   ↑ 回転   ↓ 下降   Space 落下   P 一時停止", "← → 이동   ↑ 회전   ↓ 내리기   Space 낙하   P 일시 정지", "← → Déplacer   ↑ Pivoter   ↓ Descendre   Espace Chute   P Pause", "← → Рух   ↑ Обертати   ↓ Вниз   Пробіл Скинути   P Пауза"],
     ],
+    ['Move left', ['左移', '左移', '左に移動', '왼쪽으로 이동', 'Déplacer à gauche', 'Ліворуч']],
+    ['Rotate clockwise', ['顺时针旋转', '順時針旋轉', '右回転', '시계 방향으로 회전', 'Tourner à droite', 'Повернути за годинниковою стрілкою']],
+    ['Move right', ['右移', '右移', '右に移動', '오른쪽으로 이동', 'Déplacer à droite', 'Праворуч']],
+    ['Soft drop', ['加速下落', '加速下落', 'ソフトドロップ', '소프트 드롭', 'Descente rapide', 'Прискорити падіння']],
+    ['Hard drop', ['直接落底', '直接落底', 'ハードドロップ', '하드 드롭', 'Chute instantanée', 'Миттєве падіння']],
     [
       'Allow partial overlap',
       [
@@ -7026,6 +7088,8 @@ window.guides = {
   // Waveform and sync data are independent of the JSFX playback banks.
   // Limit an individual stereo analysis buffer to 1 GiB.
   const MAX_FRAMES = 134217728;
+  const INDEX_FRAMES = 16000000;
+  let fileSources = false;
   const READ = 'Unable to read this file',
     DECODE = 'This file could not be decoded as audio.',
     STORAGE = 'Storage unavailable',
@@ -7033,20 +7097,23 @@ window.guides = {
   let directory,
     host,
     db,
-    paths = [],
-    queue = Promise.resolve();
+    paths = [];
   const owners = new Map();
   const fail = (message) => {
     throw new Error(message);
   };
 
-  // ReaWebAPI allows one open writer per document. Also keep multi-file drops
-  // from allocating all their decoded audio at the same time.
-  function queued(action) {
-    const pending = queue.then(action);
-    queue = pending.catch(() => {});
-    return pending;
+  // Serialize imports and writes separately. A long overview must not
+  // delay a seek slice. ReaWebAPI permits one open writer per document.
+  function serialQueue() {
+    let queue = Promise.resolve();
+    return action => {
+      const pending = queue.then(action);
+      queue = pending.catch(() => {});
+      return pending;
+    };
   }
+  const queued = serialQueue(), writing = serialQueue(), scanning = serialQueue();
 
   // ---- Versioned reference media ----
   // A saved project and a duplicated FX may still need an earlier take.
@@ -7067,6 +7134,11 @@ window.guides = {
       .slice(0, 96);
     if (!key) fail(STORAGE);
     host = window.reaper;
+    fileSources = false;
+    if (host?.audio?.openSource) {
+      try { fileSources = !!(await host.lifecycle.ready).runtime?.audio?.fileSources; }
+      catch { /* Keep the legacy file and preview readers available. */ }
+    }
     owners.clear();
     if (host) {
       try {
@@ -7172,9 +7244,9 @@ window.guides = {
     return { start, stride, frames, rate, channels, bits, wave, float, little };
   }
 
-  async function decodePCM(view, layout) {
+  async function decodePCM(view, layout, reuse) {
     const { start, stride, frames, rate, channels, bits, wave, float, little } = layout;
-    const buffer = new AudioBuffer({ numberOfChannels: 2, length: frames, sampleRate: rate });
+    const buffer = reuse?.length === frames ? reuse : new AudioBuffer({ numberOfChannels: 2, length: frames, sampleRate: rate });
     const left = buffer.getChannelData(0),
       right = buffer.getChannelData(1);
     const delta = channels === 1 ? 0 : bits / 8;
@@ -7202,16 +7274,20 @@ window.guides = {
   async function readPCM(file,layout,rate,valid,progress) {
     const {frames,stride,start,rate:sourceRate} = layout;
     const length = Math.round(frames*rate/sourceRate);
-    const indexed = !!progress && length > 16000000;
+    const indexed = !!progress && length > INDEX_FRAMES;
     if (length < 2 || length > (indexed ? 2147483647 : MAX_FRAMES)) fail(LARGE);
     const step = Math.max(1,Math.floor(4194304/(stride*sourceRate)))*rate;
-    async function readRange(a,b) {
+    // The overview consumes each block synchronously. Reuse its planar
+    // scratch only during the scan, never for independent cursor reads.
+    let scratch;
+    async function readRange(a,b,scan = false) {
       if (!valid()) fail(READ);
       const overlap = sourceRate === rate ? 0 : 1;
       const lo = overlap ? Math.max(0,Math.floor(a/rate)-1)*sourceRate : a;
       const hi = overlap ? Math.min(frames,(Math.ceil(b/rate)+1)*sourceRate) : b;
       const raw = await file.slice(start+lo*stride,start+hi*stride).arrayBuffer();
-      const part = await decodePCM(new DataView(raw), {...layout,start:0,frames:hi-lo});
+      const part = await decodePCM(new DataView(raw), {...layout,start:0,frames:hi-lo},scan ? scratch : null);
+      if (scan) scratch = part;
       if (!overlap) return part;
       const ctx = new OfflineAudioContext(2,b-a,rate);
       const source = ctx.createBufferSource();
@@ -7227,12 +7303,13 @@ window.guides = {
       index: referenceIndex(length,rate)
     } : new AudioBuffer({numberOfChannels:2,length,sampleRate:rate});
     for (let a=0; a<length; a+=step) {
-      const b = Math.min(length,a+step), part = await readRange(a,b);
+      const b = Math.min(length,a+step), part = await readRange(a,b,true);
       if (!valid()) fail(READ);
       if (indexed) audio.index.append(part,a);
       else for (let c=0; c<2; c++) audio.copyToChannel(part.getChannelData(c),c,a);
       progress?.(audio,a,b,part);
     }
+    scratch = null;
     return audio;
   }
   // ---- Long-file sync index ----
@@ -7287,7 +7364,7 @@ window.guides = {
         // The host metadata command may be unavailable during startup or
         // another import. A validated PCM header still permits chunking.
         // Only the active selection retains the Blob, never the project.
-        if (deferLong && length>16000000 && length<=2147483647)
+        if (deferLong && length>INDEX_FRAMES && length<=2147483647)
           return {length,sampleRate:rate,duration:length/rate,pending:true,pcmFile:file};
         return readPCM(file,layout,rate,valid,progress);
       }
@@ -7317,7 +7394,9 @@ window.guides = {
     if (Math.round(buffer.duration*rate) > MAX_FRAMES) fail(LARGE);
     if (buffer.numberOfChannels === 2 && buffer.sampleRate === rate && buffer.length <= MAX_FRAMES)
       return buffer;
-    const length = Math.round(buffer.duration * rate);
+    return renderStereo(buffer,rate,Math.round(buffer.duration * rate));
+  }
+  async function renderStereo(buffer,rate,length) {
     if (length < 2) fail(DECODE);
     const ctx = new OfflineAudioContext(2, length, rate);
     const source = ctx.createBufferSource();
@@ -7473,7 +7552,10 @@ window.guides = {
       return new Blob([await host.fs.readBinary(path)], { type:'audio/wav' });
     }
   }
-  async function publish(path, buffer, valid = () => true) {
+  function publish(path,buffer,valid) {
+    return writing(() => writeMedia(path,buffer,valid));
+  }
+  async function writeMedia(path, buffer, valid = () => true) {
     try {
       if (!host) {
         const blob = buffer ? new Blob([...wavParts(buffer, 1048576)], { type: 'audio/wav' }) : null;
@@ -7602,23 +7684,30 @@ window.guides = {
   }
   // ---- Playback metadata before waveform decoding ----
   let previewReader;
-  async function header(path) {
+  async function header(path,rate) {
     // Raw AAC uses the Web Audio duration to trim bitrate-based estimates.
     if (!previewReader?.describe || !path || /\.aac$/i.test(path)) return null;
     const bytes = new TextEncoder().encode(path.replaceAll('\\','/'));
     if (bytes.length > 1022) return null;
     try {
+      if (fileSources && rate) {
+        try {
+          const info = await host.audio.getFileInfo(path);
+          const length = sourceFrames(info,rate);
+          return {length,sampleRate:rate,duration:length/rate,pending:true,info};
+        } catch { /* JSFX may still recognize this file. */ }
+      }
       const info = await previewReader.describe([...bytes]);
       if (!info || info.length !== 2) return null;
       const [length,sampleRate] = info;
       if (length<2 || sampleRate<8000 || sampleRate>192000) return null;
-      if (length>MAX_FRAMES && !/\.(wav|wave|bwf|aiff?)$/i.test(path)) return null;
+      if (!fileSources && length>MAX_FRAMES && !/\.(wav|wave|bwf|aiff?)$/i.test(path)) return null;
       return {length,sampleRate,duration:length/sampleRate,pending:true};
     } catch { return null; }
   }
-  async function prepare(slot) {
+  async function prepare(slot,rate) {
     if (!slot || ![3,4].includes(slot.format)) return null;
-    return header(await resolveSource(slot));
+    return header(await resolveSource(slot),rate);
   }
   // ---- Read-only decoder fallback ----
   // Keep the auxiliary stream separate from monitoring. Reject stale
@@ -7668,7 +7757,316 @@ window.guides = {
       await live.close().catch(() => {});
     }
   }
-  async function decodeSource(path,rate,valid,progress,deferLong = false) {
+  // ---- Native file sources (ReaWebAPI 0.3.10.25 and later) ----
+  // Keep decoder handles out of slot data and editor state. The active
+  // transfer owns its handle, including early exits and failed decodes.
+  async function withSource(path, valid, use) {
+    if (!valid()) fail(READ);
+    const source = await host.audio.openSource(path);
+    try {
+      if (!valid()) fail(READ);
+      return await use(source);
+    } finally {
+      await source.close();
+    }
+  }
+  function sourceFrames(info, rate) {
+    const length = Math.round(info.duration * rate);
+    if (!Number.isSafeInteger(length) || length < 2) fail(DECODE);
+    if (length > 2147483647) fail(LARGE);
+    return length;
+  }
+  // Preserve channels 1/2 as in JSFX file_mem. Request the original layout
+  // so a surround decoder cannot mix the center or rear channels into B.
+  async function transfer(source, rate, start, count, valid, target, progress) {
+    const channels = source.channels;
+    const limit = Math.floor(262144 / channels);
+    // Finish every interior block on a whole 10 ms boundary, including
+    // 44.1 kHz. The sync envelope and the 1 ms fingerprints span blocks.
+    let a = rate, b = 100;
+    while (b) [a,b] = [b,a % b];
+    const unit = rate / a;
+    if (unit > limit) fail(DECODE);
+    const chunkFrames = Math.floor(limit / unit) * unit;
+    const options = {startFrame:start,frames:count,sampleRate:rate,channels};
+    const blocks = count <= limit ? [await source.readSamples(options)]
+      : source.readChunks({...options,chunkFrames});
+    let cursor = start, part;
+    for await (const block of blocks) {
+      if (!valid()) fail(READ);
+      const {frames,samples} = block;
+      if (block.startFrame !== cursor || !frames || cursor+frames > start+count ||
+          samples.length !== channels*frames) fail(DECODE);
+      const offset = cursor-start;
+      if (target.index && part?.length !== frames)
+        part = new AudioBuffer({numberOfChannels:2,length:frames,sampleRate:rate});
+      const out = part || target, right = channels > 1 ? 1 : 0;
+      const l = out.getChannelData(0), r = out.getChannelData(1);
+      for (let i=0,j=0,k=part ? 0 : offset; i<frames; ++i,j+=channels,++k) {
+        l[k] = samples[j];
+        r[k] = samples[j+right];
+      }
+      releasePlane(samples);
+      if (part) target.index.append(part,offset);
+      progress?.(target,offset,offset+frames,part);
+      cursor += frames;
+      if (!valid()) fail(READ);
+    }
+    if (cursor !== start+count) fail(DECODE);
+  }
+  function nativeRange(path, rate, length, valid) {
+    return (a,b) => withSource(path,valid,async source => {
+      if (sourceFrames(source,rate) !== length || a < 0 || b > length || b <= a) fail(READ);
+      const audio = new AudioBuffer({numberOfChannels:2,length:b-a,sampleRate:rate});
+      await transfer(source,rate,a,b-a,valid,audio);
+      return audio;
+    });
+  }
+  async function decodeNative(path, rate, valid, progress, deferLong) {
+    return withSource(path,valid,async source => {
+      const length = sourceFrames(source,rate);
+      const long = length > INDEX_FRAMES;
+      if (long && deferLong) {
+        // Validate the new take before it can replace a working reference.
+        const block = await source.readSamples({sampleRate:rate,frames:128});
+        if (!block.frames || !valid()) fail(READ);
+        return {length,sampleRate:rate,duration:length/rate,pending:true};
+      }
+      if (!progress && length>MAX_FRAMES) fail(LARGE);
+      // For a short take, decode at the file rate and resample once on
+      // the same host grid as Web Audio. Long reads always use host frames.
+      if (!long && source.sampleRate !== rate && source.sampleRate >= 8000 &&
+          source.sampleRate <= 192000 && source.duration*source.sampleRate <= INDEX_FRAMES) {
+        const frames = sourceFrames(source,source.sampleRate);
+        const raw = new AudioBuffer({numberOfChannels:2,length:frames,sampleRate:source.sampleRate});
+        await transfer(source,source.sampleRate,0,frames,valid,raw);
+        return renderStereo(raw,rate,length);
+      }
+      const audio = long && progress ? {
+        length,sampleRate:rate,duration:length/rate,numberOfChannels:2,
+        readRange:nativeRange(path,rate,length,valid),index:referenceIndex(length,rate)
+      } : new AudioBuffer({numberOfChannels:2,length,sampleRate:rate});
+      await transfer(source,rate,0,length,valid,audio,progress);
+      return audio;
+    });
+  }
+
+  // ---- Bounded media reads and PCM overview ----
+  // A Range request returns the original PCM without materializing the
+  // entire file as a Blob. Use the native decoder for subsequent seeks.
+  async function withRanges(path, valid, use) {
+    const media = await host.fs.openMedia(path);
+    try {
+      async function bytes(a,b) {
+        if (!valid()) fail(READ);
+        const response = await fetch(media.url,{headers:{Range:'bytes='+a+'-'+(b-1)}});
+        if (response.status !== 206 || response.headers.get('Content-Range') !==
+            'bytes '+a+'-'+(b-1)+'/'+media.size) {
+          await response.body?.cancel();
+          fail(READ);
+        }
+        const data = await response.arrayBuffer();
+        if (!valid() || data.byteLength !== b-a) fail(READ);
+        return data;
+      }
+      return await use(media.size,bytes);
+    } finally {
+      await media.close();
+    }
+  }
+  async function rangedPCM(path, rate, valid, progress, deferLong) {
+    return withRanges(path,valid,async (size,bytes) => {
+      const layout = pcmLayout(new DataView(await bytes(0,Math.min(size,1048576))),size);
+      if (!layout) fail(DECODE);
+      const length = Math.round(layout.frames*rate/layout.rate);
+      if (length>2147483647) fail(LARGE);
+      if (deferLong && length>INDEX_FRAMES)
+        return {length,sampleRate:rate,duration:length/rate,pending:true};
+      const file = {slice:(a,b) => ({arrayBuffer:() => bytes(a,b)})};
+      const audio = await readPCM(file,layout,rate,valid,progress);
+      if (audio.index) audio.readRange = nativeRange(path,rate,length,valid);
+      return audio;
+    });
+  }
+
+  function releasePlane(samples) {
+    // Buffers owned solely by this decode may be detached immediately.
+    // WebKit and some older runtimes manage the backing store themselves.
+    if (samples.byteLength !== samples.buffer.byteLength) return;
+    try { samples.buffer.transfer?.(0); } catch { /* Non-transferable. */ }
+  }
+  // ---- Frame-aligned compressed overviews ----
+  // Only split streams with a verifiable sample count and frame grid.
+  // Web Audio still decodes the original frames. Unsupported layouts use
+  // the normal decoder, and seeks go through the host's file reader.
+  function compressedFrames(data, frames, rate) {
+    const view = new DataView(data.buffer), offsets = [];
+    let pos = 0;
+    if (view.getUint32(0) === 0x664c6143) { // Native FLAC, fixed blocks
+      const block = view.getUint16(10);
+      if ((view.getUint32(4)&0x7fffffff)!==34 || block<16 || block !== view.getUint16(8) ||
+          view.getUint32(22) !== frames || (data[21]&15)) fail(DECODE);
+      pos=4;
+      while (pos<data.length) {
+        const last=data[pos]&128;
+        pos+=4+(view.getUint32(pos)&0xffffff);
+        if (last) break;
+      }
+      // Match the frame number and verify the FLAC header CRC-8. A sync
+      // word on its own can also occur in the middle of compressed audio.
+      function headerAt(p,n) {
+        if (data[p]!==255 || data[p+1]!==0xf8) return false;
+        let k=p+4, id=data[k++];
+        if (id>=128) {
+          if (id<192 || id>=254) return false;
+          let mask=64;
+          while (id&mask) mask>>=1;
+          id&=mask-1;
+          for (let bit=64;bit>mask;bit>>=1) {
+            if ((data[k]&192)!==128) return false;
+            id=id*64+(data[k++]&63);
+          }
+        }
+        if (id!==n) return false;
+        const sizeCode=data[p+2]>>4, rateCode=data[p+2]&15;
+        if (sizeCode===6 || sizeCode===7) k+=sizeCode-5;
+        if (rateCode>=12) k+=rateCode===12 ? 1 : 2;
+        let crc=0;
+        for (let j=p;j<k;j++) {
+          crc^=data[j];
+          for (let i=0;i<8;i++) crc=((crc<<1)^(crc&128 ? 7 : 0))&255;
+        }
+        return crc===data[k];
+      }
+      const minBytes=Math.max(6,view.getUint32(11)&0xffffff);
+      for (let n=0; n*block<frames; n++) {
+        if (n) pos=data.indexOf(255,pos+minBytes);
+        while (pos>=0 && !headerAt(pos,n)) pos=data.indexOf(255,pos+1);
+        if (pos<0) fail(DECODE);
+        offsets.push(pos);
+      }
+      offsets.push(data.length);
+      return {block,delay:0,packet(a,b) {
+        const buf=new Uint8Array(42+offsets[b]-offsets[a]);
+        buf.set(data.subarray(0,42));
+        buf[4]=128; // STREAMINFO is now the last metadata block.
+        new DataView(buf.buffer).setUint32(22,Math.min(frames,b*block)-a*block);
+        buf.fill(0,26,42); // The original whole-file checksum does not apply.
+        buf.set(data.subarray(offsets[a],offsets[b]),42);
+        return buf.buffer;
+      }};
+    }
+    // MPEG-1 Layer III, Xing/Info gapless tag. Exclude encoder padding
+    // and prime the bit reservoir before each independent decode.
+    if (view.getUint32(0)>>>8 === 0x494433) {
+      pos=10;
+      for (let j=6;j<10;j++) pos+=(data[j]&127)*128**(9-j);
+    }
+    const kbps=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320];
+    const next = p => {
+      const v=data[p+2], k=kbps[v>>4];
+      if (data[p]!==255 || data[p+1]!==251 || !k ||
+          [44100,48000,32000][(v>>2)&3]!==rate) fail(DECODE);
+      return p+Math.floor(144000*k/rate)+((v>>1)&1);
+    };
+    const tag=pos+((data[pos+3]>>6)===3 ? 21 : 36);
+    const type=view.getUint32(tag), count=view.getUint32(tag+8);
+    if ((type!==0x58696e67 && type!==0x496e666f) || view.getUint32(tag+4)!==15) fail(DECODE);
+    const trim=view.getUint32(tag+141)>>>8, delay=(trim>>12)+529;
+    if (count*1152-(trim>>12)-(trim&4095)!==frames || (trim&4095)<529) fail(DECODE);
+    pos=next(pos);
+    for (let i=0;i<count;i++) {
+      offsets.push(pos);
+      pos=next(pos);
+    }
+    if (pos>data.length) fail(DECODE);
+    offsets.push(pos);
+    return {block:1152,delay,packet:(a,b)=>data.slice(offsets[a],offsets[b]).buffer};
+  }
+  async function compressedOverview(path,info,rate,valid,progress) {
+    const native=info.sampleRate, frames=sourceFrames(info,native);
+    const length=sourceFrames(info,rate);
+    const {block,delay,packet}=await withRanges(path,valid,async (size,bytes) => {
+      if (size>96*1024*1024) fail(LARGE);
+      // Cap both the encoded input and the per-request host allocation.
+      const data=new Uint8Array(size), chunk=4*1024*1024;
+      for (let i=0;i<size;i+=chunk) {
+        const range=new Uint8Array(await bytes(i,Math.min(i+chunk,size)));
+        data.set(range,i);
+        releasePlane(range);
+      }
+      return compressedFrames(data,frames,native);
+    });
+    const audio={length,sampleRate:rate,duration:length/rate,numberOfChannels:2,
+      readRange:nativeRange(path,rate,length,valid),index:referenceIndex(length,rate)};
+    const ctx=new OfflineAudioContext(2,1,native);
+    const step=Math.max(1,Math.floor(524288/Math.max(native,rate)))*rate;
+    for (let start=0;start<length;start+=step) {
+      if (!valid()) fail(READ);
+      const end=Math.min(length,start+step);
+      const lo=start/rate*native, hi=end===length ? frames : end/rate*native;
+      const guard=native===rate ? 0 : 128;
+      const a=Math.max(0,Math.floor((lo+delay-guard)/block)-(delay ? 12 : 0));
+      const b=Math.ceil((Math.min(frames,hi+guard)+delay)/block);
+      const decoded=await ctx.decodeAudioData(packet(a,b));
+      if (!valid()) fail(READ);
+      const expected=(delay ? b*block : Math.min(frames,b*block))-a*block;
+      if (decoded.length!==expected || decoded.numberOfChannels!==info.channels) fail(DECODE);
+      const offset=lo+delay-a*block;
+      let part;
+      if (native===rate) {
+        part={length:end-start,getChannelData:c=>decoded.getChannelData(Math.min(c,info.channels-1))
+          .subarray(offset,offset+end-start)};
+      } else {
+        const render=new OfflineAudioContext(2,end-start,rate);
+        const source=render.createBufferSource();
+        source.buffer=decoded;
+        source.connect(render.destination);
+        source.start(0,offset/native);
+        part=await render.startRendering();
+        if (!valid()) fail(READ);
+      }
+      audio.index.append(part,start);
+      progress(audio,start,end,part);
+      for (let c=0;c<decoded.numberOfChannels;c++) releasePlane(decoded.getChannelData(c));
+      if (native!==rate) for (let c=0;c<2;c++) releasePlane(part.getChannelData(c));
+    }
+    return audio;
+  }
+
+  // ---- Decoder selection and compatibility ----
+  async function decodeSource(path,rate,valid,progress,deferLong = false,info) {
+    // Small browser-supported files are faster in one pass. Raw AAC needs
+    // the browser's gapless duration rather than a bitrate-based estimate.
+    const enabled = fileSources && !/\.aac$/i.test(path);
+    let attempted = false;
+    if (enabled) {
+      if (!info && host.audio.getFileInfo) info = await host.audio.getFileInfo(path).catch(() => null);
+      if (!valid()) fail(READ);
+      const long = info && info.duration*rate > INDEX_FRAMES;
+      const pcm = /\.(wav|wave|bwf|aiff?)$/i.test(path);
+      if (long && progress && !deferLong && /\.(flac|mp3)$/i.test(path) &&
+          info.channels <= 2 && info.sampleRate >= 8000 && info.sampleRate <= 192000 &&
+          info.duration*rate <= 33554432) {
+        try { return await compressedOverview(path,info,rate,valid,progress); }
+        catch { if (!valid()) fail(READ); }
+      }
+      if (long && pcm) {
+        try { return await rangedPCM(path,rate,valid,progress,deferLong); }
+        catch { if (!valid()) fail(READ); }
+      }
+      // Keep one-pass decoding for ordinary compressed takes up to
+      // 256 MiB of stereo float data. Beyond it, stream bounded blocks.
+      const browserCodec = pcm || /\.(flac|mp3|ogg|opus|m4a|mp4)$/i.test(path);
+      if (!browserCodec || (long && (pcm || deferLong || info.duration*rate > 33554432))) {
+        attempted = true;
+        try { return await decodeNative(path,rate,valid,progress,deferLong); }
+        catch (e) {
+          if (!valid()) fail(READ);
+          if (info && info.duration*rate>MAX_FRAMES) throw e;
+        }
+      }
+    }
     let file;
     try { file = await openFile(path); }
     catch (e) {
@@ -7677,10 +8075,30 @@ window.guides = {
     }
     if (!valid()) fail(READ);
     if (file) {
-      try { return await decode(file,rate,valid,progress,deferLong); }
+      try {
+        const audio = await decode(file,rate,valid,progress,deferLong);
+        if (enabled && progress && !audio.index && audio.length>INDEX_FRAMES && info &&
+            Math.round(info.duration*rate)===audio.length) {
+          // Keep the compact sync index, not an entire decoded album.
+          const {length,sampleRate,duration} = audio;
+          const indexed = {length,sampleRate,duration,numberOfChannels:2,
+            readRange:nativeRange(path,rate,length,valid),index:referenceIndex(length,rate)};
+          if (!valid()) fail(READ);
+          indexed.index.append(audio,0);
+          progress(indexed,0,length,audio);
+          return indexed;
+        }
+        return audio;
+      }
       catch (e) { if (e.message !== DECODE) throw e; }
     }
-    return nativePreview(path,valid,progress);
+    if (enabled && !attempted) {
+      try { return await decodeNative(path,rate,valid,progress,deferLong); }
+      catch { if (!valid()) fail(READ); }
+    }
+    // The legacy preview stream is shared with imports in this editor.
+    const preview = () => valid() ? nativePreview(path,valid,progress) : null;
+    return fileSources && progress ? queued(preview) : preview();
   }
   async function checkLocation(slot) {
     if (!host?.fs.stat || !projectMedia) return true;
@@ -7699,7 +8117,7 @@ window.guides = {
     if (nativeFiles.has(file) && !validSource(path)) fail(READ);
     try {
       if (path && progressive && projectMedia && new TextEncoder().encode(path).length<=1022) {
-        buffer = await header(path);
+        buffer = await header(path,rate);
       }
       if (!buffer) buffer = path
         ? await decodeSource(path,rate,valid,undefined,projectMedia && new TextEncoder().encode(path).length<=1022)
@@ -7724,14 +8142,14 @@ window.guides = {
   function current(slot) {
     return paths.includes(slot?.path) && (!owners.has(slot.path) || owners.get(slot.path) === slot.id);
   }
-  async function read(slot, rate, valid, progress, pcmFile) {
+  async function read(slot, rate, valid, progress, prepared) {
     const direct = slot?.format === 3 || slot?.format === 4;
     if (!direct && !current(slot) && !(projectMedia && slot?.owner &&
         slot.path === (slot.format === 2 ? storePath(2,slot.owner) :
           mediaPath(slot.owner,slot.cache,slot.versioned ? slot.id : 0)))) fail(READ);
     try {
-      if (direct && pcmFile) return await decode(pcmFile,rate,valid,progress);
-      if (direct) return await decodeSource(await resolveSource(slot),rate,valid,progress);
+      if (direct && prepared?.pcmFile) return await decode(prepared.pcmFile,rate,valid,progress);
+      if (direct) return await decodeSource(await resolveSource(slot),rate,valid,progress,false,prepared?.info);
       const file = await openFile(slot.path);
       if (!file || file.size > 44 + MAX_FRAMES * 8) fail(READ);
       if (slot.format === 2 && window.crypto?.subtle) await verifyMedia(file,slot.owner);
@@ -7751,12 +8169,21 @@ window.guides = {
   window.files = {
     mediaPath, locationFor, fromPath, checkLocation, prepare,
     setPreviewReader: reader => { previewReader = reader; },
-    provideCue: (...args) => queued(() => provideCue(...args)),
+    provideCue: (...args) => fileSources ? provideCue(...args) : queued(() => provideCue(...args)),
+    enableSeeks(audio,path,valid) {
+      if (fileSources && audio.info && audio.length > INDEX_FRAMES)
+        audio.readRange = nativeRange(path,audio.sampleRate,audio.length,valid);
+    },
     collect: () => queued(collectDrafts),
     init: (guid, durable) => queued(() => init(guid, durable)),
     put: (file,index,rate,valid,early) => queued(() => put(file,index,rate,valid,early)),
     convert: (slot,buffer,valid) => queued(() => materialize(buffer,slot.cache,slot.id,valid)),
-    read: (slot,rate,valid = () => true,progress,pcmFile) => queued(() => read(slot,rate,valid,progress,pcmFile)),
+    // A replacement must be able to validate while an old source is still
+    // scanning. Serialize scans separately from imports and cache writes.
+    read(slot,rate,valid = () => true,progress,prepared) {
+      const queue = fileSources && slot?.format >= 3 ? scanning : queued;
+      return queue(() => valid() ? read(slot,rate,valid,progress,prepared) : null);
+    },
     clear: (slot) => queued(() => clear(slot)),
   };
 })();
@@ -8269,6 +8696,7 @@ window.guides = {
       if (!playing) toggle();
       if (actions.length < 5) actions.push(action);
     }
+    const moveButtons = new Map();
     const keyboard = e => {
       if (e.code === 'Escape' && e.type === 'keydown') {
         e.preventDefault();
@@ -8279,7 +8707,9 @@ window.guides = {
       if (e.code === 'Enter' && e.composedPath()[0]?.matches?.('button:not(.go)')) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (e.type === 'keydown' && (!e.repeat || [1,2,3].includes(controls[e.code]))) act(controls[e.code]);
+      const action = controls[e.code];
+      if (e.type === 'keydown' && (!e.repeat || [1,2,3].includes(action))) act(action);
+      moveButtons.get(action)?.classList.toggle('pressed',e.type === 'keydown');
     };
     for (const type of ['keydown','keyup'])
       window.addEventListener(type, keyboard, {capture:true, signal});
@@ -8291,10 +8721,22 @@ window.guides = {
       item.textContent = key;
       get('.keys').append(item);
     }
-    for (const [key,label] of [['ArrowLeft','←'],['ArrowUp','↻'],['ArrowRight','→'],['ArrowDown','↓'],['Space','⤓']]) {
+    // ---- Shared pointer and keyboard controls ----
+    const moveIcons = [
+      ['ArrowLeft',  'Move left',        'M20 12H4m7-7-7 7 7 7'],
+      ['ArrowUp',    'Rotate clockwise', 'M20 10a8 8 0 1 0-.8 6M20 4v6h-6'],
+      ['ArrowRight', 'Move right',       'M4 12h16m-7-7 7 7-7 7'],
+      ['ArrowDown',  'Soft drop',        'M12 4v16m-7-7 7 7 7-7'],
+      ['Space',      'Hard drop',        'M6 4l6 5 6-5M6 10l6 5 6-5M5 20h14'],
+    ];
+    for (const [key,label,path] of moveIcons) {
       const button = document.createElement('button');
-      button.textContent = label;
+      button.title = t(label);
+      button.setAttribute('aria-label',button.title);
+      button.setAttribute('aria-keyshortcuts',key);
+      button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
       button.onclick = () => act(controls[key]);
+      moveButtons.set(controls[key],button);
       get('.moves').append(button);
     }
     dialog.getRootNode().host.addEventListener('themechange', () => {
@@ -8305,7 +8747,10 @@ window.guides = {
     go.onclick = board.onclick = toggle;
     go.focus();
     routeSpace(true);
-    window.addEventListener('blur', () => { if (playing) stop(t('Pause')); }, { signal });
+    window.addEventListener('blur', () => {
+      for (const button of moveButtons.values()) button.classList.remove('pressed');
+      if (playing) stop(t('Pause'));
+    }, { signal });
     window.addEventListener('pagehide', close, { signal });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) close();
@@ -9374,12 +9819,9 @@ window.RefScopeBridge = connectJSFX;
         const value = encodeReferences();
         if (value === project.last) return;
         if (new TextEncoder().encode(value).length > 4095) throw Error('Storage unavailable');
-        let op = await fx.dataState.set('references',value,{expectedRevision:project.revision});
-        while (op.status === 'queued' || op.status === 'running') {
-          await pause(24);
-          if (!active) return;
-          op = await fx.operations.get(op.operationId);
-        }
+        const op = await runOperation(requestId =>
+          fx.dataState.set('references',value,{expectedRevision:project.revision,requestId}));
+        if (!op) return;
         if (op.status !== 'succeeded') throw Error('Storage unavailable');
         const current = await fx.dataState.get('references');
         if (!current.available || current.value !== value) throw Error('Storage unavailable');
@@ -9524,14 +9966,42 @@ window.RefScopeBridge = connectJSFX;
       toast(t('Match canceled'));
     }
   }
+  // ---- JSFX command and project acknowledgements ----
+  // Register before invoking. A fast completion can arrive before the
+  // queued reply, and background editors may throttle JavaScript timers.
+  const waitingOps = new Map();
+  function finishOperation(op) {
+    if (op.status !== 'queued' && op.status !== 'running')
+      waitingOps.get(op.requestId)?.(op);
+  }
+  async function runOperation(submit) {
+    const requestId = crypto.randomUUID(), visit = editorVisit;
+    let timer;
+    const completed = new Promise(resolve => waitingOps.set(requestId,resolve));
+    try {
+      const reply = await Promise.race([completed,submit(requestId)]);
+      if (!reply || !active || visit !== editorVisit) return;
+      if (reply.status !== 'queued' && reply.status !== 'running') return reply;
+      // Recover a dropped notification by looking up the original operation.
+      // Never retry the write or the source change itself.
+      while (active && visit === editorVisit) {
+        const result = await Promise.race([completed,new Promise(resolve => {
+          timer = setTimeout(resolve,200);
+        })]);
+        if (result || !active || visit !== editorVisit) return result;
+        const check = await Promise.race([completed,fx.operations.get(reply.operationId)]);
+        if (!check || !active || visit !== editorVisit) return;
+        if (check.status !== 'queued' && check.status !== 'running') return check;
+      }
+    } finally {
+      clearTimeout(timer);
+      waitingOps.delete(requestId);
+    }
+  }
   async function command(id, payload) {
     if (!fx || !active) return;
-    let r = await fx.commands.invoke(id, payload);
-    while (r.status === 'queued' || r.status === 'running') {
-      await pause(22);
-      if (!active) return;
-      r = await fx.operations.get(r.operationId);
-    }
+    const r = await runOperation(requestId => fx.commands.invoke(id, payload, {requestId}));
+    if (!r) return;
     if (r.status !== 'succeeded') throw Error(r.error?.message || 'Host disconnected');
     return r.result;
   }
@@ -9803,7 +10273,9 @@ window.RefScopeBridge = connectJSFX;
       }
       if (checked != null) {
         btn.classList.toggle('checked', !!checked);
-        btn.append(make('span', checked ? '✓' : '○'));
+        const mark = make('span', checked ? '' : '○');
+        mark.setAttribute('aria-hidden','true');
+        btn.append(mark);
         btn.setAttribute('role', 'menuitemcheckbox');
         btn.setAttribute('aria-checked', !!checked);
       }
@@ -9866,11 +10338,12 @@ window.RefScopeBridge = connectJSFX;
   function check(k, label, after) {
     const btn = make('button', t(label)),
       mark = make('span');
+    mark.setAttribute('aria-hidden','true');
     btn.append(mark);
     btn.setAttribute('role', 'menuitemcheckbox');
     function sync() {
       btn.classList.toggle('checked', !!s[k]);
-      mark.textContent = s[k] ? '✓' : '○';
+      mark.textContent = s[k] ? '' : '○';
       btn.setAttribute('aria-checked', !!s[k]);
     }
     btn.onclick = () => {
@@ -10449,7 +10922,7 @@ window.RefScopeBridge = connectJSFX;
   }
   function settings(at) {
     show(at, [
-      'RefScope   0.1.4',
+      'RefScope   0.1.5',
       [t('Start tutorial'), tour],
       check('hints', 'Show help hints'),
       '-',
@@ -10480,7 +10953,7 @@ window.RefScopeBridge = connectJSFX;
         t('About'),
         () =>
           show(at, [
-            'RefScope  ·  0.1.4',
+            'RefScope  ·  0.1.5',
             'ReaWebAPI',
             t('Insert RefScope last on the master track to monitor your mix.'),
             [t('Back'), () => settings(at)],
@@ -11896,7 +12369,6 @@ window.RefScopeBridge = connectJSFX;
     s.emptyB = !!(s.emptyB && s.ab && !s.slots.some(Boolean));
     if (job) cancel();
     if (s.index !== i && current() && readyId === current().id) current().pos = playhead;
-    const release = s.hasB || !buffer?.pending;
     s.index = i;
     manual = 0;
     s.hasB = false;
@@ -11914,7 +12386,9 @@ window.RefScopeBridge = connectJSFX;
       if (!resume) await source();
       return;
     }
-    if (!resume && release && fx && stream) {
+    // open_ref closes the previous reader in the same audio block. Only
+    // clear B separately when the replacement still needs to be prepared.
+    if (!resume && !buffer?.pending && fx && stream) {
       try {
         await source(0, null);
       } catch (e) {
@@ -11926,7 +12400,7 @@ window.RefScopeBridge = connectJSFX;
       if (failure) throw Error(failure);
       const valid = () => seq === selectSeq && slot === current();
       let started = false;
-      if (!buffer && stream) buffer = await files.prepare?.(slot);
+      if (!buffer && stream) buffer = await files.prepare?.(slot,rate);
       if (!valid()) return;
       if (!buffer || buffer.pending) {
         toast(t('Loading…'), 0);
@@ -11942,19 +12416,20 @@ window.RefScopeBridge = connectJSFX;
           }
           if (started) {
             slot.duration = buffer.duration;
+            files.enableSeeks(buffer,slot.path,valid);
             refBuffer = buffer;
             s.hasB = true;
             missingSlots.delete(slot);
             update();
           }
         }
-        const requested = buffer?.sampleRate || rate, pcmFile = buffer?.pcmFile;
+        const requested = buffer?.sampleRate || rate, prepared = buffer;
         buffer = null;
         // Preserve the chunked path on project reload even without a
         // metadata reply. Replacing a slot invalidates its in-flight work.
         buffer = await files.read(slot,requested,valid,started || slot.format>=3 ? (audio,a,b,part) => {
           if (valid()) extendPeaks(audio,a,b,part);
-        } : undefined,pcmFile);
+        } : undefined,prepared);
       }
       if (!valid()) return;
       if (buffer?.sampleRate && buffer.sampleRate!==rate && stream && A.frames>0) {
@@ -12540,7 +13015,7 @@ window.RefScopeBridge = connectJSFX;
   let interruptedReference = null;
   let cueTask = false, cueSlot = null, cueEnd = 0, cueRetry = 0;
   function assistSeek(audio,slot,time,assisted) {
-    if (cueTask || !audio || audio.pending || !active || !stream ||
+    if (cueTask || !audio || (audio.pending && (!audio.readRange || time < 4)) || !active || !stream ||
         !files.provideCue || audio.sampleRate !== rate || audio.duration < 12 ||
         time<0 || time>=audio.duration || performance.now()<cueRetry) return;
     const at = Math.floor(time*rate);
@@ -13060,6 +13535,7 @@ window.RefScopeBridge = connectJSFX;
     if (window.reaper) {
       const connectJSFX = window.RefScopeBridge;
       fx = await connectJSFX(reaper, (e) => console.warn(e));
+      await fx.operations.onChange(finishOperation);
       let id;
       try {
         id = (await fx.getIdentity()).fxGuid;
@@ -13144,6 +13620,7 @@ window.RefScopeBridge = connectJSFX;
           if (typeof waitingDrops !== 'undefined') waitingDrops.forEach(releaseDrop);
           delete s.abWrite;
           editorVisit++;
+          for (const end of waitingOps.values()) end();
           if (refBuffer?.pending) {
             interruptedReference=current();
             ++selectSeq;
