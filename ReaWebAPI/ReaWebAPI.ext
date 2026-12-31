@@ -1,5 +1,5 @@
 @description ReaWebAPI: Web Runtime for REAPER
-@version 0.3.10.24
+@version 0.3.10.25
 @author zaibuyidao
 @link https://github.com/zaibuyidao/ReaWebAPI
 @provides
@@ -18,5 +18,5 @@
   [script main] api-reference/ReaWebAPI - API Reference.lua https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua
   [script nomain] api-reference/reawebapihelp.html https://raw.githubusercontent.com/zaibuyidao/ReaScripts/$commit/ReaWebAPI/api-reference/reawebapihelp.html
 @changelog
-  The English and Chinese API Reference now covers JSFX WebUI SDK types and methods, including `getIdentity()`. A new guide explains how to select diagnostic targets and enable performance timing.
-  Automated checks flag missing API entries, missing translations and broken internal links in the API Reference.
+  Read audio files by time or frame with `reaper.audio.openSource()`. Choose the output sample rate and channel count.
+  Process long files in cancellable PCM blocks. Closing or reloading the page releases its decoders.
