@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  RefScope 0.1.3  |  ReaWebAPI
+  RefScope 0.1.4  |  ReaWebAPI
   TABLE OF CONTENTS
   Find a section by its number and title, or search for the ID in square brackets.
 
@@ -19,13 +19,13 @@
   07  Canvas Rendering  [plots]
       LIVE / AVG spectrum, frozen scope measurements, vectorscope and meter
   08  Reference Files  [files]
-      Import, decoding, peak cache and project storage
+      Native sources, PCM decoding, shared media, draft cleanup and legacy storage
   09  Tutorial and Break Game  [tour]
       Onboarding, Pulse Drop, keyboard controls and optional skins
   10  ReaWebAPI Bridge  [bridge]
       Bundled SDK module and the RefScope export binding
   11  Application and Host Events  [app]
-      Analyzer controls and comparison report, playback, measurements, transport and startup
+      Project references, recovery, analyzer controls, comparison report, playback and transport
 
   Edit this file directly. No build step, script imports or external stylesheets are needed.
   Keep section IDs stable for the offline regression tests.
@@ -36,7 +36,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="application-name" content="RefScope" />
-    <meta name="version" content="0.1.3" />
+    <meta name="version" content="0.1.4" />
     <title>RefScope</title>
     <!-- ========== 01  Interface Styles  [styles] ========== -->
     <style id="styles">
@@ -364,31 +364,33 @@
       #desk.refB {
         --focus: var(--b);
       }
+      /* ---- A/B controller | top reflection, unlit sides and base ---- */
       #ab {
         background: linear-gradient(
           color-mix(in srgb, var(--focus) 29%, var(--bg)),
           color-mix(in srgb, var(--focus) 9%, var(--bg))
         );
         color: var(--focus);
-        border-color: color-mix(in srgb, var(--focus) 18%, transparent);
-        box-shadow:
-          0 0.25em 0.7em #0003,
-          inset 0 1px var(--border);
+        border: 0;
+        border-radius: .88em;
+        box-shadow: 0 .12em .25em #0003, inset 0 1px rgb(255 255 255 / 10%);
         padding: 0;
       }
+      #desk:not(.expanded) #ab { margin: 0 -1px -1px 0; }
+      #desk:not(.expanded) #ab span:last-child { transform: translateX(-.045em); }
       #ab span {
         flex: 1;
         font-size: 3.65em;
         font-weight: 400;
         letter-spacing: -0.06em;
-        text-shadow: 0 0 0.42em color-mix(in srgb, var(--focus) 22%, transparent);
+        text-shadow: none;
       }
       #ab i {
-        height: 52%;
-        width: 0.18em;
+        height: 50%;
+        width: max(1.5px,calc(3 * var(--v)));
         border-radius: 0.2em;
         background: currentColor;
-        opacity: 0.26;
+        opacity: 0.32;
       }
       #desk:not(.refB) #ab span:last-child,
       .refB #ab span:first-child {
@@ -396,12 +398,12 @@
       }
       /* ---- Controller colors and selected loops ---- */
       :root[data-theme='0'][data-skin='0'] #desk:not(.refB) #ab {
-        background: linear-gradient(#233561, #0f182f);
-        color: #87a1e3;
+        background: linear-gradient(#1d3662, #09192e);
+        color: #729ae5;
       }
       :root[data-theme='0'][data-skin='0'] #desk.refB #ab {
-        background: linear-gradient(#553326, #1d120f);
-        color: #e79270;
+        background: linear-gradient(#613020, #2c150c);
+        color: #ed9268;
       }
       #pad #theme svg {
         width: 1.25em;
@@ -870,24 +872,33 @@
         color: var(--slot-b);
       }
       /* Missing references and the recovery dialog */
-      :root { --missing: #fc706f; }
+      :root { --missing: #f56160; }
       :root.light { --missing: #af333c; }
       #slots .slot.missing, #strip .slot.missing {
         color: var(--missing);
-        border-color: color-mix(in srgb, var(--missing) 54%, var(--border));
+        border-color: color-mix(in srgb, var(--missing) 78%, var(--border));
+        background: color-mix(in srgb, var(--missing) 12%, var(--card));
       }
       #slots .slot.missing.active, #strip .slot.missing.active {
-        background: color-mix(in srgb, var(--missing) 15%, var(--bg));
         border-color: var(--missing);
-        box-shadow: inset 0 0 0 .035em var(--missing);
+      }
+      #strip .slot.missing:not(.active) label { display: none; }
+      #strip .slot.missing:not(.active) .missingMark { display: block; }
+      .slot .missingMark {
+        flex: 0 0 auto;
+        width: .87em;
+        height: .78em;
+        background: currentColor;
+        clip-path: polygon(50% 0,100% 100%,0 100%);
+        font-size: 0.97em;
+        line-height: 0;
+        text-indent: -999em;
       }
       #slots .slot.missing label, #strip .slot.missing label { color: inherit; }
       #slots .slot.missing.over { outline: 2px solid var(--a); outline-offset: -2px; }
       #slots .slot .missingMark {
         margin-left: auto;
-        flex: 0 0 auto;
-        font-size: .97em;
-        padding: .22em;
+        margin-right: .24em;
       }
       #missingFile {
         margin: auto;
@@ -992,6 +1003,29 @@
         border-radius: 0.5em;
         gap: 1.4em;
         text-align: left;
+      }
+      /* ---- Reference context menus | compact icon rows ---- */
+      #menu:has(> .ref-action) {
+        padding: .32em .38em;
+        gap: 0;
+        min-width: 12.2em;
+        border-radius: .94em;
+        background: linear-gradient(var(--card), var(--raised));
+        box-shadow: inset 0 1px rgb(255 255 255 / 6%), 0 .55em 1.35em rgb(0 0 0 / 28%);
+      }
+      #menu:has(> .ref-action + .ref-action) { min-width: 13.55em; }
+      #menu .ref-action {
+        justify-content: flex-start;
+        gap: .76em;
+        padding: .5em .74em;
+        min-height: 2.44em;
+        font-size: .96em;
+        color: var(--muted);
+      }
+      #menu .ref-action svg { width: 1.08em; height: 1.08em; flex: none; }
+      #menu .ref-action:is(:hover,:focus-visible) {
+        color: var(--text);
+        background: color-mix(in srgb,var(--text) 7%,transparent);
       }
       #menu button:hover,
       #menu button.checked {
@@ -3587,6 +3621,11 @@
       ],
     ],
     [
+      'Shift + right-click for more options',
+      ['Shift + 右键查看更多选项', 'Shift + 右鍵查看更多選項', 'Shift + 右クリックで詳細設定',
+       'Shift + 우클릭으로 추가 옵션 표시', 'Maj + clic droit pour plus d’options', 'Shift + права кнопка для додаткових параметрів'],
+    ],
+    [
       'Right-click for options',
       [
         '右键查看更多选项',
@@ -5031,8 +5070,8 @@ window.guides = {
     const padMs = allowPartial ? Math.floor(duration * 30) * 10 : 0;
     const minOverlap = duration - padMs / 1000;
     if (!Number.isFinite(duration) || duration < 1 || minOverlap > ref.length / refRate + 1e-9) return null;
-    const l = ref.getChannelData(0),
-      r = ref.numberOfChannels > 1 ? ref.getChannelData(1) : l;
+    const l = ref.index ? null : ref.getChannelData(0),
+      r = ref.index ? null : ref.numberOfChannels > 1 ? ref.getChannelData(1) : l;
     let mid = 0,
       side = 0;
     for (let i = 0; i < frames * 2; i += 2) {
@@ -5040,10 +5079,25 @@ window.guides = {
       side += (mix[i] - mix[i + 1]) ** 2;
     }
     if (Math.max(mid, side) / frames < 1e-10) return null;
-    const sign = side > 4 * mid ? -1 : 1,
-      refSign = l === r ? 1 : sign;
+    // A stereo export can have one channel polarity-inverted relative to
+    // the mix. Estimate its dominant component separately. Subtracting the
+    // channels of a dual-mono reference would otherwise erase the signal.
+    const sign = side > 4 * mid ? -1 : 1;
+    let refMid = ref.index?.midPower || 0, refSide = ref.index?.sidePower || 0;
+    const step = Math.max(1, Math.floor(ref.length / 65536));
+    if (l !== r) for (let i=0; i<l.length; i+=step) {
+      refMid += (l[i]+r[i])**2;
+      refSide += (l[i]-r[i])**2;
+    }
+    const refSign = (l && l === r) || refMid > 4 * refSide ? 1 : refSide > 4 * refMid ? -1 : sign;
     const a = await fingerprint(mix, mix, 2, rate, sign);
-    const b = await fingerprint(l, r, 1, refRate, refSign);
+    // Require evidence in more than a single click or an isolated file edge.
+    // Ignore leading silence, and keep the threshold relative for quiet mixes.
+    let peak = 0, activeCells = 0;
+    for (const v of a.wave) peak = Math.max(peak,Math.abs(v));
+    for (const v of a.wave) if (Math.abs(v) > peak * .001) activeCells++;
+    if (activeCells < 20) return null;
+    const b = ref.index ? ref.index.signature(refSign) : await fingerprint(l, r, 1, refRate, refSign);
     // Pad only the low-rate fingerprints, never the full reference PCM.
     function pad(samples, n) {
       const extended = new Float32Array(samples.length + n * 2);
@@ -5095,6 +5149,11 @@ window.guides = {
     for (const candidate of candidates) {
       const from = Math.max(earliest, Math.floor(((candidate.ms - 1.5) * refRate) / 1000));
       const to = Math.min(latest, Math.ceil(((candidate.ms + 1.5) * refRate) / 1000));
+      // Only the short candidate regions need full-rate random access.
+      if (from>to) { candidate.match=0; continue; }
+      const base = ref.index ? Math.max(0,from) : 0;
+      const cut = ref.index ? await ref.readRange(base,Math.min(ref.length,to+offsets[count-1]+2)) : null;
+      const left = cut ? cut.getChannelData(0) : l, right = cut ? cut.getChannelData(1) : r;
       candidate.match = 0;
       for (let offset = from; offset <= to; offset++) {
         // Score real overlapping samples only. Silence outside the file is
@@ -5103,14 +5162,14 @@ window.guides = {
           end = count,
           overlapNorm = norm;
         while (first < end && offsets[first] + offset < 0) overlapNorm -= x[first++] ** 2;
-        while (end > first && offsets[end - 1] + offset >= l.length) overlapNorm -= x[--end] ** 2;
+        while (end > first && offsets[end - 1] + offset >= ref.length) overlapNorm -= x[--end] ** 2;
         if (overlapNorm < (end - first) * 1e-10) continue;
         let product = 0,
           power = 0;
         for (let i = first; i < end; i++) {
-          const j = offsets[i] + offset;
-          let y = l[j] + refSign * r[j];
-          if (frac[i] && j + 1 < l.length) y += frac[i] * (l[j + 1] + refSign * r[j + 1] - y);
+          const j = offsets[i] + offset - base;
+          let y = left[j] + refSign * right[j];
+          if (frac[i] && j + 1 < left.length) y += frac[i] * (left[j + 1] + refSign * right[j + 1] - y);
           product += x[i] * y;
           power += y * y;
         }
@@ -6961,10 +7020,12 @@ window.guides = {
 
     <!-- ========== 08  Reference Files  [files] ========== -->
     <script id="files">
-// RefScope reference cache. Paths belong to cache indices, not UI row numbers.
+// RefScope reference sources, legacy slot files and shared project media.
 (() => {
   'use strict';
-  const MAX_FRAMES = 33292000;
+  // Waveform and sync data are independent of the JSFX playback banks.
+  // Limit an individual stereo analysis buffer to 1 GiB.
+  const MAX_FRAMES = 134217728;
   const READ = 'Unable to read this file',
     DECODE = 'This file could not be decoded as audio.',
     STORAGE = 'Storage unavailable',
@@ -6987,7 +7048,20 @@ window.guides = {
     return pending;
   }
 
-  async function init(guid) {
+  // ---- Versioned reference media ----
+  // A saved project and a duplicated FX may still need an earlier take.
+  // Resolve only a cache identifier, never a path provided by a project.
+  let projectMedia = false, cacheOwner;
+  function mediaPath(owner, index, id) {
+    if (!/^[0-9a-f]{32}$/.test(owner) || !Number.isInteger(index) || index < 0 || index > 7 ||
+        !Number.isInteger(id) || id < 0 || id > 15999999) fail(READ);
+    const sep = directory.slice(-1);
+    const root = storageRoot();
+    return root + owner + sep + 'slot-' + (index + 1) + (id ? '-' + id : '') + '.wav';
+  }
+  async function init(guid, durable = false) {
+    projectMedia = durable;
+    cacheOwner = guid;
     const key = String(guid || 'preview')
       .replace(/[^a-zA-Z0-9_-]/g, '')
       .slice(0, 96);
@@ -7029,7 +7103,7 @@ window.guides = {
 
   // Scan RIFF / AIFF chunks, including odd padding, WAVE_FORMAT_EXTENSIBLE,
   // AIFF's extended-precision sample rate, and SSND's additional byte offset.
-  function pcmLayout(view) {
+  function pcmLayout(view, fileSize = view.byteLength) {
     const u32 = (i, le) => view.getUint32(i, le);
     const u16 = (i, le) => view.getUint16(i, le);
     const tag = (i) => String.fromCharCode(...new Uint8Array(view.buffer, i, 4));
@@ -7049,7 +7123,9 @@ window.guides = {
       const id = tag(i),
         length = u32(i + 4, wave),
         pos = i + 8;
-      if (length > view.byteLength - pos) return null;
+      if (length > fileSize - pos) return null;
+      if (length > view.byteLength-pos && id !== 'data' && id !== 'SSND') return null;
+      if (id === 'SSND' && pos+8 > view.byteLength) return null;
       if (wave && id === 'fmt ' && length >= 16) {
         let type = u16(pos, true);
         if (type === 65534 && length >= 40) type = u16(pos + 24, true);
@@ -7120,23 +7196,111 @@ window.guides = {
     return buffer;
   }
 
-  function fitRate(rate, duration) {
-    if (duration * rate <= MAX_FRAMES) return rate;
-    const reduced = Math.floor(MAX_FRAMES / duration);
-    if (reduced < 8000) fail(LARGE);
-    return reduced;
+  // ---- Chunked PCM import at the host rate ----
+  // Slices start on whole source seconds. The shared overlap keeps the
+  // phase origin identical for the overview and sample-level sync reads.
+  async function readPCM(file,layout,rate,valid,progress) {
+    const {frames,stride,start,rate:sourceRate} = layout;
+    const length = Math.round(frames*rate/sourceRate);
+    const indexed = !!progress && length > 16000000;
+    if (length < 2 || length > (indexed ? 2147483647 : MAX_FRAMES)) fail(LARGE);
+    const step = Math.max(1,Math.floor(4194304/(stride*sourceRate)))*rate;
+    async function readRange(a,b) {
+      if (!valid()) fail(READ);
+      const overlap = sourceRate === rate ? 0 : 1;
+      const lo = overlap ? Math.max(0,Math.floor(a/rate)-1)*sourceRate : a;
+      const hi = overlap ? Math.min(frames,(Math.ceil(b/rate)+1)*sourceRate) : b;
+      const raw = await file.slice(start+lo*stride,start+hi*stride).arrayBuffer();
+      const part = await decodePCM(new DataView(raw), {...layout,start:0,frames:hi-lo});
+      if (!overlap) return part;
+      const ctx = new OfflineAudioContext(2,b-a,rate);
+      const source = ctx.createBufferSource();
+      source.buffer = part;
+      source.connect(ctx.destination);
+      source.start(0,a/rate-lo/sourceRate);
+      return ctx.startRendering();
+    }
+    // For a long reference retain the seekable Blob, extrema and sync
+    // signatures, not a second full-length stereo float allocation.
+    const audio = indexed ? {
+      length,sampleRate:rate,duration:length/rate,numberOfChannels:2,readRange,
+      index: referenceIndex(length,rate)
+    } : new AudioBuffer({numberOfChannels:2,length,sampleRate:rate});
+    for (let a=0; a<length; a+=step) {
+      const b = Math.min(length,a+step), part = await readRange(a,b);
+      if (!valid()) fail(READ);
+      if (indexed) audio.index.append(part,a);
+      else for (let c=0; c<2; c++) audio.copyToChannel(part.getChannelData(c),c,a);
+      progress?.(audio,a,b,part);
+    }
+    return audio;
   }
-
-  async function decode(file, requested) {
+  // ---- Long-file sync index ----
+  // Use the same 1 ms and 10 ms cells as fingerprint(). Keep both mid
+  // and side until we know the channel polarity of the incoming mix.
+  function referenceIndex(length,rate) {
+    const cells = Math.floor(length*1000/rate);
+    const mid = new Float32Array(cells), side = new Float32Array(cells);
+    const env = new Float32Array(Math.floor(cells/10));
+    const stride = Math.max(1,Math.floor(length/65536));
+    let priorMid=0, priorSide=0, trend=0;
+    return {
+      midPower:0, sidePower:0,
+      signature(sign) { return {wave:sign===1 ? mid : side,env}; },
+      append(part,base) {
+        const l=part.getChannelData(0), r=part.getChannelData(1);
+        for (let j=(stride-base%stride)%stride; j<part.length; j+=stride) {
+          this.midPower+=(l[j]+r[j])**2;
+          this.sidePower+=(l[j]-r[j])**2;
+        }
+        let start=0, energy=0;
+        const endCell=Math.floor((base+part.length)*1000/rate);
+        for (let i=Math.round(base*1000/rate); i<endCell; i++) {
+          const end = Math.round((i+1)*rate/1000)-base;
+          let m=0, s=0;
+          for (let j=start; j<end; j++) {
+            const a=l[j], b=r[j];
+            m+=a+b; s+=a-b; energy+=a*a+b*b;
+          }
+          m*=0.5/(end-start); s*=0.5/(end-start);
+          mid[i]=m-0.94*priorMid; side[i]=s-0.94*priorSide;
+          priorMid=m; priorSide=s; start=end;
+          if (i%10===9) {
+            const level=0.5*Math.log(1e-10+energy*50/rate);
+            if (i===9) trend=level;
+            trend+=0.16*(level-trend);
+            env[Math.floor(i/10)]=Math.max(-1.5,Math.min(1.5,level-trend));
+            energy=0;
+          }
+        }
+      }
+    };
+  }
+  async function decode(file, requested, valid = () => true, progress, deferLong = false) {
     if (!file?.size) fail(DECODE);
+    if (file.size >= 8*1024*1024 && file.slice) {
+      const header = new DataView(await file.slice(0,1048576).arrayBuffer());
+      const layout = pcmLayout(header,file.size);
+      if (layout) {
+        const rate = Math.round(+requested || layout.rate);
+        const length = Math.round(layout.frames*rate/layout.rate);
+        // The host metadata command may be unavailable during startup or
+        // another import. A validated PCM header still permits chunking.
+        // Only the active selection retains the Blob, never the project.
+        if (deferLong && length>16000000 && length<=2147483647)
+          return {length,sampleRate:rate,duration:length/rate,pending:true,pcmFile:file};
+        return readPCM(file,layout,rate,valid,progress);
+      }
+    }
     if (file.size > 0x7fffffff) fail(LARGE);
     const data = await file.arrayBuffer();
     const view = new DataView(data),
       layout = pcmLayout(view);
     const target = Math.min(192000, Math.max(8000, Math.round(+requested || layout?.rate || 48000)));
-    let rate = layout ? fitRate(target, layout.frames / layout.rate) : target;
+    const rate = target;
     let buffer;
-    if (layout && layout.channels <= 2 && layout.rate === rate) {
+    if (layout && (layout.channels > 2 || layout.rate === rate)) {
+      // Match the native monitor: use channels 1/2, never a surround downmix.
       // Native cache reads preserve the original PCM exactly, even after a
       // sample-rate change in the project.
       buffer = await decodePCM(view, layout);
@@ -7150,15 +7314,22 @@ window.guides = {
       }
     }
     if (!buffer || buffer.length < 2) fail(DECODE);
-    rate = fitRate(rate, buffer.duration);
+    if (Math.round(buffer.duration*rate) > MAX_FRAMES) fail(LARGE);
     if (buffer.numberOfChannels === 2 && buffer.sampleRate === rate && buffer.length <= MAX_FRAMES)
       return buffer;
-    const length = Math.min(MAX_FRAMES, Math.round(buffer.duration * rate));
+    const length = Math.round(buffer.duration * rate);
     if (length < 2) fail(DECODE);
     const ctx = new OfflineAudioContext(2, length, rate);
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(ctx.destination);
+    if (buffer.numberOfChannels > 2) {
+      const split = ctx.createChannelSplitter(2);
+      const pair = ctx.createChannelMerger(2);
+      source.connect(split);
+      split.connect(pair,0,0);
+      split.connect(pair,1,1);
+      pair.connect(ctx.destination);
+    } else source.connect(ctx.destination);
     source.start();
     return ctx.startRendering();
   }
@@ -7196,15 +7367,121 @@ window.guides = {
     }
   }
 
+  // ---- Native sources and immutable media ----
+  // Formats 0 and 1 are the original per-FX cache. Format 2 identifies
+  // normalized stereo PCM, 3 an absolute source and 4 a long source path.
+  // Only the two generated stores below accept writes. Paths read from
+  // projects or drop events are strictly read-only.
+  const digestPattern = /^[0-9a-f]{64}$/;
+  const audioName = /\.(wav|wave|bwf|aiff?|aifc|flac|mp[23]|m4a|aac|ogg|oga|opus|wma|caf|wv|w64|webm|alac|au|mp4)$/i;
+  const nativeFiles = new WeakMap();
+  function validSource(path) {
+    if (typeof path !== 'string' || !audioName.test(path) || /[\0-\x1f]/.test(path)) return false;
+    if (!/^(?:[A-Za-z]:[\\/]|\/(?!\/)|\\\\[^\\/?\.])/.test(path)) return false;
+    return !/(^|[\\/])\.\.?([\\/]|$)/.test(path) && !path.slice(2).includes(':');
+  }
+  function fromPath(path) {
+    const file = {name:String(path).split(/[\\/]/).pop()};
+    nativeFiles.set(file,path);
+    return file;
+  }
+  function storePath(format, hash) {
+    if (typeof hash !== 'string' || !digestPattern.test(hash)) fail(READ);
+    const sep = directory.slice(-1);
+    return storageRoot() + (format === 2 ? 'media' : 'sources') + sep + hash + (format === 2 ? '.wav' : '.txt');
+  }
+  function locationFor(format, owner) {
+    if (format === 2) return storePath(2, owner);
+    if (format === 3 && validSource(owner)) return owner;
+    if (format === 4 && typeof owner === 'string' && digestPattern.test(owner)) return '';
+    fail(READ);
+  }
+  const hex = bytes => Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, '0')).join('');
+  const sha = bytes => window.crypto.subtle.digest('SHA-256',bytes);
+
+  // Hash the canonical header and fixed-size PCM blocks independently.
+  // This avoids a second track-sized allocation and is independent of the
+  // writer's chunk limit, file name, metadata, slot and FX instance.
+  async function fingerprint(buffer, valid) {
+    const parts = new Uint8Array(32 * (1 + Math.ceil(buffer.length / 131072)));
+    let offset = 0;
+    for (const bytes of wavParts(buffer, 1048576)) {
+      if (!valid()) fail(STORAGE);
+      parts.set(new Uint8Array(await sha(bytes)),offset);
+      offset += 32;
+    }
+    return hex(await sha(parts));
+  }
+  // Validate the bytes of an existing asset before attaching a new slot.
+  // A same-size damaged WAV must not be silently accepted as a cache hit.
+  async function verifyMedia(file, owner, valid = () => true) {
+    if (!file || file.size < 60 || file.size > 44 + MAX_FRAMES * 8) fail(READ);
+    const parts = new Uint8Array(32 * (1 + Math.ceil((file.size-44)/1048576)));
+    let offset = 0;
+    for (let pos = 0; pos < file.size; ) {
+      if (!valid()) fail(STORAGE);
+      const end = pos + (pos ? 1048576 : 44);
+      parts.set(new Uint8Array(await sha(await file.slice(pos,end).arrayBuffer())),offset);
+      offset += 32;
+      pos = end;
+    }
+    if (hex(await sha(parts)) !== owner) fail(READ);
+  }
+  async function ensureParent(path) {
+    await host.fs.makeDirectory(path.slice(0, path.lastIndexOf(directory.slice(-1))), {recursive:true});
+  }
+  async function sourceLocation(path) {
+    const encoder = new TextEncoder();
+    if (encoder.encode(path).length > 1022) return null;
+    if (encoder.encode(JSON.stringify(path)).length <= 144) return {format:3, owner:path, path};
+    // The bank has a hard 4095-byte limit. Share the tiny UTF-8 path
+    // descriptor across copies instead of truncating a source filename.
+    if (!window.crypto?.subtle) return null;
+    const owner = hex(await sha(encoder.encode(path)));
+    const file = storePath(4,owner);
+    if (!(await host.fs.stat(file)).exists) {
+      await ensureParent(file);
+      try { await host.fs.writeText(file,path,{overwrite:false}); }
+      catch { /* A simultaneous import may have won the create race. */ }
+    }
+    if (await host.fs.readText(file) !== path) fail(STORAGE);
+    return {format:4, owner, path};
+  }
+  async function resolveSource(slot) {
+    if (slot.format === 3) return locationFor(3,slot.owner);
+    const file = storePath(4,slot.owner);
+    const path = await host.fs.readText(file);
+    if (!validSource(path) || hex(await sha(new TextEncoder().encode(path))) !== slot.owner) fail(READ);
+    slot.path = path;
+    return path;
+  }
+  async function openFile(path) {
+    if (!host) return database(path);
+    try {
+      const media = await host.fs.openMedia(path);
+      try {
+        if (media.size > 0x7fffffff) fail(LARGE);
+        const response = await fetch(media.url);
+        if (!response.ok) fail(READ);
+        return await response.blob();
+      } finally {
+        await media.close();
+      }
+    } catch (e) {
+      if (e.message === LARGE) throw e;
+      // Older hosts expose the binary bridge for files up to 16 MiB.
+      return new Blob([await host.fs.readBinary(path)], { type:'audio/wav' });
+    }
+  }
   async function publish(path, buffer, valid = () => true) {
     try {
       if (!host) {
         const blob = buffer ? new Blob([...wavParts(buffer, 1048576)], { type: 'audio/wav' }) : null;
         return await database(path, blob);
       }
-      await host.fs.makeDirectory(directory, { recursive: true });
+      await ensureParent(path);
       const expectedBytes = buffer ? 44 + buffer.length * 8 : 0;
-      const writer = await host.fs.openWrite(path, { overwrite: true, expectedBytes });
+      const writer = await host.fs.openWrite(path, { overwrite: !projectMedia, expectedBytes });
       try {
         if (buffer) {
           for (const bytes of wavParts(buffer, writer.maxChunkBytes)) {
@@ -7221,73 +7498,265 @@ window.guides = {
       fail(STORAGE);
     }
   }
+  // ---- Reclaim unpublished PCM only ----
+  // Host writers clean up failed writes. The short interval after commit
+  // and before an exclusive move needs its own cleanup on a process exit.
+  // Never sweep slot WAVs, shared WAVs, path descriptors or source folders.
+  const draftName = /^rs-(\d{13})-[0-9a-f]{32}\.(?:part|cue\.wav)$/;
+  function storageRoot() {
+    return directory.slice(0, directory.lastIndexOf(directory.slice(-1),directory.length-2)+1);
+  }
+  function draftRoot() {
+    return storageRoot() + 'pending' + directory.slice(-1);
+  }
+  async function discard(name) {
+    if (!draftName.test(name)) return;
+    const dir = draftRoot();
+    // The public FS API has move but no unlink. A single empty file
+    // takes the place of arbitrarily many discarded multi-MB files.
+    const bin = dir + 'discard.bin';
+    await host.fs.moveFile(dir+name, bin, {overwrite:true});
+    await host.fs.writeText(bin,'',{overwrite:true});
+  }
+  // ---- Temporary seek slices ----
+  // Each request owns one unique private draft, at most 1.5 MiB of audio.
+  // JSFX closes it before acknowledging. The normal project state and
+  // content-addressed store always retain the original reference.
+  async function provideCue(audio,start,end,valid,deliver) {
+    if (!projectMedia || !host?.fs.moveFile || !window.crypto?.getRandomValues) return false;
+    const name = 'rs-' + Date.now() + '-' + hex(window.crypto.getRandomValues(new Uint8Array(16))) + '.cue.wav';
+    const path = draftRoot()+name;
+    const bytes = new TextEncoder().encode(path.replaceAll('\\','/'));
+    if (bytes.length>1022 || !valid()) return false;
+    const part = audio.readRange ? await audio.readRange(start,end) : {
+      length:end-start, sampleRate:audio.sampleRate,
+      getChannelData: c => audio.getChannelData(c).subarray(start,end)
+    };
+    if (!valid()) return false;
+    await publish(path,part,valid);
+    try {
+      return valid() && await deliver(bytes);
+    } finally {
+      await discard(name).catch(() => {}); // Startup collection handles interrupted drafts.
+    }
+  }
+  async function collectDrafts() {
+    if (!projectMedia || !host?.fs.moveFile || !host.fs.readDirectory) return;
+    const dir = draftRoot();
+    if (!(await host.fs.stat(dir)).exists) return;
+    const entries = await host.fs.readDirectory(dir,{versions:true});
+    for (const entry of entries) {
+      if (entry.type !== 'file' || !entry.version || !entry.size) continue;
+      const match = draftName.exec(entry.name);
+      try {
+        if (match && Date.now() - Number(match[1]) > 86400000) await discard(entry.name);
+        else if (entry.name === 'discard.bin') await host.fs.writeText(dir+entry.name,'',{overwrite:true});
+      } catch { /* A competing instance may have already reclaimed it. */ }
+    }
+  }
+  async function publishShared(path,buffer,valid) {
+    if (!host.fs.moveFile || !window.crypto.getRandomValues) return publish(path,buffer,valid);
+    const name = 'rs-' + Date.now() + '-' + hex(window.crypto.getRandomValues(new Uint8Array(16))) + '.part';
+    const pending = draftRoot()+name;
+    await ensureParent(path);
+    await publish(pending,buffer,valid);
+    try {
+      if (!valid()) fail(STORAGE);
+      await host.fs.moveFile(pending,path,{overwrite:false});
+    } catch {
+      await discard(name).catch(() => {});
+      fail(STORAGE);
+    }
+  }
 
-  async function put(file, index, rate, valid = () => true) {
-    // The existing cache queue serializes all reads, writes and removals.
-    // Skip requests superseded before their turn or during decoding.
+  async function materialize(buffer, index, id, valid) {
+    if (!valid()) fail(STORAGE);
+    if (projectMedia && host?.fs.stat && window.crypto?.subtle) {
+      const owner = await fingerprint(buffer,valid);
+      if (!valid()) fail(STORAGE);
+      const path = storePath(2,owner);
+      const existing = async () => {
+        const info = await host.fs.stat(path);
+        if (!info.exists) return false;
+        if (info.size !== 44 + buffer.length * 8) fail(STORAGE);
+        await verifyMedia(await openFile(path),owner,valid);
+        return true;
+      };
+      if (!await existing()) {
+        if (!valid()) fail(STORAGE);
+        try { await publishShared(path,buffer,valid); }
+        catch (e) {
+          // Native publication is atomic and never overwrites a winner.
+          if (!valid() || !await existing()) throw e;
+        }
+      }
+      return {format:2,owner,path,versioned:false};
+    }
+    const path = projectMedia ? mediaPath(cacheOwner,index,id) : paths[index];
+    await publish(path, buffer, valid);
+    if (!projectMedia) {
+      owners.set(path,id);
+      return {path,owner:cacheOwner,versioned:false,format:0};
+    }
+    return {path,owner:cacheOwner,versioned:true,format:1};
+  }
+  // ---- Playback metadata before waveform decoding ----
+  let previewReader;
+  async function header(path) {
+    // Raw AAC uses the Web Audio duration to trim bitrate-based estimates.
+    if (!previewReader?.describe || !path || /\.aac$/i.test(path)) return null;
+    const bytes = new TextEncoder().encode(path.replaceAll('\\','/'));
+    if (bytes.length > 1022) return null;
+    try {
+      const info = await previewReader.describe([...bytes]);
+      if (!info || info.length !== 2) return null;
+      const [length,sampleRate] = info;
+      if (length<2 || sampleRate<8000 || sampleRate>192000) return null;
+      if (length>MAX_FRAMES && !/\.(wav|wave|bwf|aiff?)$/i.test(path)) return null;
+      return {length,sampleRate,duration:length/sampleRate,pending:true};
+    } catch { return null; }
+  }
+  async function prepare(slot) {
+    if (!slot || ![3,4].includes(slot.format)) return null;
+    return header(await resolveSource(slot));
+  }
+  // ---- Read-only decoder fallback ----
+  // Keep the auxiliary stream separate from monitoring. Reject stale
+  // frames, duplicate ranges and transfers from a different attempt.
+  async function nativePreview(path,valid,progress) {
+    if (!previewReader || !path) fail(DECODE);
+    const bytes = new TextEncoder().encode(path.replaceAll('\\','/'));
+    if (bytes.length > 1022) fail(READ);
+    const live = await previewReader.open();
+    let token, buffer, position = 0, last, gap, invalid;
+    live.on('data', ({data}) => {
+      while (live.read()) {}
+      if (data[0] !== token || gap || invalid || !valid()) return;
+      const rate = data[1], length = data[2]*65536 + data[3];
+      const first = data[4]*65536 + data[5];
+      if (first !== position) { gap = true; return; }
+      if (!Number.isInteger(length) || length < 2 || length > MAX_FRAMES ||
+          !(rate >= 8000 && rate <= 192000) || data.length <= 6 ||
+          position + (data.length - 6) / 2 > length) { invalid = true; return; }
+      try {
+        buffer ||= new AudioBuffer({numberOfChannels:2,length,sampleRate:rate});
+        if (buffer.length !== length || buffer.sampleRate !== rate) { invalid = true; return; }
+        const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
+        for (let i = 6; i < data.length; i += 2, position++) {
+          left[position] = data[i];
+          right[position] = data[i+1];
+        }
+        progress?.(buffer,first,position);
+        last = performance.now();
+      } catch { invalid = true; }
+    });
+    try {
+      for (let attempt = 0; attempt < 3 && valid() && !live.closed; attempt++) {
+        token = 1 + Math.floor(Math.random()*15999999);
+        gap = false;
+        if (!await previewReader.send([token,position,...bytes])) fail(DECODE);
+        last = performance.now();
+        while (valid() && !live.closed && !gap && !invalid && performance.now()-last < 5000) {
+          if (position === buffer?.length) return buffer;
+          await new Promise(resolve => setTimeout(resolve,32));
+        }
+        if (invalid) fail(DECODE);
+      }
+      fail(READ);
+    } finally {
+      if (token && position !== buffer?.length) await previewReader.send([token,-1]).catch(() => {});
+      await live.close().catch(() => {});
+    }
+  }
+  async function decodeSource(path,rate,valid,progress,deferLong = false) {
+    let file;
+    try { file = await openFile(path); }
+    catch (e) {
+      if (e.message === LARGE) throw e;
+      if (!valid() || !(await host.fs.stat(path)).exists) fail(READ);
+    }
+    if (!valid()) fail(READ);
+    if (file) {
+      try { return await decode(file,rate,valid,progress,deferLong); }
+      catch (e) { if (e.message !== DECODE) throw e; }
+    }
+    return nativePreview(path,valid,progress);
+  }
+  async function checkLocation(slot) {
+    if (!host?.fs.stat || !projectMedia) return true;
+    const path = slot.format === 3 || slot.format === 4 ? await resolveSource(slot) : slot.path;
+    const info = await host.fs.stat(path);
+    if (!info.exists || !info.size) fail(READ);
+    // A zero-duration slot is an unresolved import. Re-check on selection.
+    if (!slot.duration && slot.format >= 3) fail(DECODE);
+    return true;
+  }
+  async function put(file,index,rate,valid = () => true,progressive = false) {
     if (!valid()) return null;
     if (!Number.isInteger(index) || !paths[index]) fail(STORAGE);
-    const path = paths[index];
-    let buffer;
+    const path = nativeFiles.get(file);
+    let buffer, failure;
+    if (nativeFiles.has(file) && !validSource(path)) fail(READ);
     try {
-      buffer = await decode(file, rate);
+      if (path && progressive && projectMedia && new TextEncoder().encode(path).length<=1022) {
+        buffer = await header(path);
+      }
+      if (!buffer) buffer = path
+        ? await decodeSource(path,rate,valid,undefined,projectMedia && new TextEncoder().encode(path).length<=1022)
+        : await decode(file,rate,valid);
     } catch (error) {
-      if (error?.message === DECODE) throw error;
-      fail(error.message === LARGE || error instanceof RangeError ? LARGE : READ);
+      if (error.message === LARGE || error instanceof RangeError) fail(LARGE);
+      failure = error?.message === DECODE ? DECODE : READ;
+      if (!path || !projectMedia) fail(failure);
     }
     const name = file.name.replace(/\.[^.]+$/, '') || file.name;
     const id = 1 + Math.floor(Math.random() * 15999999);
     if (!valid()) return null;
-    await publish(path, buffer, valid);
-    owners.set(path, id);
-    return { name, path, id, buffer };
+    const direct = path && host && await sourceLocation(path);
+    if (failure) {
+      if (!direct) fail(failure);
+      return {name,id,failure,...direct};
+    }
+    if (!direct && buffer.pending) buffer = await decodeSource(path,rate,valid);
+    const location = direct || await materialize(buffer,index,id,valid);
+    return {name, id, buffer, ...location};
   }
-
   function current(slot) {
     return paths.includes(slot?.path) && (!owners.has(slot.path) || owners.get(slot.path) === slot.id);
   }
-
-  async function read(slot) {
-    if (!current(slot)) fail(READ);
-    const path = slot.path;
-    let file;
+  async function read(slot, rate, valid, progress, pcmFile) {
+    const direct = slot?.format === 3 || slot?.format === 4;
+    if (!direct && !current(slot) && !(projectMedia && slot?.owner &&
+        slot.path === (slot.format === 2 ? storePath(2,slot.owner) :
+          mediaPath(slot.owner,slot.cache,slot.versioned ? slot.id : 0)))) fail(READ);
     try {
-      if (!host) file = await database(path);
-      else {
-        try {
-          const media = await host.fs.openMedia(path);
-          try {
-            const response = await fetch(media.url);
-            if (!response.ok) fail(READ);
-            file = await response.blob();
-          } finally {
-            await media.close();
-          }
-        } catch {
-          // Older hosts expose the binary bridge for files up to 16 MiB.
-          file = new Blob([await host.fs.readBinary(path)], { type: 'audio/wav' });
-        }
-      }
+      if (direct && pcmFile) return await decode(pcmFile,rate,valid,progress);
+      if (direct) return await decodeSource(await resolveSource(slot),rate,valid,progress);
+      const file = await openFile(slot.path);
       if (!file || file.size > 44 + MAX_FRAMES * 8) fail(READ);
-      return await decode(file);
+      if (slot.format === 2 && window.crypto?.subtle) await verifyMedia(file,slot.owner);
+      return await decode(file,rate,valid,progress);
     } catch (error) {
       if (error?.message === DECODE) throw error;
       fail(READ);
     }
   }
-
   async function clear(slot) {
-    // Never use a path supplied by project metadata as a write destination
-    // unless it is an exact match for one of this instance's eight files.
-    if (!current(slot)) return;
+    // Published project audio may be the only copy in a closed RPP.
+    // Only mutable, instance-local previews can be reclaimed by slot.
+    if (projectMedia || slot?.format >= 2 || !current(slot)) return;
     await publish(slot.path, null);
     owners.delete(slot.path);
   }
-
   window.files = {
-    init: (guid) => queued(() => init(guid)),
-    put: (file, index, rate, valid) => queued(() => put(file, index, rate, valid)),
-    read: (slot) => queued(() => read(slot)),
+    mediaPath, locationFor, fromPath, checkLocation, prepare,
+    setPreviewReader: reader => { previewReader = reader; },
+    provideCue: (...args) => queued(() => provideCue(...args)),
+    collect: () => queued(collectDrafts),
+    init: (guid, durable) => queued(() => init(guid, durable)),
+    put: (file,index,rate,valid,early) => queued(() => put(file,index,rate,valid,early)),
+    convert: (slot,buffer,valid) => queued(() => materialize(buffer,slot.cache,slot.id,valid)),
+    read: (slot,rate,valid = () => true,progress,pcmFile) => queued(() => read(slot,rate,valid,progress,pcmFile)),
     clear: (slot) => queued(() => clear(slot)),
   };
 })();
@@ -8627,6 +9096,10 @@ window.RefScopeBridge = connectJSFX;
     side: '<circle cx="5.4" cy="12" r="4.8"/><circle cx="18.6" cy="12" r="4.8"/>',
     play: '<path fill="currentColor" d="M6 4l13 8-13 8Z"/>',
     pause: '<path stroke-width="4" d="M8 4v16m8 0v16"/>',
+    pencil: '<path d="m4 16 11.5-11.5a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/>',
+    removeRef: '<path d="m6 6 12 12M18 6 6 18"/>',
+    syncRef: '<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"/>',
+    matchRef: '<path stroke-width="4" d="M5 14v4m7-9v9m7-14v14"/>',
     translate:
       '<g stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65">' +
       '<path d="M2 5.5h12M8 2.5v3M11.75 5.5C10.7 10.4 7.4 14 2.6 16M4.6 8.2c1.3 3 3.3 5 6.2 6.5"/>' +
@@ -8749,8 +9222,205 @@ window.RefScopeBridge = connectJSFX;
       localStorage.setItem(k, JSON.stringify(v));
     } catch {}
   };
+  // ---- Project state | durable reference slots and safe recovery ----
+  // Keep the audio itself outside RPP files. Store only bounded metadata in
+  // the JSFX bank so every FX copy can resolve its own slots independently.
+  const project = {enabled:false, guid:'', value:'', last:'', revision:0};
+  const validIndex = i => Number.isInteger(i) && i >= 0 && i < 8;
+  const inRange = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
+  const validPair = (v, lo, hi) => Array.isArray(v) && v.length === 2 &&
+    v.every(n => inRange(n,lo,hi)) && v[0] < v[1];
+  function loadView(saved) {
+    if (!saved || typeof saved !== 'object') return;
+    for (const [k, v] of Object.entries(defaults))
+      if (typeof v === 'boolean' && typeof saved[k] === 'boolean') s[k] = saved[k];
+    const choices = {
+      main:types, oscDynMetric:['loud','peak','gap'], theme:[0,1,2,3,4], skin:[0,1,2],
+      range:[30,60,90], max:[0,-10,-20,-30], slope:[0,1.5,3,4.5,6], speed:[0,1,2],
+    };
+    for (const [k, list] of Object.entries(choices)) if (list.includes(saved[k])) s[k] = saved[k];
+    for (const [k, lo, hi] of [['ref',-150,24],['scale',-24,24],['beats',.001,64]])
+      if (inRange(saved[k],lo,hi)) s[k] = saved[k];
+    for (const [k, list] of [['genre',guides.genres],['sound',guides.sounds]])
+      if (Number.isInteger(saved[k]) && inRange(saved[k],-1,list.length-1)) s[k] = saved[k];
+    if (saved.won === true) s.won = true;
+    if (Array.isArray(saved.fullSize)) s.fullSize = saved.fullSize;
+    if (Array.isArray(saved.custom) && saved.custom.length === defaults.custom.length)
+      s.custom = saved.custom.map((row,i) => Array.isArray(row) && row.length === 4 && row.every(Number.isFinite)
+        ? row : defaults.custom[i].slice());
+    const edges = saved.edges;
+    if (Array.isArray(edges) && edges.length > 0 && edges.length <= 6 &&
+        edges.every((v,i) => inRange(v,10,30000) && (!i || v > edges[i-1]))) s.edges = edges;
+    if (Number.isInteger(saved.band)) {
+      s.band = inRange(saved.band,0,s.edges.length+1) ? saved.band : 0;
+      const solo = saved.soloWindow;
+      s.soloWindow = solo?.band === s.band && validPair(solo.hz,10,30000) ? solo : null;
+    }
+  }
+  function restoreSlot(v) {
+    if (!v || !validIndex(v.cache) || !Number.isInteger(v.id) || !inRange(v.id,1,15999999)) return null;
+    const owner = v.owner || project.guid;
+    const format = v.format ?? (v.versioned === true ? 1 : 0);
+    if (!Number.isInteger(format) || format < 0 || format > 4) return null;
+    const versioned = format === 1;
+    let path;
+    if (format >= 2) {
+      if (!folder) return null;
+      try { path = files.locationFor(format,owner); } catch { return null; }
+    } else if (folder) {
+      if (typeof owner !== 'string' || !/^[0-9a-f]{32}$/.test(owner)) return null;
+      path = files.mediaPath(owner,v.cache,versioned ? v.id : 0);
+    } else path = 'idb://RefScope/preview/slot-' + (v.cache+1) + '.wav';
+    const duration = inRange(v.duration,0,86400) ? v.duration : 0;
+    const loops = Array.from({length:4},(_,i) => validPair(v.loops?.[i],0,1) ? v.loops[i] : null);
+    const sync = v.sync === true && inRange(v.offset,-86400,86400);
+    return {
+      cache:v.cache, id:v.id, owner, format, versioned, path, duration,
+      name:typeof v.name === 'string' && v.name.trim() ? v.name : 'Reference ' + (v.cache+1),
+      gain:inRange(v.gain,-24,6) ? v.gain : -10,
+      pos:clamp(Number.isFinite(v.pos) ? v.pos : 0,0,duration || 86400),
+      sync, offset:sync ? v.offset : 0, loops,
+      loop:!sync && Number.isInteger(v.loop) && loops[v.loop] ? v.loop : -1,
+    };
+  }
+
+  // ---- Project record format | schema 1 ----
+  // The playback cursor remains in the existing JSFX stream. A moving cursor
+  // must not mark the project edited or create host writes during playback.
+  function encodeReferences() {
+    const slots = s.slots.map(v => v && [
+      v.cache,v.id,v.owner || project.guid,v.format ?? +!!v.versioned,v.name,v.duration,v.gain,
+      v.sync,v.offset,v.loop,v.loops,
+    ]);
+    const view = {};
+    for (const k of ['link','tp','rms','genre','sound','line','ref','follow','range','max',
+      'slope','speed','peakLine','avg','oscDynamics','oscDynMetric','beats','scale','edges','band','soloWindow','main','pane'])
+      view[k] = s[k];
+    const record = {index:s.index,slots,view};
+    const text = JSON.stringify(record);
+    const encoder = new TextEncoder();
+    if (encoder.encode(text).length <= 4095) return text;
+    // Extremely long imported filenames can exceed the state bank. Keep the
+    // full name in the sidecar and a UTF-8 safe display name in the project.
+    for (const row of slots) {
+      if (!row) continue;
+      let short = '';
+      for (const c of row[4]) {
+        if (encoder.encode(JSON.stringify(short+c)).length > 65) break;
+        short += c;
+      }
+      row[4] = short;
+    }
+    if (encoder.encode(JSON.stringify(record)).length > 4095) {
+      // Eight long UTF-8 paths with four precise loops each can fill the
+      // bank. Twelve decimal places are below one sample at any supported rate.
+      for (const row of slots) if (row)
+        row[10] = row[10].map(pair => pair && pair.map(value => +value.toFixed(12)));
+    }
+    return JSON.stringify(record);
+  }
+  function decodeReferences(text) {
+    try {
+      const {slots,index,view} = JSON.parse(text);
+      if (!Array.isArray(slots) || slots.length !== 8 || !validIndex(index)) return null;
+      const refs = slots.map(row => {
+        if (!row) return null;
+        const [cache,id,owner,format,name,duration,gain,sync,offset,loop,loops] = row;
+        const prev = s.slots.find(v => v?.id === id && v.owner === owner);
+        return restoreSlot({cache,id,owner,format,name,duration,gain,
+          sync,offset,loop,loops,pos:prev?.pos});
+      });
+      const occupied = refs.filter(Boolean);
+      if (slots.some((row,i) => row && !refs[i]) ||
+          new Set(occupied.map(v => v.cache)).size !== occupied.length) return null;
+      loadView(view);
+      return {slots:refs,index};
+    } catch { return null; }
+  }
+
+  // ---- Host and sidecar writes | serialize independently, only keep the newest edit ----
+  let nextSession, writingSession = false, sessionFile = 'session.json';
+  async function storeSession(text) {
+    nextSession = text;
+    if (writingSession) return;
+    writingSession = true;
+    try {
+      while (nextSession) {
+        const body = nextSession;
+        nextSession = null;
+        try { await reaper.fs.writeText(folder + '/' + sessionFile,body,{overwrite:true}); }
+        catch { toast(t('Storage unavailable')); }
+      }
+    } finally { writingSession = false; }
+  }
+  async function openProjectState() {
+    try {
+      for (let i=0; i<12; i++) {
+        const snap = await fx.dataState.get('references');
+        if (snap.available && typeof snap.value === 'string') {
+          Object.assign(project,{enabled:true,revision:snap.revision,value:snap.value});
+          await fx.dataState.onChange('references',readProjectChange);
+          return;
+        }
+        await pause(70);
+      }
+    } catch (e) { console.warn(e); }
+  }
+  async function storeReferences() {
+    if (project.busy || !active || !ready || touring || !project.enabled) return;
+    project.busy = true;
+    try {
+      while (active && !touring) {
+        const value = encodeReferences();
+        if (value === project.last) return;
+        if (new TextEncoder().encode(value).length > 4095) throw Error('Storage unavailable');
+        let op = await fx.dataState.set('references',value,{expectedRevision:project.revision});
+        while (op.status === 'queued' || op.status === 'running') {
+          await pause(24);
+          if (!active) return;
+          op = await fx.operations.get(op.operationId);
+        }
+        if (op.status !== 'succeeded') throw Error('Storage unavailable');
+        const current = await fx.dataState.get('references');
+        if (!current.available || current.value !== value) throw Error('Storage unavailable');
+        project.revision = current.revision;
+        project.value = project.last = value;
+      }
+    } catch (e) {
+      if (active) toast(t('Storage unavailable'));
+      console.warn(e);
+    } finally { project.busy = false; }
+  }
+  async function readProjectChange() {
+    if (!active || !ready || project.busy || !project.enabled) return;
+    try {
+      const snap = await fx.dataState.get('references');
+      if (!snap.available || !active || project.busy || touring ||
+          (project.revision && BigInt(snap.revision) < BigInt(project.revision))) return;
+      project.revision = snap.revision;
+      if (project.value === snap.value) {
+        if (encodeReferences() !== project.last) storeReferences();
+        return;
+      }
+      const next = decodeReferences(snap.value);
+      if (!next) return;
+      if (job) cancel();
+      for (let i=0; i<8; i++) dismissImport(i);
+      Object.assign(s,next);
+      project.value = snap.value;
+      project.last = encodeReferences();
+      checkInactiveSlots();
+      await select(s.index,null,!!current());
+    } catch (e) { console.warn(e); }
+  }
+
+
   function save() {
     if (!ready || touring) return;
+    // Start the host transaction immediately for discrete edits. Only
+    // the secondary session file needs a debounce during rapid changes.
+    if (project.enabled && !document.querySelector(':active:is(input,canvas,button)'))
+      storeReferences();
     clearTimeout(persistTimer);
     persistTimer = setTimeout(persist, 100);
   }
@@ -8759,6 +9429,7 @@ window.RefScopeBridge = connectJSFX;
     if (current()?.id === readyId && readyId) current().pos = playhead;
     const data = Object.fromEntries(Object.keys(defaults).map((k) => [k, s[k]]));
     writeLocal(key, data);
+    if (project.enabled) storeReferences();
     writeLocal('RefScope.global', {
       theme: s.theme,
       light: s.light,
@@ -8773,10 +9444,7 @@ window.RefScopeBridge = connectJSFX;
       keep: s.keep,
       backA: s.backA,
     });
-    if (folder)
-      reaper.fs
-        .writeText(folder + '/session.json', JSON.stringify(data), { overwrite: true })
-        .catch(() => toast(t('Storage unavailable')));
+    if (folder) storeSession(JSON.stringify(data));
   }
   function toast(message, delay = 2400, stop) {
     const n = $('notice');
@@ -8924,7 +9592,11 @@ window.RefScopeBridge = connectJSFX;
     if (bytes.length > 1022) throw Error('Unable to read this file');
     // Signal silent B in the same block that releases the source.
     if (!slot && s.emptyB && s.ab) seek = -2;
-    const ok = await command('source', [slot?.id || 0, seek, ...bytes]);
+    // Some raw AAC readers estimate the frame count from bitrate. Supply
+    // the decoded duration when it fits alongside the unmodified path.
+    const hint = bytes.length < 1022 && /\.aac$/i.test(slot?.path) && slot.duration > 0
+      ? [-slot.duration] : [];
+    const ok = await command('source', [slot?.id || 0, seek, ...hint, ...bytes]);
     if (ok === false) throw Error('Unable to read this file');
     send();
   }
@@ -9064,7 +9736,7 @@ window.RefScopeBridge = connectJSFX;
       link: 'Link shows both signals at once.',
       theme: 'Theme',
       reveal: s.pane ? 'Close reference pane' : 'Open reference pane',
-      gain: 'Right-click gain to match loudness over five seconds.',
+      gain: t('Right-click gain to match loudness over five seconds.') + ' · ' + t('Shift + right-click for more options'),
       wave: 'Scroll to zoom, drag to pan, right-click for the whole file. Drag loop edges or the middle to edit.',
       genre: 'Genre',
       sound: 'Sound',
@@ -9123,6 +9795,12 @@ window.RefScopeBridge = connectJSFX;
       }
       const [label, fn, checked, keep] = entry,
         btn = make('button', label);
+      if (entry[4]) {
+        const mark = make('i');
+        icon(mark,entry[4]);
+        btn.className = 'ref-action';
+        btn.prepend(mark.firstElementChild);
+      }
       if (checked != null) {
         btn.classList.toggle('checked', !!checked);
         btn.append(make('span', checked ? '✓' : '○'));
@@ -9771,7 +10449,7 @@ window.RefScopeBridge = connectJSFX;
   }
   function settings(at) {
     show(at, [
-      'RefScope   0.1.3',
+      'RefScope   0.1.4',
       [t('Start tutorial'), tour],
       check('hints', 'Show help hints'),
       '-',
@@ -9802,7 +10480,7 @@ window.RefScopeBridge = connectJSFX;
         t('About'),
         () =>
           show(at, [
-            'RefScope  ·  0.1.3',
+            'RefScope  ·  0.1.4',
             'ReaWebAPI',
             t('Insert RefScope last on the master track to monitor your mix.'),
             [t('Back'), () => settings(at)],
@@ -10388,15 +11066,21 @@ window.RefScopeBridge = connectJSFX;
     return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)];
   }
   function drag(el, e, move, end = () => {}) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || e.isPrimary === false) return;
     el.setPointerCapture(e.pointerId);
-    const act = (ev) => move(...coords(el, ev), ev);
-    const done = () => {
-      el.removeEventListener('pointermove', act);
+    const act = (ev) => {
+      if (ev.pointerId === e.pointerId) move(...coords(el,ev),ev);
+    };
+    const done = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      el.removeEventListener('pointermove',act);
+      el.removeEventListener('lostpointercapture',done);
+      el.removeEventListener('pointercancel',done);
       end();
     };
-    el.addEventListener('pointermove', act);
-    el.addEventListener('lostpointercapture', done, { once: true });
+    el.addEventListener('pointermove',act);
+    el.addEventListener('lostpointercapture',done);
+    el.addEventListener('pointercancel',done);
     act(e);
   }
   const hzX = (f) => Math.log(f / 10) / Math.log(3000),
@@ -10687,12 +11371,12 @@ window.RefScopeBridge = connectJSFX;
         const syncing = id === 'slots' && i === s.index && job?.sync && job.started;
         const title = task ? t('Loading…') + ' ' + task.file.name : syncing ? t('Syncing…') : r ? (!missing && r.sync ? '⇄  ' : '') + r.name : '+';
         btn.append(make('label', i + 1), make('span', title));
-        hint(btn, r ? r.name + ' · ' + t('Right-click for options') : 'Click to load');
+        hint(btn, r ? r.name + ' · ' + t('Right-click for options') + ' · ' + t('Shift + right-click for more options') : 'Click to load');
         if (task) hint(btn, title + ' · ' + t('Right-click for options'));
         if (missing) hint(btn, r.name + ' · ' + t(missingSlots.get(r)) + ' · ' + t('Find file'));
         btn.onclick = () => {
           if (task) return browse(i);
-          if (missing && id === 'slots') return missingDialog(r);
+          if (missing) return missingDialog(r);
           if (id === 'strip') {
             if (!r) {
               s.pane = !s.pane;
@@ -10708,7 +11392,7 @@ window.RefScopeBridge = connectJSFX;
           if (!r) return browse(i);
           if (i !== s.index || !refBuffer) select(i);
         };
-        if (id === 'slots' && missing) {
+        if (missing && (id === 'slots' || i !== s.index)) {
           const mark = make('span', '▲');
           mark.className = 'missingMark';
           mark.setAttribute('aria-hidden', 'true');
@@ -10751,11 +11435,18 @@ window.RefScopeBridge = connectJSFX;
           if (!e.relatedTarget || !btn.contains(e.relatedTarget)) clearTarget();
         };
         btn.ondrop = (e) => {
+          if (nativeDropsEnabled && e.isTrusted && e.dataTransfer.files.length) {
+            clearTarget();
+            return; // Allow the host's window-level drop handler to read the real paths.
+          }
           e.stopPropagation();
           e.preventDefault();
           clearTarget();
           $('shell').classList.remove('dragging');
-          if (e.dataTransfer.files.length) return importFiles(e.dataTransfer.files, i);
+          if (e.dataTransfer.files.length) {
+            dragSlot = -1;
+            return importFiles(e.dataTransfer.files, i, missing && s.slots[i] === r ? r : null);
+          }
           if (dragSlot < 0 || dragSlot === i) return;
           [s.slots[i], s.slots[dragSlot]] = [s.slots[dragSlot], s.slots[i]];
           [slotImports[i], slotImports[dragSlot]] = [slotImports[dragSlot], slotImports[i]];
@@ -10842,20 +11533,40 @@ window.RefScopeBridge = connectJSFX;
     });
   };
   $('gain').ondblclick = () => changeGain(0);
-  $('gain').onwheel = (e) =>
-    changeGain((current()?.gain ?? -10) - Math.sign(e.deltaY) * (e.shiftKey ? 0.1 : 0.5));
-  right('gain', (e) =>
-    show(e, [
-      [t('Loudness match') + ' · 5 s', current() ? () => measure(false, true) : null],
-      numeric('Gain', current()?.gain ?? -10, -24, 6, 0.1, changeGain),
-      [t('Reset'), () => changeGain(0)],
-    ]),
-  );
+  $('gain').onwheel = (e) => {
+    if (!current() || !e.deltaY || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    changeGain(current().gain - Math.sign(e.deltaY) * (e.shiftKey ? 0.1 : 0.5));
+  };
+  // Default menus follow the hardware controls. Shift keeps direct entry
+  // and the extra RefScope actions accessible without adding visible buttons.
+  right('gain', (e) => {
+    const target = current();
+    const apply = v => { if (target && current() === target) changeGain(v); };
+    const match = target ? () => { if (current() === target) measure(false,true); } : null;
+    show(e, e.shiftKey ? [
+      [t('Loudness match') + ' · 5 s',match],
+      numeric('Gain',target?.gain ?? -10,-24,6,0.1,apply),
+      [t('Reset'),() => apply(0)],
+    ] : [[t('Loudness match'),match,null,false,'matchRef']]);
+  });
   // An async file selection may finish after the editor has closed and reopened.
   let editorVisit = 0;
   function slotMenu(e, i) {
     const ref = s.slots[i], visit = editorVisit;
+    if (ref && missingSlots.has(ref)) {
+      const recover = (fn) => () => {
+        const index = s.slots.indexOf(ref);
+        if (active && visit === editorVisit && index >= 0 && missingSlots.has(ref)) fn(index);
+      };
+      return show(e,[ref.name,
+        [t('Find file'),recover(index => browse(index,ref))],
+        [t('Replace'),recover(index => browse(index))],
+        [t('Remove'),recover(remove)],
+      ]);
+    }
     const alignment = async () => {
+      if (s.slots[i] !== ref || !active || visit !== editorVisit) return;
       if (i !== s.index) await select(i);
       // A newer selection may finish first while the file is decoding.
       if (!active || editorVisit !== visit || current() !== ref) return;
@@ -10869,6 +11580,14 @@ window.RefScopeBridge = connectJSFX;
       }
       measure(true, true);
     };
+    if (ref && !e.shiftKey) {
+      const same = () => active && editorVisit === visit && s.slots[i] === ref;
+      return show(e,[
+        [t('Rename'),() => same() && rename(i),null,false,'pencil'],
+        [t('Remove'),() => same() && remove(i),null,false,'removeRef'],
+        [t(ref.sync ? 'Unsync' : 'Sync to my mix'),() => same() && alignment(),null,false,'syncRef'],
+      ]);
+    }
     show(
       e,
       ref
@@ -10974,16 +11693,80 @@ window.RefScopeBridge = connectJSFX;
   // Store untranslated reasons by slot identity. A relink discards the old reason.
   const missingSlots = new WeakMap();
 
-  function browse(i, find = null) {
+  // Check inactive references on restore without decoding eight tracks.
+  async function checkInactiveSlots() {
+    if (!folder || !project.enabled) return;
+    for (const slot of s.slots.slice()) {
+      if (!slot || slot === current()) continue;
+      try { await files.checkLocation(slot); }
+      catch (e) {
+        if (!active || !s.slots.includes(slot) || slot === current()) continue;
+        missingSlots.set(slot,e.message === 'This file could not be decoded as audio.'
+          ? e.message : 'Unable to read this file');
+      }
+    }
+    if (active && ready && !touring) drawSlots();
+  }
+
+  // ---- Native file picker and drop routing ----
+  // REAPER mode 2 preserves multi-select. DOM File objects do not expose
+  // paths, so keep the original browser picker for older hosts.
+  async function browse(i, find = null) {
+    if (typeof reaper !== 'undefined' && reaper.native?.run && reaper.fs?.openMedia) {
+      const title = JSON.stringify(t(find ? 'Find file' : 'Load reference'));
+      const filter = 'Audio|*.wav;*.wave;*.aif;*.aiff;*.flac;*.mp3;*.m4a;*.aac;*.ogg;*.opus;*.wma;*.caf;*.wv;*.w64;*.webm|All|*.*';
+      try {
+        const result = await reaper.native.run(
+          'return GetUserFileName(' + (find ? 1 : 2) + ',' + title + ',"","' + filter + '",null,65536);'
+        );
+        if (result?.returnValue === false) return;
+        const names = result?.out?.fnOutNeedBig;
+        if (typeof names === 'string') return importFiles(names.split('|').filter(Boolean).map(files.fromPath),i,find);
+      } catch { /* Fall through when the host has no native file picker. */ }
+    }
     pickIndex = i;
     findTarget = find;
     $('pick').multiple = !find;
     $('pick').value = '';
     $('pick').click();
   }
-  // Find reconnects a missing cache. Replace explicitly starts a new track.
   on('drop', () => browse(s.index, current()));
   $('pick').onchange = (e) => importFiles(e.target.files, pickIndex, findTarget);
+
+  let nativeDropsEnabled = false;
+  const waitingDrops = new Set();
+  function dropTarget(node) {
+    const btn = node?.closest?.('#slots .slot, #strip .slot');
+    const index = btn ? Number(btn.dataset.index) : freeSlot();
+    const ref = s.slots[index];
+    return {index, find:ref && missingSlots.has(ref) ? ref : null};
+  }
+  function releaseDrop(item) {
+    clearTimeout(item.timer);
+    waitingDrops.delete(item);
+    item.files = null;
+  }
+  function receiveDrop({files:paths, x, y}) {
+    if (!Array.isArray(paths) || !paths.length) return;
+    const item = Array.from(waitingDrops).find(v => Math.abs(v.x-x) < 2 && Math.abs(v.y-y) < 2);
+    const target = item || dropTarget(document.elementFromPoint(x,y));
+    if (item) {
+      const expired = !item.files;
+      releaseDrop(item);
+      if (expired) return;
+    }
+    $('shell').classList.remove('dragging');
+    document.querySelectorAll('.slot.fileDrop').forEach(el => el.classList.remove('over','fileDrop'));
+    dragSlot = -1;
+    importFiles(paths.map(files.fromPath),target.index,target.find);
+  }
+  async function registerNativeDrops() {
+    if (!window.reaper?.events?.on || !reaper.fs?.openMedia) return;
+    try {
+      await reaper.events.on('native-drop',receiveDrop);
+      nativeDropsEnabled = true;
+    } catch { /* Keep DOM import on hosts without native drops. */ }
+  }
   document.ondragover = (e) => {
     e.preventDefault();
     if (dragSlot < 0) $('shell').classList.add('dragging');
@@ -10994,11 +11777,18 @@ window.RefScopeBridge = connectJSFX;
   document.ondrop = (e) => {
     e.preventDefault();
     $('shell').classList.remove('dragging');
-    if (e.dataTransfer.files.length)
-      importFiles(
-        e.dataTransfer.files,
-        freeSlot(),
-      );
+    if (!e.dataTransfer.files.length) return;
+    if (!nativeDropsEnabled || !e.isTrusted) return importFiles(e.dataTransfer.files,freeSlot());
+    // WebView2 sends the same trusted drop to the window's native listener.
+    // Preserve File objects only until it supplies the absolute paths.
+    const item = { ...dropTarget(e.target), x:e.clientX, y:e.clientY, files:Array.from(e.dataTransfer.files) };
+    waitingDrops.add(item);
+    item.timer = setTimeout(() => {
+      const list = item.files;
+      item.files = null;
+      item.timer = setTimeout(() => releaseDrop(item),5000);
+      if (active && list) importFiles(list,item.index,item.find);
+    },1500);
   };
   async function importFiles(list, i, find = null) {
     if (!ready || (find && s.slots[i] !== find)) return;
@@ -11030,9 +11820,12 @@ window.RefScopeBridge = connectJSFX;
       if (!valid()) continue;
       toast(t('Loading…') + '  ' + file.name, 0);
       try {
-        const result = await files.put(file, index, rate, valid);
+        // Validate replacements before retiring the previous take.
+        const result = await files.put(file,index,rate,valid,first && !prev && !find && !!stream);
         if (!result) continue;
-        const { buffer, ...data } = result;
+        const { buffer, failure, ...data } = result;
+        // A failed replacement must never displace a good take.
+        if (failure && prev) throw Error(failure);
         // Follow a moved reservation. Deletion or replacement revokes it.
         // files.clear checks path ownership again inside the cache queue.
         const reserved = slotImports.indexOf(task);
@@ -11050,6 +11843,7 @@ window.RefScopeBridge = connectJSFX;
           ...prev,
           ...data,
           name: prev.name || data.name,
+          duration: buffer.duration,
           // Keep loop points in seconds if the previous duration is known.
           // Older projects store normalized ranges only.
           loops: prev.duration > 0 && prev.duration !== buffer.duration
@@ -11068,7 +11862,7 @@ window.RefScopeBridge = connectJSFX;
         } : {
           ...data,
           cache: index,
-          duration: buffer.duration,
+          duration: buffer?.duration || 0,
           gain: prev?.gain ?? -10,
           loops: prev?.loops || Array(4).fill(null),
           loop: -1,
@@ -11077,9 +11871,10 @@ window.RefScopeBridge = connectJSFX;
           pos: 0,
         };
         $('notice').hidden = true;
+        if (failure) missingSlots.set(s.slots[i],failure);
         if (first) {
           first = false;
-          await select(i, buffer, false, !!find);
+          await select(i, buffer, false, !!find, failure);
         }
       } catch (e) {
         if (valid()) {
@@ -11095,12 +11890,13 @@ window.RefScopeBridge = connectJSFX;
       }
     }
   }
-  async function select(i, buffer, resume = false, relink = false) {
+  async function select(i, buffer, resume = false, relink = false, failure = null) {
     s.seekPreview = null;
     const seq = ++selectSeq;
     s.emptyB = !!(s.emptyB && s.ab && !s.slots.some(Boolean));
     if (job) cancel();
-    if (s.index !== i && current()) current().pos = playhead;
+    if (s.index !== i && current() && readyId === current().id) current().pos = playhead;
+    const release = s.hasB || !buffer?.pending;
     s.index = i;
     manual = 0;
     s.hasB = false;
@@ -11118,7 +11914,7 @@ window.RefScopeBridge = connectJSFX;
       if (!resume) await source();
       return;
     }
-    if (!resume && fx && stream) {
+    if (!resume && release && fx && stream) {
       try {
         await source(0, null);
       } catch (e) {
@@ -11127,20 +11923,70 @@ window.RefScopeBridge = connectJSFX;
       if (seq !== selectSeq) return;
     }
     try {
-      if (!buffer) {
+      if (failure) throw Error(failure);
+      const valid = () => seq === selectSeq && slot === current();
+      let started = false;
+      if (!buffer && stream) buffer = await files.prepare?.(slot);
+      if (!valid()) return;
+      if (!buffer || buffer.pending) {
         toast(t('Loading…'), 0);
-        buffer = await files.read(slot);
+        if (buffer?.pending) {
+          // The JSFX reader can audition the first block immediately.
+          // Decoding and waveform work must not reset its live cursor.
+          try {
+            await source(resume ? -1 : playhead);
+            if (!valid()) return;
+            started = !!stream && active;
+          } catch (e) {
+            if (e.message !== 'Unable to read this file') throw e;
+          }
+          if (started) {
+            slot.duration = buffer.duration;
+            refBuffer = buffer;
+            s.hasB = true;
+            missingSlots.delete(slot);
+            update();
+          }
+        }
+        const requested = buffer?.sampleRate || rate, pcmFile = buffer?.pcmFile;
+        buffer = null;
+        // Preserve the chunked path on project reload even without a
+        // metadata reply. Replacing a slot invalidates its in-flight work.
+        buffer = await files.read(slot,requested,valid,started || slot.format>=3 ? (audio,a,b,part) => {
+          if (valid()) extendPeaks(audio,a,b,part);
+        } : undefined,pcmFile);
       }
-      if (seq !== selectSeq) return;
+      if (!valid()) return;
+      if (buffer?.sampleRate && buffer.sampleRate!==rate && stream && A.frames>0) {
+        // A device change may have landed while decoding an older cache.
+        return select(i,null,true);
+      }
       if (!buffer) throw Error('Unable to read this file');
       missingSlots.delete(slot);
       slot.duration = buffer.duration;
       refBuffer = buffer;
-      overview = peaks(buffer);
+      if (!buffer.index && overview?.filled !== buffer.length) overview = peaks(buffer);
       $('notice').hidden = true;
       s.hasB = true;
       if (!fx) readyId = slot.id;
-      await source(resume ? -1 : playhead);
+      try {
+        if (!started) await source(resume ? -1 : playhead);
+      } catch (e) {
+        // Web Audio can decode some files that the local JSFX reader cannot
+        // open (channel layout, decoder or frame limit). Convert only then.
+        const valid = () => seq === selectSeq && current() === slot;
+        if (!valid() || buffer.index || ![3,4].includes(slot.format) || e.message !== 'Unable to read this file') throw e;
+        const copy = await files.convert(slot,buffer,valid);
+        if (!valid()) return;
+        await source(playhead,{...slot,...copy});
+        if (!valid()) return;
+        Object.assign(slot,copy);
+        missingSlots.delete(slot);
+        s.hasB = true;
+        refBuffer = buffer;
+        overview = peaks(buffer);
+        $('notice').hidden = true;
+      }
     } catch (e) {
       if (seq === selectSeq) {
         refBuffer = null;
@@ -11149,7 +11995,7 @@ window.RefScopeBridge = connectJSFX;
         source(0, null).catch(error);
         const reason = !buffer && e?.message === 'This file could not be decoded as audio.'
           ? e.message : 'Unable to read this file';
-        if (!buffer) missingSlots.set(slot, reason);
+        if (!buffer || e?.message === 'Unable to read this file') missingSlots.set(slot, reason);
         toast(t(reason) + ' · ' + t('Find file'));
         console.warn(e);
       }
@@ -11184,6 +12030,27 @@ window.RefScopeBridge = connectJSFX;
   }
   // A new reference always starts at full width. Cache stereo peaks for wide
   // views, then switch to the actual samples when zooming into a short section.
+  // ---- Incremental waveform during host-rate import ----
+  function extendPeaks(audio,from,to,part) {
+    const left = audio.index ? null : audio.getChannelData(0);
+    const right = audio.index ? null : audio.getChannelData(1);
+    const offset = part ? from : 0;
+    const a = part ? part.getChannelData(0) : left, b = part ? part.getChannelData(1) : right;
+    if (!overview || from === 0) {
+      const block = Math.ceil(audio.length / 262144);
+      overview = {start:0, span:1, last:null, dragging:false, block, left, right,length:audio.length,
+        data:new Float32Array(Math.ceil(audio.length/block))};
+    }
+    const view = overview, {block,data} = view;
+    for (let i=from; i<to;) {
+      const bin = Math.floor(i/block), end = Math.min(to,(bin+1)*block);
+      let amp = data[bin];
+      for (; i<end; i++) amp = Math.max(amp,Math.abs(a[i-offset]),Math.abs(b[i-offset]));
+      data[bin] = amp;
+    }
+    view.filled = to;
+    view.cols = null;
+  }
   function peaks(audio) {
     const left = audio.getChannelData(0),
       right = audio.getChannelData(1);
@@ -11201,13 +12068,13 @@ window.RefScopeBridge = connectJSFX;
     const { start, span, data, block, left, right } = view;
     if (view.cachedStart === start && view.cachedSpan === span && view.cols?.length === w) return view.cols;
     const cols = new Float32Array(w),
-      begin = start * left.length,
-      step = (span * left.length) / w;
+      begin = start * (view.length ?? left.length),
+      step = (span * (view.length ?? left.length)) / w;
     for (let i = 0; i < w; i++) {
       const from = begin + i * step,
         to = from + step;
       let amp = 0;
-      if (step >= block * 2) {
+      if (!left || step >= block * 2) {
         const end = Math.min(data.length, Math.ceil(to / block));
         for (let j = Math.floor(from / block); j < end; j++) amp = Math.max(amp, data[j]);
       } else {
@@ -11573,7 +12440,9 @@ window.RefScopeBridge = connectJSFX;
   }
   function capture(a, b, time, counter) {
     const m = job;
-    if (!m || m.busy || !playing || readyId !== current()?.id) return;
+    if (!m || m.busy || !playing || readyId !== current()?.id || (m.sync && refBuffer?.pending)) return;
+    if (!Number.isFinite(time) || !Number.isInteger(counter) || counter < 0 || counter >= 16777216 ||
+        !a.length || a.length % 2 || (!m.sync && b.length !== a.length)) return;
     if (!m.started) {
       m.started = true;
       if ($('waitForPlay').open) $('waitForPlay').close();
@@ -11621,7 +12490,8 @@ window.RefScopeBridge = connectJSFX;
     if (m.n === m.a.length) {
       m.busy = true;
       finishMeasure(m).catch((e) => {
-        if (job === m) cancel();
+        if (job !== m) return;
+        cancel();
         error(e);
       });
     }
@@ -11640,13 +12510,15 @@ window.RefScopeBridge = connectJSFX;
         return;
       }
       const slot = current();
-      slot.offset = found - m.start;
+      // A float host timestamp may differ from a sample boundary by a
+      // fraction of a sample. Use the same integer grid as JSFX playback.
+      slot.offset = (Math.round(found * rate) - Math.round(m.start * rate)) / rate;
       slot.sync = true;
       slot.loop = -1;
       manual = 0;
       cancel();
       update();
-      toast(t('Reference synced') + '  ' + slot.offset.toFixed(3) + ' s');
+      toast(t('Reference synced') + '  ' + (Math.abs(slot.offset)<.0005 ? 0 : slot.offset).toFixed(3) + ' s');
     } else {
       const a = loudness(m.a, rate),
         b = loudness(m.b, rate);
@@ -11662,12 +12534,50 @@ window.RefScopeBridge = connectJSFX;
   // pairs and two full-band mono values. Measurement frames carry unfiltered
   // stereo A/B and the other scope, with the audible scope taken from output.
 
+  // ---- Distant seek assistance ----
+  // A sequential decoder may still be skipping earlier blocks. Feed
+  // only the missing interval and stop as soon as it is resident.
+  let interruptedReference = null;
+  let cueTask = false, cueSlot = null, cueEnd = 0, cueRetry = 0;
+  function assistSeek(audio,slot,time,assisted) {
+    if (cueTask || !audio || audio.pending || !active || !stream ||
+        !files.provideCue || audio.sampleRate !== rate || audio.duration < 12 ||
+        time<0 || time>=audio.duration || performance.now()<cueRetry) return;
+    const at = Math.floor(time*rate);
+    if (slot!==cueSlot || !assisted) cueEnd=0;
+    if (cueEnd-at>Math.min(rate,90000)) return;
+    const start = cueEnd>at ? cueEnd : Math.max(0,at-Math.floor(rate*.04));
+    const end = Math.min(audio.length,start+Math.min(196608,rate*3));
+    if (end<=start) return;
+    const valid = () => active && !!stream && slot===current() && refBuffer===audio;
+    cueTask=true;
+    files.provideCue(audio,start,end,valid,bytes => command('cue',[slot.id,start,...bytes]))
+      .then(ok => {
+        if (ok && valid()) { cueSlot=slot;cueEnd=end; }
+        else cueRetry=performance.now()+250;
+      })
+      .catch(() => { cueRetry=performance.now()+1500; })
+      .finally(() => { cueTask=false; });
+  }
   // ---- Audio stream and transport ----
   function packet(p) {
     const data = p.data;
     if (data.length !== 4096 || data[0] < 8000) return;
+    if (data[5]>0 && data[5]===current()?.id && (data[6]===0 || data[6]===3)) {
+      const slot=current(), cursor=slot.sync && (data[2]&1) ? data[3]+slot.offset : data[4];
+      assistSeek(refBuffer,slot,cursor,data[6]===3);
+      if (data[6]===3) data[6]=1;
+    }
     if (rate !== data[0]) {
       rate = data[0];
+      // Keep project playback, waveform and matching on one sample grid.
+      if (current() && refBuffer && refBuffer.sampleRate !== rate) {
+        const slot = current(), expected = rate;
+        queueMicrotask(() => {
+          if (active && ready && current() === slot && rate === expected && refBuffer && refBuffer.sampleRate !== rate)
+            select(s.index,null,true);
+        });
+      }
       A = new Analyzer(rate);
       B = new Analyzer(rate);
       M = new Analyzer(rate, true);
@@ -11733,6 +12643,14 @@ window.RefScopeBridge = connectJSFX;
       // after a measurement was requested, including while waiting for play.
       if (data[6] < 0 && (job || lastReady !== data[6])) {
         if (job) cancel();
+        if (s.hasB && refBuffer) {
+          missingSlots.set(slot,'Unable to read this file');
+          s.hasB = false;
+          refBuffer = overview = null;
+          manual = 0;
+          if (s.ab) toggleAB(0);
+          update();
+        }
         toast(t('Unable to read this file'));
       }
       lastReady = data[6];
@@ -12026,11 +12944,14 @@ window.RefScopeBridge = connectJSFX;
         if (stream === live) stream = null;
       });
       live.on('error', (e) => console.warn(e));
-      if (refBuffer) {
+      if (interruptedReference && interruptedReference===current() && refBuffer?.pending) {
+        interruptedReference=null;
+        await select(s.index,null,true);
+      } else if (refBuffer) {
         await source(-1);
         if (job?.sync && !job.busy) send();
       }
-      else if (!current()) {
+      else if (!current() && (!fx.dataState || project.enabled)) {
         s.emptyB = false;
         await source(0);
         if (s.ab) toggleAB(0);
@@ -12154,36 +13075,81 @@ window.RefScopeBridge = connectJSFX;
         session = JSON.parse(await reaper.fs.readText(folder + '/session.json'));
       } catch {}
     }
-    Object.assign(s, readLocal('RefScope.global') || {}, session || readLocal(key) || {});
+    // Never let a truncated or obsolete sidecar overwrite transient host flags.
+    const local = readLocal(key);
+    loadView(readLocal('RefScope.global'));
+    loadView(session || local);
+    project.guid = guid;
+    if (fx?.dataState) await openProjectState();
+    // Legacy projects have no embedded slot table. Their last
+    // session.json is the only record of inactive slots, names and loops.
+    // Keep that snapshot intact even after the upgraded FX is emptied.
+    if (folder && fx?.dataState && Array.isArray(session?.slots) &&
+        session.slots.some(v => v && !v.versioned && !v.format)) {
+      sessionFile = 'session-v2.json';
+      if (project.value) {
+        try {
+          session = JSON.parse(await reaper.fs.readText(folder + '/' + sessionFile));
+          loadView(session);
+        } catch { /* First open after migration. */ }
+      }
+    }
+    await files.init(guid, !!fx?.dataState);
+    if (fx) files.setPreviewReader({
+      describe: args => command('describe',args),
+      open: () => fx.streams.open('decode'),
+      send: args => command('preview',args)
+    });
+    files.collect().catch(() => {});
+    const prior = Array.isArray(session?.slots) && session.slots.length === 8 ? session : local;
+    const restored = project.value && decodeReferences(project.value);
+    if (restored) {
+      for (const slot of restored.slots) {
+        if (!slot) continue;
+        const cached = Array.isArray(prior?.slots) && prior.slots.find(v => v?.id === slot.id &&
+          v.cache === slot.cache && (v.owner || guid) === slot.owner);
+        if (cached && inRange(cached.pos,0,slot.duration)) slot.pos = cached.pos;
+        if (cached && typeof cached.name === 'string' && cached.name.startsWith(slot.name) &&
+            new TextEncoder().encode(cached.name).length > 63) slot.name = cached.name;
+      }
+      Object.assign(s,restored);
+    } else {
+      s.slots = Array.from({length:8},(_, i) => restoreSlot(prior?.slots?.[i]));
+      const used = new Set();
+      for (const [i,slot] of s.slots.entries()) {
+        if (!slot) continue;
+        if (used.has(slot.cache)) s.slots[i] = null;
+        else used.add(slot.cache);
+      }
+      s.index = validIndex(prior?.index) ? prior.index : Math.max(0,s.slots.findIndex(Boolean));
+    }
+    if (project.enabled) {
+      // Adopt legacy references once. Empty new instances stay clean.
+      project.last = !project.value && s.slots.some(Boolean) ? '' : encodeReferences();
+    }
     syncPlaybackPrefs();
-    s.pane = false;
+    if (s.compact) s.pane = false;
     if (!Array.isArray(s.slots) || s.slots.length !== 8) s.slots = Array(8).fill(null);
     if (!['loud','peak','gap'].includes(s.oscDynMetric)) s.oscDynMetric = 'loud';
     if (!types.includes(s.main)) s.main = 'spectrum';
     if (!Array.isArray(s.fullSize) || s.fullSize.length !== 2 ||
         !s.fullSize.every((v) => Number.isInteger(v) && v >= 100 && v <= 8192))
       s.fullSize = [1360, 800];
-    // Rebase this instance's own cache when the REAPER resource directory moves.
-    if (folder)
-      for (const slot of s.slots) {
-        if (!slot || !Number.isInteger(slot.cache) || slot.cache < 0 || slot.cache > 7) continue;
-        const file = 'slot-' + (slot.cache + 1) + '.wav',
-          path = String(slot.path).replaceAll('\\', '/');
-        if (path.endsWith('/Data/RefScope/' + guid + '/' + file))
-          slot.path = (folder + '/' + file).replaceAll('/', folder.includes('\\') ? '\\' : '/');
-      }
-    await files.init(guid);
     if (fx) {
       paramChange(fx.params.snapshot);
       await fx.params.onChange(paramChange);
       await fx.onVisibilityChange((visible) => {
         active = visible;
         if (!visible) {
+          if (typeof waitingDrops !== 'undefined') waitingDrops.forEach(releaseDrop);
           delete s.abWrite;
           editorVisit++;
+          if (refBuffer?.pending) {
+            interruptedReference=current();
+            ++selectSeq;
+          }
           s.expanded = false;
           persist();
-          s.pane = false;
           manual = 0;
           stream = null;
           if ($('missingFile')?.open) $('missingFile').close();
@@ -12199,6 +13165,7 @@ window.RefScopeBridge = connectJSFX;
           hideMenu();
         } else {
           syncPlaybackPrefs();
+          if (project.enabled) readProjectChange();
           update();
           paramChange(fx.params.snapshot);
           connectStream();
@@ -12206,11 +13173,36 @@ window.RefScopeBridge = connectJSFX;
       });
       await fx.onCapabilitiesChange(connectStream);
       setInterval(connectStream, 1250);
+      // Opening an offline project may precede the first scheduled DSP block.
+      // Never send an empty editor to the host before checking its saved state.
+      if (fx.dataState && !project.enabled) {
+        const retry = setInterval(async () => {
+          if (!active || !ready || project.opening || project.enabled) return;
+          project.opening = true;
+          try {
+            const before = encodeReferences();
+            await openProjectState();
+            if (!project.enabled) return;
+            clearInterval(retry);
+            const stored = project.value;
+            project.last = before;
+            if (stored) {
+              project.value = '';
+              await readProjectChange();
+            } else if (s.slots.some(Boolean)) {
+              project.last = '';
+              storeReferences();
+            }
+          } finally { project.opening = false; }
+        },2500);
+      }
     }
+    await registerNativeDrops();
     ready = true;
     update();
     if (s.compact) sizeController();
     await connectStream();
+    checkInactiveSlots();
     if (current()) await select(s.index, null, true);
     if (!readLocal('RefScope.toured')) tour();
   }
@@ -12218,7 +13210,10 @@ window.RefScopeBridge = connectJSFX;
     refreshMeasurements.last = -1;
     comparisonCard.style.transform = '';
   });
-  window.addEventListener('pagehide', persist);
+  window.addEventListener('pagehide', () => {
+    waitingDrops.forEach(releaseDrop);
+    persist();
+  });
   boot().catch((e) => {
     error(e);
     console.error(e);

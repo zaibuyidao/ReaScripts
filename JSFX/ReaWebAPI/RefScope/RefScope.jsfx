@@ -1,5 +1,5 @@
 desc:RefScope (ReaWebAPI)
-version: 0.1.3
+version: 0.1.4
 tags: analyzer reference AB meter
 author: zaibuyidao
 provides:
@@ -22,9 +22,11 @@ out_pin:Right
 @init
 ext_noinit=1; ext_tail_size=-1;
 reaweb_jsfx_init(0,65536);
+// Project reference metadata. The two UTF-8 banks do not overlap the
+// monitor FIFO, filters, or PCM storage. Empty text denotes a legacy project.
+reaweb_jsfx_state(0,16384,24576,1,4096,1,0)==1 ? 16384[0]=0;
 // [196608,262144) PCM FIFO, 8192 reply, [10000,10072) filter states, [65536,98304) SDK.
-// Only the selected file is resident. Longer references pack two signed
-// 24-bit samples into each double, leaving headroom for the loader.
+// [32768,32784) Frame tags, exclusive end positions and eviction order.
 // Four intact stereo blocks for display recovery, outside the SDK region.
 // [110592,114672) lossless history for identical left/right channels.
 dual_base=110592; dual_count=0;
@@ -34,6 +36,9 @@ predict_base=114672; predict_count=0;
 burst_base=118512; burst_count=0; burst_until=0;
 history_base=98304; history_count=0; waiting=0; next_display=0;
 pcm=262144; temp=131072; cap=__memtop()-pcm-4;
+tags=32768; ends=32772; ages=32776; begins=32780;
+bank_frames=floor((cap-786432)/8192)*1024;
+cue_base=pcm+bank_frames*8;
 gain_db=-10; gain=10^(gain_db/20); listen=0; loop_hi=1; filt_lo=10; filt_hi=30000;
 // Linear amplitude ramps are independent of frequency smoothing.
 // Retargeting a running ramp starts from the last audible sample.
@@ -183,36 +188,241 @@ function flush_packet() local(addr,skip,candidate,depth) (
     );
   );
 );
-function stop_load() (
-  loading ? file_close(fd);
-  loading=0; frames=0; loaded=0; fault=0; ready=0;
+// ---- Host-rate reader and bounded reference windows ----
+// All cursors (including loop boundaries) use host frames. Four banks
+// hold interleaved stereo. A tag is published only for its decoded prefix.
+// Keep the beginning available across evictions so the song can wrap.
+function close_reader() (
+  reader_open ? file_close(fd);
+  reader_open=0;
 );
-function open_ref() local(ch,rate,n) (
+function stop_load() (
+  close_reader();
+  loading=0; frames=loaded=fault=ready=0;
+  memset(tags,-1,4); memset(ends,0,4);
+  cue_a_end=cue_b_end=assisted=sample_end=page_count=0;
+);
+function inspect_ref(handle) local(ch,rate,n) (
+  ch='rqsr'; rate=srate;
+  file_riff(handle,ch,rate);
+  n=file_avail(handle);
+  probe_channels=ch; probe_rate=rate;
+  probe_frames=ch>0 ? floor(n/ch) : 0;
+  ch>=1 && ch<=32 && rate==srate && probe_frames>=2;
+);
+function open_ref() (
   stop_load();
   strlen(#path)>0 ? (
     fd=file_open(#path);
     fd<0 ? fault=1 : (
-      file_riff(fd,ch,rate); n=file_avail(fd);
-      ch!=2 || rate<8000 || n<4 || n>cap*2 ? (fault=2; file_close(fd);) : (
-        frames=floor(n/2); file_rate=rate; packed=frames*2>cap; loading=1;
-      );
+      reader_open=1;
+      inspect_ref(fd) ? (
+        file_channels=probe_channels; frames=probe_frames; file_rate=probe_rate;
+        aac_limit>0 ? frames=min(frames,max(2,floor(aac_limit*srate+0.5)));
+        page_count=ceil(frames/bank_frames);
+        cursor_frame=0; loading=1;
+      ) : (close_reader();fault=2;);
     );
   );
 );
-function pack_lr(l,r) (
-  floor(min(16777215,max(0,l*8388608+8388608.5)))*16777216+
-  floor(min(16777215,max(0,r*8388608+8388608.5)));
+function find_bank(tag) (
+  tags[0]==tag ? 0 : tags[1]==tag ? 1 : tags[2]==tag ? 2 : tags[3]==tag ? 3 : -1;
 );
-function load_block() local(size,m,i,k,j) (
-  size=min(frames-loaded,packed ? 16384 : 65536);
-  m=file_mem(fd,packed ? temp : pcm+loaded*2,size*2);
-  m!=size*2 ? (stop_load(); fault=1;) : (
-    packed ? (
-      i=0; j=loaded;
-      loop(size,pcm[j]=pack_lr(temp[i],temp[i+1]);i+=2;j+=1;);
+function claim_bank(tag,protect,loop_tag) local(i,b) (
+  b=find_bank(tag);
+  b<0 ? (
+    b=0;
+    tag>0 ? (
+      i=1;
+      loop(3,
+        i!=protect && tags[i]!=loop_tag && (!b || tags[i]<0 || ages[i]<ages[b]) ? b=i;
+        i+=1;
+      );
     );
-    loaded+=size;
-    loaded>=frames ? (file_close(fd); loading=0; ready=1;);
+    tags[b]=tag; begins[b]=ends[b]=tag*bank_frames;
+  );
+  bank_clock+=1; ages[b]=bank_clock;
+  b;
+);
+function fetch_bank(b,at) local(base,goal,n,samples,dst,m,k,j,i,t) (
+  base=tags[b]*bank_frames;
+  // A cold seek need not store the skipped prefix. Tag the new span
+  // explicitly so an earlier, evicted seek can never expose stale PCM.
+  at<begins[b] || at-ends[b]>max(srate,65536) ? (
+    begins[b]=ends[b]=max(base,at-floor(srate*0.25));
+  );
+  goal=ends[b];
+  // The JSFX file API is sequential. Reopen for a backward miss, then
+  // skip in bounded chunks. Never scan a whole track in one callback.
+  !reader_open || cursor_frame>goal ? (
+    close_reader(); fd=file_open(#path);
+    fd<0 ? fault=1 : (
+      reader_open=1; cursor_frame=0;
+      !inspect_ref(fd) || probe_channels!=file_channels || probe_frames<frames ? fault=2;
+    );
+  );
+  !fault && cursor_frame<goal ? (
+    t=time_precise(); i=0;
+    while (
+      n=min(goal-cursor_frame,floor(65536/file_channels));
+      samples=n*file_channels;
+      file_mem(fd,temp,samples)==samples ? cursor_frame+=n : fault=1;
+      i+=1;
+      !fault && cursor_frame<goal && i<24 && time_precise()-t<min(0.0028,0.15*samplesblock/srate);
+    );
+  );
+  !fault && cursor_frame==goal ? (
+    n=min(min(base+bank_frames,frames)-goal,floor(65536/file_channels));
+    dst=pcm+2*(b*bank_frames+goal-base);
+    samples=n*file_channels;
+    m=file_mem(fd,file_channels==2 ? dst : temp,samples);
+    m!=samples ? fault=1 : (
+      file_channels!=2 ? (
+        i=0; j=dst; k=file_channels>1;
+        loop(n, j[0]=temp[i]; j[1]=temp[i+k]; i+=file_channels; j+=2;);
+      );
+      cursor_frame+=n; ends[b]=cursor_frame;
+      loaded=max(loaded,cursor_frame);
+      cursor_frame>=frames ? close_reader();
+    );
+  );
+  fault ? (close_reader();ready=loading=0;);
+);
+// ---- Short audition bridge for distant seeks ----
+// The normal reader remains sequential and owns the saved source. Two
+// bounded, volatile stereo slices can cover a cold seek until it catches
+// up. Never serialize a slice, its handle or its temporary pathname.
+function cue_at(frame) (
+  frame>=cue_a && frame<cue_a_end ? 1 :
+  frame>=cue_b && frame<cue_b_end ? 2 : 0;
+);
+function read_cue() local(first,h,i,n,base,side) (
+  8192[0]=0;
+  first=reaweb_jsfx_value(2);
+  key && key==reaweb_jsfx_value(1) && !fault && (!ready || assisted) && first>=0 && first<frames ? (
+    strcpy(#cue_path,""); i=0;
+    loop(reaweb_jsfx_value(0)-2,
+      str_setchar(#cue_path,i,reaweb_jsfx_value(i+3)); i+=1;
+    );
+    h=file_open(#cue_path);
+    h>=0 ? (
+      inspect_ref(h) && probe_channels==2 && probe_frames<=196608 ? (
+        side=cue_at(wanted_frame)==1 ? 2 : 1;
+        base=side==1 ? cue_base : cue_base+393216;
+        n=min(frames-first,probe_frames);
+        // Invalidate before the read. Even a short read cannot expose old PCM.
+        side==1 ? cue_a_end=0 : cue_b_end=0;
+        file_mem(h,base,n*2)==n*2 ? (
+          side==1 ? (cue_a=first;cue_a_end=first+n;) : (cue_b=first;cue_b_end=first+n;);
+          8192[0]=1;
+        );
+      );
+      file_close(h);
+    );
+  );
+  reaweb_jsfx_reply(0,8192,1);
+);
+function load_block() local(at,lo,hi,tag,b,edge,next_tag,next_bank,goal,anchor,need,playing_now,wrapped) (
+  playing_now=play_state&1;
+  lo=max(0,floor(loop_lo*frames)); hi=min(frames,floor(loop_hi*frames));
+  synced || hi<=lo || (loop_lo==0 && loop_hi==1) ? (lo=0;hi=frames;);
+  at=floor(pos);
+  synced && playing_now ? at=floor(play_position*srate+0.5)+sign(offset)*floor(abs(offset)*srate+0.5);
+  !synced && (at<lo || at>=hi || ((lo || hi!=frames || loop_hi==2) && playing_now && !host_was_playing)) ?
+    at=lo;
+  at=min(hi-1,max(lo,at));
+  tag=floor(at/bank_frames); anchor=floor(lo/bank_frames);
+  b=claim_bank(tag,-1,anchor);
+  edge=min(hi,(tag+1)*bank_frames);
+  need=min(edge,at+samplesblock);
+  goal=min(edge,at+max(4*samplesblock,4*srate));
+  (at<begins[b] || ends[b]<goal) ? fetch_bank(b,at);
+  ready=!fault && begins[b]<=at && ends[b]>=need;
+  // Fill the next bank before a boundary, including a nonzero loop start.
+  !fault && ends[b]>=edge && edge-at<=max(4*samplesblock,4*srate) ? (
+    wrapped=edge==hi; next_tag=wrapped ? anchor : tag+1;
+    next_tag!=tag && !(wrapped && synced) ? (
+      next_bank=claim_bank(next_tag,b,anchor);
+      goal=wrapped ? lo : edge;
+      (goal<begins[next_bank] || ends[next_bank]<min(min(hi,(next_tag+1)*bank_frames),goal+max(4*samplesblock,4*srate))) ?
+        fetch_bank(next_bank,goal);
+      edge-at<samplesblock && (goal<begins[next_bank] || ends[next_bank]<min(hi,goal+samplesblock-(edge-at))) ? ready=0;
+    );
+  );
+  wanted_frame=at;
+  assisted=!fault && !ready && cue_at(at) && cue_at(min(at+samplesblock-1,hi-1));
+  assisted ? ready=1;
+  fault ? ready=0;
+  loading=!ready && !fault;
+  sample_end=0;
+);
+// ---- Probe a new reference without disturbing the playing file ----
+function describe_ref() local(i,handle) (
+  8192[0]=0; strcpy(#probe_path,""); i=0;
+  loop(reaweb_jsfx_value(0),str_setchar(#probe_path,i,reaweb_jsfx_value(i+1));i+=1;);
+  handle=file_open(#probe_path);
+  handle>=0 ? (
+    inspect_ref(handle) && probe_frames<=2147483647 ? (
+      8192[0]=2; 8192[1]=probe_frames; 8192[2]=probe_rate;
+    );
+    file_close(handle);
+  );
+  reaweb_jsfx_reply(0,8192,8192[0]+1);
+);
+// ---- Native preview for files the WebView cannot decode ----
+// The auxiliary handle retains unaccepted packets outside loader scratch.
+function close_preview() (
+  preview_open ? file_close(preview_fd);
+  preview_open=0; preview_count=0;
+);
+function read_preview() local(token,offset,i) (
+  token=reaweb_jsfx_value(1); offset=reaweb_jsfx_value(2);
+  offset<0 ? (preview_id==token ? close_preview();) : (
+    close_preview();
+    strcpy(#preview_path,""); i=0;
+    loop(reaweb_jsfx_value(0)-2,
+      str_setchar(#preview_path,i,reaweb_jsfx_value(i+3)); i+=1;
+    );
+    preview_fd=file_open(#preview_path);
+    preview_fd>=0 ? (
+      preview_open=1; preview_id=token; preview_offset=offset;
+      inspect_ref(preview_fd) && probe_frames<=134217728 && offset<probe_frames ? (
+        preview_channels=probe_channels; preview_rate=probe_rate; preview_frames=probe_frames;
+        preview_skip=offset; preview_timeout=5*srate;
+      ) : close_preview();
+    );
+  );
+  8192[0]=preview_open; reaweb_jsfx_reply(0,8192,1);
+);
+function send_preview() local(n,i,count,k,step,p,out) (
+  out=122880; // [122880,126976), after the monitor history
+  step=preview_channels;
+  preview_timeout-=samplesblock;
+  preview_timeout<=0 ? close_preview() : reaweb_jsfx_stream_active(1) ? (
+    preview_skip>0 ? (
+      // A gap in delivery restarts from the first unreceived frame.
+      n=min(preview_skip,floor(65536/step));
+      file_mem(preview_fd,temp,n*step)==n*step ? (
+        preview_skip-=n; preview_timeout=5*srate;
+      ) : close_preview();
+    ) : (
+      !preview_count ? (
+        count=min(2045,preview_frames-preview_offset);
+        file_mem(preview_fd,temp,count*step)==count*step ? (
+          // Split large frame numbers into exact float32 words.
+          out[0]=preview_id; out[1]=preview_rate;
+          out[2]=floor(preview_frames/65536); out[3]=preview_frames%65536;
+          out[4]=floor(preview_offset/65536); out[5]=preview_offset%65536;
+          i=0; k=step>1; p=6;
+          loop(count,out[p]=temp[i];out[p+1]=temp[i+k];i+=step;p+=2;);
+          preview_count=count;
+        ) : close_preview();
+      );
+      preview_count && reaweb_jsfx_publish(1,out,6+preview_count*2,2,preview_offset) ? (
+        preview_offset+=preview_count; preview_count=0; preview_timeout=5*srate;
+        preview_offset>=preview_frames ? close_preview();
+      );
+    );
   );
 );
 // Six-pole Butterworth at BOTH ends of a solo. A topology-preserving
@@ -254,17 +464,25 @@ function advance(n) instance(goal,now,remaining,ratio) (
     now=remaining ? now*ratio^n : goal;
   );
 );
-function sample_ref(i,j,t) local(p,q,l1,l2,r1,r2) (
-  packed ? (
-    p=pcm[i];q=pcm[j];l1=floor(p/16777216);l2=floor(q/16777216);
-    r1=p-l1*16777216;r2=q-l2*16777216;
-    bl=((l1+(l2-l1)*t)/8388608-1)*gain;
-    br=((r1+(r2-r1)*t)/8388608-1)*gain;
-  ) : (
-    i*=2;j*=2;
-    bl=(pcm[i]+(pcm[j]-pcm[i])*t)*gain;
-    br=(pcm[i+1]+(pcm[j+1]-pcm[i+1])*t)*gain;
+// Read only confirmed samples. The host decoder already resampled them.
+function bank_sample(i) local(b,tag,k) (
+  i<sample_begin || i>=sample_end ? (
+    tag=floor(i/bank_frames); b=find_bank(tag);
+    sample_begin=b>=0 ? begins[b] : 0;
+    sample_end=b>=0 ? ends[b] : 0;
+    sample_base=pcm+((b-tag)*bank_frames)*2;
   );
+  i>=sample_begin && i<sample_end ? (
+    k=sample_base+2*i;
+    bl=k[0]*gain; br=k[1]*gain;
+  );
+);
+function sample_ref(i) local(side,k) (
+  side=assisted ? cue_at(i) : 0;
+  side ? (
+    k=side==1 ? cue_base+2*(i-cue_a) : cue_base+393216+2*(i-cue_b);
+    bl=k[0]*gain; br=k[1]*gain;
+  ) : bank_sample(i);
 );
 @slider
 slider1=reaweb_jsfx_handshake(slider1);
@@ -272,14 +490,20 @@ slider1=reaweb_jsfx_handshake(slider1);
 @block
 slider1=reaweb_jsfx_handshake(slider1);
 cmd=reaweb_jsfx_service();
-cmd==1 ? (
+cmd==1 && reaweb_jsfx_id==4 ? read_cue() :
+cmd==1 && reaweb_jsfx_id==3 ? describe_ref() :
+cmd==1 && reaweb_jsfx_id==2 ? read_preview() : cmd==1 ? (
   reaweb_jsfx_id==0 ? (
     previous_key=key; key=reaweb_jsfx_value(1); seek=reaweb_jsfx_value(2);
     // A deliberate last-slot removal must not briefly unmute A.
     empty_b=!key && seek==-2 && ab;
-    strcpy(#incoming,""); k=3;
-    loop(reaweb_jsfx_value(0)-2,str_setchar(#incoming,k-3,reaweb_jsfx_value(k));k+=1;);
-    key!=previous_key || strcmp(#incoming,#path) || fault || !ready && !loading ? (
+    // Optional negative duration precedes the UTF-8 bytes for raw AAC.
+    // The original source command has only nonnegative path bytes.
+    hint=reaweb_jsfx_value(0)>2 ? max(0,-reaweb_jsfx_value(3)) : 0;
+    strcpy(#incoming,""); k=hint>0 ? 4 : 3; first_byte=k;
+    loop(reaweb_jsfx_value(0)+1-k,str_setchar(#incoming,k-first_byte,reaweb_jsfx_value(k));k+=1;);
+    key!=previous_key || strcmp(#incoming,#path) || abs(aac_limit-hint)>.00001 || fault || (!ready && !loading) ? (
+      aac_limit=hint;
       strcpy(#path,#incoming);strcpy(#last_path,#path);open_ref();pos=max(0,min(frames-1,floor(seek*file_rate)));
     ) : seek>=0 ? pos=max(0,min(frames-1,floor(seek*file_rate)));
     8192[0]=!fault;
@@ -308,7 +532,11 @@ cmd==1 ? (
   );
   reaweb_jsfx_reply(0,8192,1);
 );
-reload ? (reload=0;open_ref();pos=saved_time*file_rate;);
+frames && file_rate!=srate && !reload ? (
+  saved_time=pos/file_rate; reload=1; close_preview();
+);
+reload ? (reload=0;open_ref();pos=floor(saved_time*file_rate+0.5););
+loading=frames>0 && !fault;
 loading ? load_block();
 live=reaweb_jsfx_stream_active(0);
 !live && was_live ? (
@@ -322,6 +550,16 @@ next_host_time=play_position+samplesblock/srate;
 old_block=samplesblock; prev_play_state=play_state;
 was_live=live;
 live && pending>0 ? flush_packet();
+// Reserve space for the real-time meter and retry the same frame if full.
+preview_open ? (
+  packets=0;
+  while (
+    send_preview();
+    packets+=1;
+    preview_open && !preview_count && packets<4 && reaweb_jsfx_stream_active(1)
+      && gmem[reaweb_jsfx_slot+16]-gmem[reaweb_jsfx_slot+17]<5;
+  );
+);
 target_gain=10^(max(-24,min(6,gain_db))/20);
 ref_gain.ramp_to(target_gain,0.020);
 direct.ramp_to(mode==0 ? 1 : 0.5,0.015);
@@ -348,11 +586,11 @@ band_on ? (
 playing=play_state&1;
 run=ready && (synced ? playing : (manual>0 || ((manual==0 || measuring) && playing))) && (ab || rolling || measuring || synced || manual>0);
 // Both gains ramp independently. Pausing B must not expose live A.
-// Loading, file errors and disconnected editors keep the mix audible.
+// While a nonresident B position loads, do not leak the live mix into B.
 !live || (previous_ab && !ab) ? empty_b=0;
 previous_ab=ab;
 empty_silent=empty_b && !key && !loading && !fault && !strlen(#path);
-mix_a.ramp_to(!ab || (!ready && !empty_silent),0.035);
+mix_a.ramp_to(!ab || (!ready && !loading && !empty_silent),0.035);
 mix_b.ramp_to(ab && run,0.035);
 step=file_rate/srate;
 // The loop is half-open. A transport restart resets an armed loop,
@@ -404,8 +642,7 @@ listen=mix_b.ramp_next();
 // Retain B through the audible tail of a pause or B-to-A fade.
 run || (ready && listen>0) ? (
   pos>=0 && pos<frames ? (
-    idx=floor(pos); next=idx+1; next>=stop || next>=frames ? next=synced?idx:floor(start);
-    sample_ref(idx,next,pos-idx);
+    sample_ref(floor(pos));
   );
   // Advance through out-of-file silence as well as audible samples.
   synced && sync_env.left>0 ? (
@@ -452,7 +689,9 @@ live ? (
   !fill ? (
     packet_mem=196608+(counter%16)*4096;
     packet_mem[0]=srate;packet_mem[1]=tempo;packet_mem[2]=play_state;packet_mem[3]=play_position+sample_in_block/srate;
-    packet_mem[4]=file_rate>0?packet_pos/file_rate:0;packet_mem[5]=key;packet_mem[6]=fault?-fault:(frames?loaded/frames:0);
+    packet_mem[4]=file_rate>0?packet_pos/file_rate:0;packet_mem[5]=key;
+    // 0 = filling, 1 = resident, 2 = display history, 3 = temporary seek audio.
+    packet_mem[6]=fault?-fault:(assisted?3:ready);
     packet_capture=capture_id;
     history_ok=!key && !packet_capture;
     pair_ok=key>0 && ready;
@@ -608,7 +847,16 @@ before_key=key;file_string(0,#path); file_var(0,key); file_var(0,saved_time);
 file_var(0,gain_db);file_var(0,loop_lo);file_var(0,loop_hi);
 file_var(0,synced);file_var(0,offset);file_var(0,rolling);file_var(0,back_a);
 file_var(0,filt_lo);file_var(0,filt_hi);
+reading ? close_preview();
 reading ? (strcmp(#path,#last_path) || key!=before_key ? (strcpy(#last_path,#path);reload=1;) : (pos=saved_time*file_rate;));
+// Older projects end immediately after the original filter settings.
+!reading || file_avail(0)>0 ? reaweb_jsfx_serialize(0,1,0);
+// Older projects and non-AAC references have no trailing duration.
+reading ? (
+  previous_limit=aac_limit; aac_limit=0;
+  file_avail(0)>0 ? file_var(0,aac_limit);
+  abs(previous_limit-aac_limit)>.00001 ? reload=1;
+) : aac_limit>0 ? file_var(0,aac_limit);
 slider1=reaweb_jsfx_handshake(slider1);
 @gfx
 0;
