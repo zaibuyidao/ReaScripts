@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="zaibuyidao Scripts" commit="14220370c9403b6cae458ec4c7858c6a6bbfa12b">
+<index version="1" name="zaibuyidao Scripts" commit="1ab485cf1bd4163a9b7bf452af95c1553d2949f6">
   <category name="Development">
     <reapack name="Lokasenna_GUI library.lua" type="script" desc="Get Lokasenna_GUI library">
       <metadata>
@@ -2252,6 +2252,31 @@ Renamed extension binaries from reaper_soundmole-* to reaper_reamole-*.]]></chan
         <source file="RefScope.json">https://github.com/zaibuyidao/ReaScripts/raw/14220370c9403b6cae458ec4c7858c6a6bbfa12b/JSFX/ReaWebAPI/RefScope/RefScope.json</source>
         <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/14220370c9403b6cae458ec4c7858c6a6bbfa12b/JSFX/ReaWebAPI/RefScope/.webui/index.html</source>
         <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/14220370c9403b6cae458ec4c7858c6a6bbfa12b/JSFX/ReaWebAPI/RefScope/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.2" author="zaibuyidao" time="2026-12-31T12:05:42Z">
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/8d953a69bccc3238b844962bc0fd3c00a0fa8851/JSFX/ReaWebAPI/RefScope/RefScope.jsfx</source>
+        <source file="RefScope.json">https://github.com/zaibuyidao/ReaScripts/raw/8d953a69bccc3238b844962bc0fd3c00a0fa8851/JSFX/ReaWebAPI/RefScope/RefScope.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/8d953a69bccc3238b844962bc0fd3c00a0fa8851/JSFX/ReaWebAPI/RefScope/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/8d953a69bccc3238b844962bc0fd3c00a0fa8851/JSFX/ReaWebAPI/RefScope/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.3" author="zaibuyidao" time="2026-12-31T14:43:57Z">
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/cafb6c5c3641da70e3425d5957e73b91c2db02a9/JSFX/ReaWebAPI/RefScope/RefScope.jsfx</source>
+        <source file="RefScope.json">https://github.com/zaibuyidao/ReaScripts/raw/cafb6c5c3641da70e3425d5957e73b91c2db02a9/JSFX/ReaWebAPI/RefScope/RefScope.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/cafb6c5c3641da70e3425d5957e73b91c2db02a9/JSFX/ReaWebAPI/RefScope/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/cafb6c5c3641da70e3425d5957e73b91c2db02a9/JSFX/ReaWebAPI/RefScope/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.4" author="zaibuyidao" time="2026-12-31T17:43:47Z">
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/4672f5f087067dfbd42b6b4ac1443f56d75fb7e1/JSFX/ReaWebAPI/RefScope/RefScope.jsfx</source>
+        <source file="RefScope.json">https://github.com/zaibuyidao/ReaScripts/raw/4672f5f087067dfbd42b6b4ac1443f56d75fb7e1/JSFX/ReaWebAPI/RefScope/RefScope.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/4672f5f087067dfbd42b6b4ac1443f56d75fb7e1/JSFX/ReaWebAPI/RefScope/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/4672f5f087067dfbd42b6b4ac1443f56d75fb7e1/JSFX/ReaWebAPI/RefScope/.webui/reaweb_jsfx.inc</source>
+      </version>
+      <version name="0.1.5" author="zaibuyidao" time="2026-12-31T19:40:45Z">
+        <changelog><![CDATA[Use native ReaWebAPI audio decoding when available. Reduce memory use for long FLAC and MP3 files and shorten waits when switching references. Update menu checkmarks and game controls.]]></changelog>
+        <source>https://github.com/zaibuyidao/ReaScripts/raw/3d5c5628bf0fbdcc3de7c5c80306f5f8bdcefb44/JSFX/ReaWebAPI/RefScope/RefScope.jsfx</source>
+        <source file="RefScope.json">https://github.com/zaibuyidao/ReaScripts/raw/3d5c5628bf0fbdcc3de7c5c80306f5f8bdcefb44/JSFX/ReaWebAPI/RefScope/RefScope.json</source>
+        <source file=".webui/index.html">https://github.com/zaibuyidao/ReaScripts/raw/3d5c5628bf0fbdcc3de7c5c80306f5f8bdcefb44/JSFX/ReaWebAPI/RefScope/.webui/index.html</source>
+        <source file=".webui/reaweb_jsfx.inc">https://github.com/zaibuyidao/ReaScripts/raw/3d5c5628bf0fbdcc3de7c5c80306f5f8bdcefb44/JSFX/ReaWebAPI/RefScope/.webui/reaweb_jsfx.inc</source>
       </version>
     </reapack>
   </category>
@@ -9038,6 +9063,7 @@ Confirm cache removal after IndexedDB finishes clearing local emulator data.]]><
       <metadata>
         <link rel="website" href="https://github.com/zaibuyidao/ReaWebAPI">ReaWebAPI</link>
         <link rel="website" href="https://github.com/dullage/flatnotes">Upstream source</link>
+        <link rel="website" href="https://github.com/mermaid-js/mermaid/tree/mermaid@13.0.0">Mermaid</link>
       </metadata>
       <version name="0.1.0" author="zaibuyidao" time="2026-10-24T19:57:44Z">
         <changelog><![CDATA[Initial release.]]></changelog>
@@ -9788,6 +9814,111 @@ Enable the panel in Settings (off by default).]]></changelog>
         <source file="lua/integration.lua">https://github.com/zaibuyidao/ReaScripts/raw/9aec329e638d186ea884f1ffbe5aaa7377a5003c/Modules/ReaFolio/lua/integration.lua</source>
         <source file="lua/json.lua">https://github.com/zaibuyidao/ReaScripts/raw/9aec329e638d186ea884f1ffbe5aaa7377a5003c/Modules/ReaFolio/lua/json.lua</source>
         <source main="main" file="zaibuyidao_ReaFolio.lua">https://github.com/zaibuyidao/ReaScripts/raw/9aec329e638d186ea884f1ffbe5aaa7377a5003c/Modules/ReaFolio/zaibuyidao_ReaFolio.lua</source>
+      </version>
+      <version name="0.2.11" author="zaibuyidao" time="2026-12-31T11:53:03Z">
+        <changelog><![CDATA[Render Mermaid diagrams offline in the note viewer and Markdown preview.
+Double-click a diagram in WYSIWYG to edit its source with a live preview.
+Load Mermaid on demand and follow the light or dark theme.]]></changelog>
+        <source file="assets/css/LoadingIndicator.css">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/css/LoadingIndicator.css</source>
+        <source file="assets/css/Note.css">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/css/Note.css</source>
+        <source file="assets/css/SearchResults.css">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/css/SearchResults.css</source>
+        <source file="assets/css/Tags.css">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/css/Tags.css</source>
+        <source file="assets/css/constants.css">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/css/constants.css</source>
+        <source file="assets/css/style.css">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/css/style.css</source>
+        <source file="assets/fonts/Poppins/Poppins-Italic.ttf">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/fonts/Poppins/Poppins-Italic.ttf</source>
+        <source file="assets/fonts/Poppins/Poppins-Regular.ttf">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/fonts/Poppins/Poppins-Regular.ttf</source>
+        <source file="assets/fonts/Poppins/Poppins-SemiBold.ttf">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/fonts/Poppins/Poppins-SemiBold.ttf</source>
+        <source file="assets/fonts/Poppins/Poppins-SemiBoldItalic.ttf">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/fonts/Poppins/Poppins-SemiBoldItalic.ttf</source>
+        <source file="assets/icons/apple-touch-icon.png">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/icons/apple-touch-icon.png</source>
+        <source file="assets/icons/favicon-16x16.png">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/icons/favicon-16x16.png</source>
+        <source file="assets/icons/favicon-32x32.png">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/icons/favicon-32x32.png</source>
+        <source file="assets/icons/favicon.ico">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/icons/favicon.ico</source>
+        <source file="assets/icons/safari-pinned-tab.svg">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/icons/safari-pinned-tab.svg</source>
+        <source file="assets/js/CaptionDrag.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/CaptionDrag.js</source>
+        <source file="assets/js/Home.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/Home.js</source>
+        <source file="assets/js/HomeCache.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/HomeCache.js</source>
+        <source file="assets/js/IndexCache.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/IndexCache.js</source>
+        <source file="assets/js/LinkMenu.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/LinkMenu.js</source>
+        <source file="assets/js/LoadingIndicator.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/LoadingIndicator.js</source>
+        <source file="assets/js/Note.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/Note.js</source>
+        <source file="assets/js/NoteInteractions.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/NoteInteractions.js</source>
+        <source file="assets/js/NoteLinks.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/NoteLinks.js</source>
+        <source file="assets/js/NoteReferences.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/NoteReferences.js</source>
+        <source file="assets/js/NoteTransfer.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/NoteTransfer.js</source>
+        <source file="assets/js/NotebookIO.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/NotebookIO.js</source>
+        <source file="assets/js/ProjectNotes.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/ProjectNotes.js</source>
+        <source file="assets/js/ReaperLinks.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/ReaperLinks.js</source>
+        <source file="assets/js/SearchResults.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/SearchResults.js</source>
+        <source file="assets/js/Shortcuts.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/Shortcuts.js</source>
+        <source file="assets/js/TagTree.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/TagTree.js</source>
+        <source file="assets/js/Tags.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/Tags.js</source>
+        <source file="assets/js/WindowedRows.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/WindowedRows.js</source>
+        <source file="assets/js/WordPaste.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/WordPaste.js</source>
+        <source file="assets/js/constants.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/constants.js</source>
+        <source file="assets/js/index.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/js/index.js</source>
+        <source file="assets/mermaid/mermaid.min.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/mermaid/mermaid.min.js</source>
+        <source file="assets/mermaid/messages.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/mermaid/messages.js</source>
+        <source file="assets/mermaid/preview.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/mermaid/preview.js</source>
+        <source file="assets/mermaid/render.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/mermaid/render.js</source>
+        <source file="assets/mermaid/wysiwyg.js">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/mermaid/wysiwyg.js</source>
+        <source file="assets/mermaid/LICENSE.txt">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/assets/mermaid/LICENSE.txt</source>
+        <source file="index.html">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/index.html</source>
+        <source file="lua/backend.lua">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/lua/backend.lua</source>
+        <source file="lua/integration.lua">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/lua/integration.lua</source>
+        <source file="lua/json.lua">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/lua/json.lua</source>
+        <source main="main" file="zaibuyidao_ReaFolio.lua">https://github.com/zaibuyidao/ReaScripts/raw/b69af25ce99ae9e3740180beeaaff04f67ccbffe/Modules/ReaFolio/zaibuyidao_ReaFolio.lua</source>
+      </version>
+      <version name="0.2.12" author="zaibuyidao" time="2026-12-31T19:52:58Z">
+        <changelog><![CDATA[Render Mermaid diagrams offline in the note viewer and Markdown preview.
+Double-click a diagram in WYSIWYG to edit its source with a live preview.
+Load Mermaid on demand and follow the light or dark theme.]]></changelog>
+        <source file="assets/css/LoadingIndicator.css">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/css/LoadingIndicator.css</source>
+        <source file="assets/css/Note.css">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/css/Note.css</source>
+        <source file="assets/css/SearchResults.css">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/css/SearchResults.css</source>
+        <source file="assets/css/Tags.css">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/css/Tags.css</source>
+        <source file="assets/css/constants.css">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/css/constants.css</source>
+        <source file="assets/css/style.css">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/css/style.css</source>
+        <source file="assets/fonts/Poppins/Poppins-Italic.ttf">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/fonts/Poppins/Poppins-Italic.ttf</source>
+        <source file="assets/fonts/Poppins/Poppins-Regular.ttf">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/fonts/Poppins/Poppins-Regular.ttf</source>
+        <source file="assets/fonts/Poppins/Poppins-SemiBold.ttf">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/fonts/Poppins/Poppins-SemiBold.ttf</source>
+        <source file="assets/fonts/Poppins/Poppins-SemiBoldItalic.ttf">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/fonts/Poppins/Poppins-SemiBoldItalic.ttf</source>
+        <source file="assets/icons/apple-touch-icon.png">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/icons/apple-touch-icon.png</source>
+        <source file="assets/icons/favicon-16x16.png">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/icons/favicon-16x16.png</source>
+        <source file="assets/icons/favicon-32x32.png">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/icons/favicon-32x32.png</source>
+        <source file="assets/icons/favicon.ico">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/icons/favicon.ico</source>
+        <source file="assets/icons/safari-pinned-tab.svg">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/icons/safari-pinned-tab.svg</source>
+        <source file="assets/js/CaptionDrag.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/CaptionDrag.js</source>
+        <source file="assets/js/Home.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/Home.js</source>
+        <source file="assets/js/HomeCache.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/HomeCache.js</source>
+        <source file="assets/js/IndexCache.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/IndexCache.js</source>
+        <source file="assets/js/LinkMenu.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/LinkMenu.js</source>
+        <source file="assets/js/LoadingIndicator.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/LoadingIndicator.js</source>
+        <source file="assets/js/Note.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/Note.js</source>
+        <source file="assets/js/NoteInteractions.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/NoteInteractions.js</source>
+        <source file="assets/js/NoteLinks.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/NoteLinks.js</source>
+        <source file="assets/js/NoteReferences.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/NoteReferences.js</source>
+        <source file="assets/js/NoteTransfer.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/NoteTransfer.js</source>
+        <source file="assets/js/NotebookIO.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/NotebookIO.js</source>
+        <source file="assets/js/ProjectNotes.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/ProjectNotes.js</source>
+        <source file="assets/js/ReaperLinks.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/ReaperLinks.js</source>
+        <source file="assets/js/SearchResults.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/SearchResults.js</source>
+        <source file="assets/js/Shortcuts.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/Shortcuts.js</source>
+        <source file="assets/js/TagTree.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/TagTree.js</source>
+        <source file="assets/js/Tags.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/Tags.js</source>
+        <source file="assets/js/WindowedRows.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/WindowedRows.js</source>
+        <source file="assets/js/WordPaste.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/WordPaste.js</source>
+        <source file="assets/js/constants.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/constants.js</source>
+        <source file="assets/js/index.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/js/index.js</source>
+        <source file="assets/mermaid/mermaid.min.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/mermaid/mermaid.min.js</source>
+        <source file="assets/mermaid/messages.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/mermaid/messages.js</source>
+        <source file="assets/mermaid/preview.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/mermaid/preview.js</source>
+        <source file="assets/mermaid/render.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/mermaid/render.js</source>
+        <source file="assets/mermaid/wysiwyg.js">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/assets/mermaid/wysiwyg.js</source>
+        <source file="index.html">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/index.html</source>
+        <source file="lua/backend.lua">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/lua/backend.lua</source>
+        <source file="lua/integration.lua">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/lua/integration.lua</source>
+        <source file="lua/json.lua">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/lua/json.lua</source>
+        <source main="main" file="zaibuyidao_ReaFolio.lua">https://github.com/zaibuyidao/ReaScripts/raw/fc0fad62d574c84ae6ea17ba8398b59f6fafc0c9/Modules/ReaFolio/zaibuyidao_ReaFolio.lua</source>
       </version>
     </reapack>
   </category>
@@ -12921,6 +13052,24 @@ Automated checks flag missing API entries, missing translations and broken inter
         <source type="script" file="api-reference/native-api.json">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/api-reference/native-api.json</source>
         <source main="main" type="script" file="api-reference/ReaWebAPI - API Reference.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua</source>
         <source type="script" file="api-reference/reawebapihelp.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/ae1cae7b4d9a3bfd6274ba09742b8147a47147d0/ReaWebAPI/api-reference/reawebapihelp.html</source>
+      </version>
+      <version name="0.3.10.25" author="zaibuyidao" time="2026-12-31T22:22:27Z">
+        <changelog><![CDATA[Read audio files by time or frame with `reaper.audio.openSource()`. Choose the output sample rate and channel count.
+Process long files in cancellable PCM blocks. Closing or reloading the page releases its decoders.]]></changelog>
+        <source platform="win64" type="extension" file="reaper_reawebapi-x64.dll">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/extension/reaper_reawebapi-x64.dll</source>
+        <source platform="darwin-arm64" type="extension" file="reaper_reawebapi-arm64.dylib">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/extension/reaper_reawebapi-arm64.dylib</source>
+        <source platform="darwin64" type="extension" file="reaper_reawebapi-x86_64.dylib">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/extension/reaper_reawebapi-x86_64.dylib</source>
+        <source platform="linux64" type="extension" file="reaper_reawebapi-x86_64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/extension/reaper_reawebapi-x86_64.so</source>
+        <source platform="linux64" type="extension" file="reawebapi-webview-x86_64">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/extension/reawebapi-webview-x86_64</source>
+        <source platform="linux64" type="extension" file="reawebapi-video-x86_64/reawebapi-video-x86_64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/extension/reawebapi-video-x86_64/reawebapi-video-x86_64.so</source>
+        <source platform="linux-aarch64" type="extension" file="reaper_reawebapi-aarch64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/extension/reaper_reawebapi-aarch64.so</source>
+        <source platform="linux-aarch64" type="extension" file="reawebapi-webview-aarch64">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/extension/reawebapi-webview-aarch64</source>
+        <source platform="linux-aarch64" type="extension" file="reawebapi-video-aarch64/reawebapi-video-aarch64.so">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/extension/reawebapi-video-aarch64/reawebapi-video-aarch64.so</source>
+        <source main="main" type="script" file="web/ReaWebAPI_Demo.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/web/ReaWebAPI_Demo.lua</source>
+        <source type="script" file="web/index.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/web/index.html</source>
+        <source type="script" file="api-reference/native-api.json">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/api-reference/native-api.json</source>
+        <source main="main" type="script" file="api-reference/ReaWebAPI - API Reference.lua">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/api-reference/ReaWebAPI%20-%20API%20Reference.lua</source>
+        <source type="script" file="api-reference/reawebapihelp.html">https://raw.githubusercontent.com/zaibuyidao/ReaScripts/1ab485cf1bd4163a9b7bf452af95c1553d2949f6/ReaWebAPI/api-reference/reawebapihelp.html</source>
       </version>
     </reapack>
   </category>
