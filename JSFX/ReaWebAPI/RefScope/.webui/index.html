@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  RefScope 0.1.2  |  ReaWebAPI
+  RefScope 0.1.3  |  ReaWebAPI
   TABLE OF CONTENTS
   Find a section by its number and title, or search for the ID in square brackets.
 
@@ -17,15 +17,15 @@
   06  Audio Analysis  [analysis]
       Spectrum, peak, loudness, RMS and reference alignment
   07  Canvas Rendering  [plots]
-      Spectrum, oscilloscope, vectorscope, persistence and meter
+      LIVE / AVG spectrum, frozen scope measurements, vectorscope and meter
   08  Reference Files  [files]
       Import, decoding, peak cache and project storage
   09  Tutorial and Break Game  [tour]
-      Onboarding, keyboard controls and optional skins
+      Onboarding, Pulse Drop, keyboard controls and optional skins
   10  ReaWebAPI Bridge  [bridge]
       Bundled SDK module and the RefScope export binding
   11  Application and Host Events  [app]
-      Analyzer expansion, controls, playback, measurements, transport and startup
+      Analyzer controls and comparison report, playback, measurements, transport and startup
 
   Edit this file directly. No build step, script imports or external stylesheets are needed.
   Keep section IDs stable for the offline regression tests.
@@ -36,7 +36,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="application-name" content="RefScope" />
-    <meta name="version" content="0.1.2" />
+    <meta name="version" content="0.1.3" />
     <title>RefScope</title>
     <!-- ========== 01  Interface Styles  [styles] ========== -->
     <style id="styles">
@@ -487,18 +487,28 @@
         padding: 0;
         border: 0;
         border-radius: 0;
-        background: color-mix(in srgb, var(--raised) 76%, var(--card));
-        color: color-mix(in srgb, var(--muted) 76%, var(--raised));
+        --rail-face: color-mix(in srgb, var(--card) 98%, white);
+        --rail-foot: color-mix(in srgb, var(--bg) 76%, var(--card));
+        --rail-ink: color-mix(in srgb, var(--muted) 52%, var(--raised));
+        background-color: var(--rail-face);
+        background-image: linear-gradient(to bottom, var(--shade), transparent 28%, transparent 46%, var(--rail-foot));
+        box-shadow: inset 0 1px rgb(255 255 255 / 3%), inset 0 -1px var(--shade);
+        color: var(--rail-ink);
         transition: background-color 120ms ease, color 120ms ease;
       }
+      :root.light #reveal {
+        --rail-face: var(--card);
+        --rail-foot: color-mix(in srgb, var(--raised) 90%, var(--muted));
+        --rail-ink: color-mix(in srgb, var(--muted) 86%, var(--raised));
+      }
       #reveal:is(:hover, :focus-visible) {
-        background-color: var(--card);
+        background-color: color-mix(in srgb,var(--rail-face) 94%,var(--text));
         color: var(--text);
       }
       #reveal svg {
         height: 100%;
         width: 2em;
-        stroke-width: 2.3;
+        stroke-width: 2.65;
         pointer-events: none;
       }
       @media (prefers-reduced-motion: reduce) {
@@ -552,7 +562,7 @@
       footer {
         grid-area: 5/2/6/4;
         display: flex;
-        padding: 0.6em 1.4em 0.6em 0.65em;
+        padding: .6em max(1.3em,20px) .6em .65em;
         gap: 0.49em;
         background: linear-gradient(var(--raised), var(--bg));
         position: relative;
@@ -565,6 +575,47 @@
         padding: 0;
         width: 2.8em;
         color: var(--muted);
+      }
+      /* ---- Raised controls | language, monitor and transport ---- */
+      #desk {
+        --rim: rgb(255 255 255 / 7%);
+        --lift: rgb(0 0 0 / 28%);
+        --shade: rgb(0 0 0 / 19%);
+      }
+      :root.light #desk {
+        --rim: rgb(255 255 255 / 80%);
+        --lift: rgb(24 45 72 / 16%);
+        --shade: rgb(24 45 72 / 11%);
+      }
+      #language, #pad nav button:not(.hold), #mon, #pad .loops {
+        background-image: linear-gradient(to bottom, rgb(255 255 255 / 3%), transparent 42%, rgb(0 0 0 / 5%));
+        box-shadow: inset 0 1px var(--rim), inset 0 -1px var(--shade),
+          inset 0 0 0 1px rgb(255 255 255 / 2%), 0 1px 2px var(--shade), 0 .15em .36em var(--lift);
+      }
+      #language {
+        flex: 0 0 2.72em;
+        height: min(100%,2.72em);
+        align-self: center;
+        border: 0;
+        border-radius: .88em;
+        transition: box-shadow .12s, background-color .12s, color .12s;
+      }
+      #language svg { width: 1.5em; height: 1.5em; }
+      #language:hover, #pad nav button:not(.hold):hover {
+        background-color: color-mix(in srgb,var(--text) 6%,var(--card));
+      }
+      #language:active, #pad nav button:not(.hold):active {
+        box-shadow: inset 0 .12em .32em var(--lift), 0 1px var(--rim);
+      }
+      #desk #pad nav button.on:not(.hold) {
+        background: linear-gradient(color-mix(in srgb,var(--focus) 34%,var(--bg)),
+          color-mix(in srgb,var(--focus) 10%,var(--bg)));
+        border-color: transparent;
+        color: color-mix(in srgb,var(--focus) 58%,var(--text));
+      }
+      #desk #pad nav button.on:hover { color: var(--text); }
+      :root[data-theme="0"][data-skin="0"] #desk {
+        --gridbg: radial-gradient(ellipse 80% 65% at 50% 48%, #242833, #191d25 55%, #0c1016);
       }
       #mon {
         width: 17%;
@@ -694,26 +745,30 @@
       @media (prefers-reduced-motion: reduce) {
         .slot { transition: none; }
       }
+      /* Footer wordmark and help target */
       #brand {
+        flex: 0 0 6.1em;
         background: none;
         flex-direction: column;
-        line-height: 1;
+        line-height: 1.12;
+        gap: .24em;
         color: var(--text);
-        width: 5.6em;
-        gap: 0.18em;
+        white-space: nowrap;
       }
       #brand b {
-        font-size: 1.26em;
-        letter-spacing: -0.055em;
-        font-weight: 750;
+        font-size: 1.14em;
+        letter-spacing: .005em;
+        font-weight: 400;
       }
       #brand em {
         font-style: normal;
         color: var(--a);
       }
       #brand small {
-        font-size: 0.625em;
-        letter-spacing: 0.115em;
+        font-size: .61em;
+        letter-spacing: .075em;
+        color: var(--muted);
+        text-transform: none;
       }
       #size {
         background: none;
@@ -959,7 +1014,7 @@
         border-top: 1px solid var(--border);
         margin: 0.25em 0;
       }
-      /* ---- Help and support sidebar ---- */
+      /* ---- Help sidebar | compact actions and theme previews ---- */
       #menu.help {
         inset: 0 auto auto 0 !important;
         width: 24.85%;
@@ -969,30 +1024,31 @@
         border-radius: 0;
         box-shadow: var(--shadow);
         background: linear-gradient(165deg, var(--raised), var(--bg));
-        padding: 0 1.15em 1.5em;
+        padding: .3em 1.15em 1em;
         gap: .52em;
-        font-size: clamp(11px, 1.07rem, 22px);
+        font-size: clamp(10px, 1.07rem, 22px);
       }
-      #menu.help label {
+      #menu.help > label {
         display: flex;
         justify-content: space-between;
         align-items: center;
         padding: 0 .25em;
-        min-height: 3em;
-        flex: .8;
+        min-height: 3.35em;
+        flex: none;
         gap: .5em;
         white-space: normal;
       }
-      #menu.help label small { text-transform: none; letter-spacing: 0; opacity: .75; }
-      #menu.help button {
-        flex: 1 0 2.6em;
+      #menu.help label small { text-transform: none; letter-spacing: 0; opacity: .8; }
+      #menu.help > button {
+        flex: none;
+        min-height: 3.45em;
         background: linear-gradient(165deg, var(--card), var(--raised));
         box-shadow: 0 2px 4px #0002, inset 0 1px var(--border);
-        border-radius: .82em;
+        border-radius: .76em;
         white-space: normal;
         color: var(--text);
         overflow-wrap: anywhere;
-        padding: .48em .85em;
+        padding: .43em .85em;
         justify-content: flex-start;
         gap: .76em;
       }
@@ -1000,14 +1056,64 @@
       #menu.help button:focus-visible { border-color: var(--a); }
       #menu.help button svg { width: 1.18em; height: 1.18em; color: var(--muted); }
       #menu.help button span, #menu.help button svg:last-child { margin-left: auto; }
-      #menu.help button[aria-checked] span {
+      #menu.help > button[aria-checked] span {
         border: 1px solid currentColor;
         border-radius: .3em;
         min-width: 1.28em;
         line-height: 1.15em;
         text-align: center;
       }
-      #menu.help button[aria-checked=false] span { color: var(--muted); font-size: 1em; text-indent: -100vw; overflow: hidden; }
+      #menu.help > button[aria-checked=false] span {
+        color: var(--muted);
+        text-indent: -100vw;
+        overflow: hidden;
+      }
+      #helpThemes {
+        margin-top: .5em;
+        padding-top: .92em;
+        border-top: 1px solid var(--border);
+        display: grid;
+        gap: .19em;
+      }
+      #helpThemes label { padding: 0 .25em .44em; }
+      #menu #helpThemes button {
+        min-height: 2.5em;
+        justify-content: flex-start;
+        gap: .74em;
+        padding: .28em .8em;
+        color: var(--text);
+        font-size: .95em;
+        border: 1px solid transparent;
+        border-radius: .62em;
+      }
+      #helpThemes i {
+        flex: none;
+        width: 2.36em;
+        height: 1.3em;
+        border-radius: .38em;
+        background: linear-gradient(115deg,var(--swatch) 44%,var(--mix) 45% 72%,var(--ref) 73%);
+        box-shadow: inset 0 0 0 1px #ffffff30, 0 1px 2px #0002;
+      }
+      #menu #helpThemes button:hover { background: var(--card); }
+      #menu #helpThemes button[aria-pressed=true] {
+        background: color-mix(in srgb, var(--a) 15%, var(--raised));
+        border-color: color-mix(in srgb, var(--a) 35%, transparent);
+      }
+      #helpThemes button[aria-pressed=true]::after { content: '✓'; margin-left: auto; color: var(--a); }
+      @media (max-height: 545px), (max-width: 925px) {
+        #menu.help { gap: .34em; padding: .25em .9em .5em; }
+        #menu.help > label { min-height: 2.65em; }
+        #menu.help > button { min-height: 3em; }
+        #helpThemes { margin-top: .2em; padding-top: .65em; gap: .1em; }
+        #menu #helpThemes button { min-height: 2.26em; }
+      }
+
+      @media (max-height: 454px) {
+        #menu.help { gap: .23em; padding: 0 .7em .28em; }
+        #menu.help > button { min-height: 2.78em; padding: .27em .62em; }
+        #helpThemes { padding-top: .5em; }
+        #menu #helpThemes button { min-height: 2.14em; padding: .19em .6em; }
+      }
       #helpPlay { display: block; grid-area: 1 / 2 / 4 / 3; min-width: 0; position: relative; z-index: 10; }
       #brand[aria-expanded=true] small {
         color: var(--a);
@@ -1424,14 +1530,6 @@
         letter-spacing: 0.04em;
       }
 
-      #brand small {
-        letter-spacing: 0.045em;
-        text-transform: none;
-        font-size: 0.67em;
-      }
-      #brand b {
-        font-size: 1.18em;
-      }
       #vector.main {
         cursor: default;
       }
@@ -1535,6 +1633,195 @@
       #scales:focus-within {
         opacity: 1;
       }
+      /* ---- Live and average spectra, comparison and freeze readouts ---- */
+      #desk { --signal: var(--a); --selected: color-mix(in srgb,var(--signal) 84%,white); }
+      :root[data-theme="0"][data-skin="0"] #desk:not(.refB) { --selected: #5073d4; }
+      #desk.refB { --signal: var(--b); }
+      #anMode {
+        place-self: start;
+        margin: .68em;
+        gap: .45em;
+      }
+      .segments, #compare, #summary, #sustained, .analysis-card, #differences button {
+        background: color-mix(in srgb,var(--raised) 93%,transparent);
+        backdrop-filter: blur(7px);
+        border: 1px solid color-mix(in srgb, var(--signal) 24%,var(--border));
+        box-shadow: 0 .28em .9em #0003;
+        border-radius: .68rem;
+      }
+      .segments {
+        display: flex;
+        padding: .15rem;
+      }
+      .segments button, #compare {
+        width: 3.7rem;
+        height: 1.88rem;
+        padding: 0;
+        font-size: .76em;
+        letter-spacing: .06em;
+        color: var(--muted);
+        border: none;
+        border-radius: .47rem;
+        background: transparent;
+        box-shadow: none;
+      }
+      #compare {
+        width: 2.34rem;
+        height: 2.34rem;
+        font-size: 1em;
+        background: var(--raised);
+        border: 1px solid color-mix(in srgb,var(--signal) 28%,transparent);
+      }
+      .segments button:hover, #compare:hover { color: var(--text); }
+      .segments [aria-pressed=true], #compare[aria-pressed=true] {
+        background: var(--selected);
+        color: #101522;
+      }
+      #desk:has(#anAvg[aria-pressed=true]) :is(#genre, #sound) { opacity: .5; color: var(--muted); }
+      #guideActions { margin-top: 3.65em; }
+      .bar.overlay {
+        grid-area: 1 / 2 / 4 / 3;
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        margin: 0;
+        place-self: stretch;
+        pointer-events: none;
+      }
+      .bar.overlay > * { pointer-events: auto; }
+      #differences button {
+        position: absolute;
+        bottom: 1.95rem;
+        transform: translateX(-50%);
+        font-size: .75rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+        width: 4.62rem;
+        height: 1.8rem;
+        border-radius: .55rem;
+        padding: 0;
+      }
+      #differences button:hover {
+        color: var(--text);
+        border-color: var(--signal);
+      }
+      #differences button[aria-pressed=true] {
+        background: var(--selected);
+        border-color: transparent;
+        color: #101522;
+      }
+      #report { justify-content: center; padding-bottom: 8%; z-index: 2; }
+      .analysis-card {
+        position: relative;
+        width: min(36rem,88%);
+        max-height: 76%;
+        padding: 1.35em 1.5em;
+        font-size: .95rem;
+        color: color-mix(in srgb,var(--text) 82%,var(--muted));
+        letter-spacing: .012em;
+        line-height: 1.36;
+        overflow: auto;
+        touch-action: none;
+        cursor: grab;
+      }
+      .analysis-card:active { cursor: grabbing; }
+      .analysis-card::before {
+        position: absolute;
+        content: '';
+        width: 2.5em;
+        height: .23em;
+        border-radius: 1em;
+        top: .5em;
+        left: calc(50% - 1.25em);
+        background: var(--border);
+      }
+      #reportExit {
+        position: absolute;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        color: var(--muted);
+        font-size: 1.25em;
+        top: .2em;
+        right: .18em;
+        width: 1.45em;
+        height: 1.45em;
+        padding: 0;
+      }
+      #reportExit:hover { color: var(--text); }
+      #findings > div + div { margin-top: .68em; }
+      #report.waiting #reportExit { display: none; }
+      /* ---- Comparison status | a single light sweep across each title ---- */
+      #report.waiting .analysis-card {
+        width: min(22.86rem,85%);
+        top: -.9rem;
+        border-radius: .9rem;
+        padding: 1.27rem 1.1rem;
+        text-align: center;
+        color: var(--muted);
+        box-shadow: 0 .78rem 1.85rem rgb(0 0 0 / 30%);
+      }
+      /* Keep the card centered as the instruction line disappears. */
+      #report.waiting .analysis-card:has(.report-stage:only-child) {
+        padding-block: 1.36rem;
+      }
+      #report.waiting .analysis-card::before { display: none; }
+      .report-stage {
+        display: inline-block;
+        white-space: pre;
+        font-size: 1.05rem;
+        line-height: 1.4;
+        font-weight: 350;
+        letter-spacing: .028em;
+      }
+      .report-stage span {
+        color: var(--text);
+        animation: report-sweep 1.6s linear infinite;
+      }
+      .report-detail { display: block; font-size: .8rem; margin-top: .72rem; letter-spacing: .03em; opacity: .8; }
+      @keyframes report-sweep {
+        0%, 24%, 100% { opacity: .33; }
+        12% { opacity: .92; }
+      }
+      :root.light .report-detail { opacity: 1; }
+      @media (prefers-reduced-motion: reduce) {
+        .report-stage span { animation: none; opacity: .8; }
+      }
+      #dyn { padding: 1.5rem 3.5rem 0 3rem; align-items: flex-start; }
+      #dyn .segments { margin-left: auto; }
+      #dyn button { width: 4.4rem; }
+      #summary, #sustained {
+        padding: .85em 1.15em;
+        pointer-events: none;
+      }
+      #summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: .45em 1em;
+        font-variant-numeric: tabular-nums;
+      }
+      #summary small {
+        color: var(--muted);
+        margin-right: .75em;
+        font-size: .77em;
+        text-transform: uppercase;
+        letter-spacing: .07em;
+      }
+      #summary:empty { display: none; }
+      #sustained {
+        position: absolute;
+        bottom: 2.35rem;
+        left: 50%;
+        width: max-content;
+        max-width: 78%;
+        transform: translateX(-50%);
+        text-align: center;
+      }
+      #bands { max-width: 57%; }
+      #bands :is(#genre,#sound) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      #desk.expanded #differences { margin-bottom: 3rem; }
+      #desk.expanded #sustained { bottom: 6rem; }
     </style>
 
     <!-- ========== 02  Dialog Styles  [dialog-styles] ========== -->
@@ -1736,83 +2023,66 @@
         border-radius: 0;
         box-shadow: var(--shadow);
       }
-      .embedded header { justify-content: center; }
-      .embedded .scores { font: 400 clamp(26px, 8vh, 125px)/1.15 system-ui; gap: .55em; }
-      .embedded h2 { position: absolute; top: 1em; left: 1.2em; font-size: 1em; color: var(--muted); }
-      .embedded p { text-align: center; margin: .5em 0 1em; }
-      .embedded .court { flex: 0 1 auto; min-height: 80px; }
-      .embedded canvas { width: 100%; height: 100%; }
-      @media (max-width: 750px), (max-height: 480px) {
-        .game.embedded .panel { justify-content: flex-start; padding: .65em; }
-        .embedded h2 { display: none; }
-      }
-      .game {
-        background: #0107129e;
-      }
+      /* ---- Pulse Drop | Responsive board and controls ---- */
+      .game:not(.embedded) { background: #01071299; }
       .game:not(.embedded) .panel {
-        width: min(700px, calc(100% - 16px), max(320px, calc((100vh - 174px) * 2)));
+        width: min(650px,96vw);
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
-        padding: 16px;
+        padding: 18px;
       }
-      .scores {
+      .game .panel { font-size: clamp(10px, 1rem, 20px); }
+      .game header, .game footer { width: 100%; justify-content: space-between; }
+      .game header { margin-bottom: .9em; }
+      .game h2 { font-size: 1.25em; }
+      .game output { color: var(--text); font: 600 1.12em ui-monospace, monospace; }
+      .play {
         display: flex;
         align-items: center;
-        gap: 12px;
-        font:
-          700 24px/1 ui-monospace,
-          Consolas,
-          monospace;
-      }
-      .scores b:first-child {
-        color: var(--a);
-      }
-      .scores b:last-child {
-        color: var(--b);
-      }
-      .scores span {
-        color: var(--muted);
-        font-size: 12px;
-      }
-      .game p {
-        color: var(--muted);
-        font-size: 13px;
+        justify-content: center;
+        gap: 5%;
+        min-height: 0;
       }
       .court {
-        background: #091429;
         position: relative;
-        border-radius: 10px;
-        overflow: hidden;
         cursor: pointer;
+        width: min(53%, 48vh);
+        aspect-ratio: 12 / 14;
+        background: var(--bg);
+        border-radius: .9em;
+        padding: .5em;
+        box-shadow: inset 0 1px 3px #0003;
       }
-      canvas {
-        display: block;
-        width: 100%;
-        height: auto;
-        touch-action: none;
-      }
+      .court canvas { display: block; width: 100%; height: 100%; }
+      .game aside { width: 38%; max-width: 19em; }
+      .game aside strong { display: block; color: var(--muted); font-weight: 500; }
+      .game .next { width: min(6.5em,12vh); display: block; margin: .6em 0; background: var(--bg); border-radius: .75em; }
+      .game p { margin: .45em 0; }
+      .keys { color: var(--muted); display: flex; flex-wrap: wrap; gap: .12em 1em; line-height: 1.65; }
+      .keys span { white-space: nowrap; }
+      .moves { margin-top: .85em; display: flex; gap: .24em; }
+      .moves button { padding: .4em; flex: 1; min-width: 0; font-size: 1.1em; }
       .message {
         position: absolute;
         inset: 0;
         display: grid;
         place-items: center;
-        background: #040a17a6;
-        color: white;
-        font-weight: 650;
-        pointer-events: none;
-        font-size: clamp(15px, 3vw, 22px);
+        border-radius: inherit;
+        background: color-mix(in srgb,var(--bg) 82%,transparent);
         text-align: center;
-        white-space: pre-line;
-        padding-inline: .8em;
-        overflow-wrap: anywhere;
+        font-weight: 600;
+        padding: 1em;
+        pointer-events: none;
       }
-      .message:empty {
-        display: none;
-      }
-      .game footer {
-        justify-content: space-between;
-        margin-top: 14px;
+      .message:empty { display: none; }
+      .game footer { margin-top: 1em; }
+      @media (max-height: 475px) {
+        .game.embedded .panel { padding: .65em; }
+        .game .next { width: 3.8em; margin: .25em 0; }
+        .game header, .game footer { margin: .35em 0; }
+        .game .court { width: min(46%,44vh); }
+        .game aside { width: 48%; }
       }
       @media (max-width: 380px), (max-height: 300px) {
         .panel,
@@ -1843,6 +2113,32 @@
       <div id="desk">
         <div id="views">
           <canvas id="spectrum"></canvas><canvas id="vector"></canvas><canvas id="scope"></canvas>
+          <div class="bar" id="anMode">
+            <div class="segments">
+              <button id="anLive">LIVE</button><button id="anAvg">AVG</button>
+            </div>
+            <button id="compare" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <ellipse cx="12" cy="12" rx="5" ry="11" transform="rotate(45 12 12)"/>
+                <ellipse cx="12" cy="12" rx="5" ry="11" transform="rotate(-45 12 12)"/>
+                <circle cx="12" cy="12" r="1"/>
+              </svg>
+            </button>
+          </div>
+          <div class="bar overlay" id="differences" hidden></div>
+          <section class="bar overlay" id="report" hidden>
+            <div class="analysis-card">
+              <button id="reportExit">×</button>
+              <div id="findings" aria-live="polite"></div>
+            </div>
+          </section>
+          <div class="bar overlay" id="dyn" hidden>
+            <div id="summary"></div>
+            <div class="segments">
+              <button id="dynLoud">LOUD</button><button id="dynPeak">PEAK</button><button id="dynGap">GAP</button>
+            </div>
+            <div id="sustained" hidden></div>
+          </div>
           <div id="guideActions" class="bar" hidden>
             <button id="guideSave"></button><button id="edit" aria-pressed="false"></button>
           </div>
@@ -1887,7 +2183,7 @@
             ><button data-ico="side"></button>
           </div>
           <div id="strip"></div>
-          <button id="language" data-ico="globe"></button>
+          <button id="language" data-ico="translate"></button>
           <button id="brand">
             <b><em>Ref</em>Scope</b><small>ReaWebAPI</small>
           </button>
@@ -1956,6 +2252,167 @@
   const codes = Object.keys(names);
   const storageKey = 'RefScope.lang';
   const entries = new Map([
+    // ---- Average spectrum, freeze measurements and Pulse Drop ----
+    [
+      "Follow the spectrum in real time.",
+      ["实时跟踪频谱。", "即時追蹤頻譜。", "スペクトルをリアルタイムで表示します。", "실시간 스펙트럼을 표시합니다.", "Suivre le spectre en temps réel.", "Показувати спектр у реальному часі."],
+    ],
+    [
+      "AVG shows the average spectrum and its variation during playback.",
+      ["AVG 显示播放片段的平均频谱和波动范围。", "AVG 顯示播放片段的平均頻譜和變動範圍。", "AVG は再生区間の平均スペクトルと変動幅を表示します。", "AVG는 재생 구간의 평균 스펙트럼과 변동 폭을 표시합니다.", "AVG montre le spectre moyen et ses variations en lecture.", "AVG показує середній спектр та його зміни під час відтворення."],
+    ],
+    [
+      "Compare mix and reference. Click a dB value to solo that band.",
+      ["比较混音与参考曲。点击 dB 数值可独听该频段。", "比較混音與參考曲。按一下 dB 數值可獨聽該頻段。", "ミックスとリファレンスを比較。dB 値をクリックするとその帯域をソロ再生します。", "믹스와 레퍼런스를 비교합니다. dB 값을 클릭하면 해당 대역만 듣습니다.", "Comparer le mixage à la référence. Cliquez sur une valeur en dB pour isoler la bande.", "Порівняти мікс з еталоном. Натисніть значення в дБ, щоб прослухати смугу окремо."],
+    ],
+    [
+      "Load a reference track first.",
+      ["请先载入参考曲。", "請先載入參考曲。", "先にリファレンスを読み込んでください。", "먼저 레퍼런스를 불러오세요.", "Chargez d’abord une référence.", "Спочатку завантажте еталон."],
+    ],
+    [
+      "Switch to LIVE to use placement guides.",
+      ["切换到 LIVE 即可使用定位参考线。", "切換到 LIVE 即可使用定位參考線。", "ガイドを使うには LIVE に切り替えます。", "가이드를 보려면 LIVE로 전환하세요.", "Passez en LIVE pour utiliser les guides.", "Увімкніть LIVE, щоб скористатися напрямними."],
+    ],
+    [
+      "Solo {0}\u2013{1} Hz",
+      ["独听 {0}–{1} Hz", "獨聽 {0}–{1} Hz", "{0}–{1} Hz をソロ再生", "{0}–{1} Hz만 듣기", "Isoler {0}–{1} Hz", "Соло {0}–{1} Гц"],
+    ],
+    [
+      "Listening…",
+      ["聆听中…", "聆聽中…", "リスニング中…", "듣는 중…", "Écoute…", "Прослуховування…"],
+    ],
+    [
+      "Play a few seconds of your mix.",
+      ["请播放几秒钟的混音。", "請播放幾秒鐘的混音。", "ミックスを数秒間再生してください。", "믹스를 몇 초간 재생하세요.", "Lancez votre mixage pendant quelques secondes.", "Увімкніть мікс на кілька секунд."],
+    ],
+    [
+      "Analyzing\u2026",
+      ["分析中…", "分析中…", "分析中…", "분석 중…", "Analyse en cours…", "Аналіз…"],
+    ],
+    [
+      "The reference is about {0} louder than the mix.",
+      ["参考曲整体比混音高约 {0}。", "參考曲整體比混音高約 {0}。", "リファレンスの全体レベルはミックスより約 {0} 高めです。", "레퍼런스의 전체 레벨이 믹스보다 약 {0} 높습니다.", "Le niveau de la référence dépasse celui du mixage d’environ {0}.", "Загальний рівень еталона приблизно на {0} вищий за рівень міксу."],
+    ],
+    [
+      "The reference is about {0} quieter than the mix.",
+      ["参考曲整体比混音低约 {0}。", "參考曲整體比混音低約 {0}。", "リファレンスの全体レベルはミックスより約 {0} 低めです。", "레퍼런스의 전체 레벨이 믹스보다 약 {0} 낮습니다.", "Le niveau de la référence est inférieur à celui du mixage d’environ {0}.", "Загальний рівень еталона приблизно на {0} нижчий за рівень міксу."],
+    ],
+    [
+      "The comparisons below compensate for this level difference.",
+      ["下方各频段的比较已扣除这一整体差值。", "下方各頻段的比較已扣除此整體差值。", "以下の帯域比較ではこのレベル差を補正しています。", "아래 대역별 비교에는 이 레벨 차이를 보정했습니다.", "Les comparaisons par bande tiennent compte de cet écart.", "У порівнянні смуг нижче цю різницю компенсовано."],
+    ],
+    [
+      "This small level difference can affect listening judgments.",
+      ["听感可能受这一细微电平差影响。", "聽感可能受此細微電平差影響。", "わずかなレベル差でも聴感に影響することがあります。", "이 작은 레벨 차이도 청감에 영향을 줄 수 있습니다.", "Ce faible écart peut influencer votre écoute.", "Навіть така незначна різниця може вплинути на сприйняття."],
+    ],
+    [
+      "The reference is about {0} louder {1}.",
+      ["{1}，参考曲高约 {0}。", "{1}，參考曲高約 {0}。", "{1}ではリファレンスが約 {0} 高めです。", "{1}에서 레퍼런스가 약 {0} 높습니다.", "La référence est plus forte d’environ {0} {1}.", "Рівень еталона приблизно на {0} вищий {1}."],
+    ],
+    [
+      "The reference is about {0} quieter {1}.",
+      ["{1}，参考曲低约 {0}。", "{1}，參考曲低約 {0}。", "{1}ではリファレンスが約 {0} 低めです。", "{1}에서 레퍼런스가 약 {0} 낮습니다.", "La référence est plus faible d’environ {0} {1}.", "Рівень еталона приблизно на {0} нижчий {1}."],
+    ],
+    [
+      "between {0} and {1}",
+      ["{0} 至 {1}", "{0} 至 {1}", "{0}～{1}", "{0}~{1}", "entre {0} et {1}", "у діапазоні від {0} до {1}"],
+    ],
+    [
+      "below {0}",
+      ["{0} 以下", "{0} 以下", "{0} 未満", "{0} 미만", "sous {0}", "нижче {0}"],
+    ],
+    [
+      "above {0}",
+      ["{0} 以上", "{0} 以上", "{0} 以上", "{0} 이상", "au-dessus de {0}", "вище {0}"],
+    ],
+    [
+      "Levels and dynamics are similar.",
+      ["电平和动态范围都很接近。", "電平和動態範圍都很接近。", "レベルとダイナミクスが近いです。", "레벨과 다이내믹 레인지가 비슷합니다.", "Les niveaux et la dynamique sont proches.", "Рівні й динаміка близькі."],
+    ],
+    [
+      "The mix has a wider dynamic range. The reference sounds more compressed.",
+      ["混音的动态范围更大，参考曲听起来压缩更明显。", "混音的動態範圍較大，參考曲聽起來壓縮較明顯。", "ミックスの方がダイナミクスが広く、リファレンスの方が圧縮感があります。", "믹스의 다이내믹 레인지가 더 넓고 레퍼런스는 더 압축된 느낌입니다.", "Le mixage est plus dynamique. La référence semble plus compressée.", "Динамічний діапазон міксу ширший. Еталон звучить більш стиснуто."],
+    ],
+    [
+      "The reference has a wider dynamic range. The mix sounds more compressed.",
+      ["参考曲的动态范围更大，混音听起来压缩更明显。", "參考曲的動態範圍較大，混音聽起來壓縮較明顯。", "リファレンスの方がダイナミクスが広く、ミックスの方が圧縮感があります。", "레퍼런스의 다이내믹 레인지가 더 넓고 믹스는 더 압축된 느낌입니다.", "La référence est plus dynamique. Le mixage semble plus compressé.", "Динамічний діапазон еталона ширший. Мікс звучить більш стиснуто."],
+    ],
+    [
+      "Low end",
+      ["低频", "低頻", "低域", "저역", "Graves", "Низькі"],
+    ],
+    [
+      "Midrange",
+      ["中频", "中頻", "中域", "중역", "Médiums", "Середні"],
+    ],
+    [
+      "High end",
+      ["高频", "高頻", "高域", "고역", "Aigus", "Високі"],
+    ],
+    [
+      "Insufficient energy.",
+      ["信号太弱，无法比较。", "訊號太弱，無法比較。", "信号が弱く比較できません。", "신호가 너무 약합니다.", "Signal trop faible pour comparer.", "Сигнал надто слабкий для порівняння."],
+    ],
+    [
+      "Levels are close.",
+      ["电平接近。", "電平接近。", "レベルは近いです。", "레벨이 비슷합니다.", "Les niveaux sont proches.", "Рівні близькі."],
+    ],
+    [
+      "Show data on freeze",
+      ["冻结时显示数据", "凍結時顯示資料", "フリーズ時にデータを表示", "정지 시 데이터 표시", "Données au gel", "Дані під час фіксації"],
+    ],
+    [
+      "Freeze the main scope at 1\u20134 bars to inspect loudness, peaks and gaps.",
+      ["将主示波器设为 1–4 小节并冻结，即可查看响度、峰值和间隔。", "將主示波器設為 1–4 小節並凍結，即可查看響度、峰值和間隔。", "メインの波形を 1～4 小節でフリーズすると音量、ピーク、間隔を測れます。", "기본 파형을 1~4마디로 설정하고 정지하면 음량, 피크, 간격을 볼 수 있습니다.", "Figez l’oscilloscope principal sur 1 à 4 mesures pour voir niveaux, crêtes et silences.", "Зафіксуйте головний осцилограф на 1–4 тактах для вимірювання гучності, піків і пауз."],
+    ],
+    [
+      "Maximum 50 ms RMS per burst",
+      ["每段声音的最大 50 ms 均方根电平", "每段聲音的最大 50 ms 均方根電平", "各区間の最大 50 ms RMS", "각 구간의 최대 50 ms RMS", "RMS maximal sur 50 ms par son", "Найбільший RMS за 50 мс для кожного звуку"],
+    ],
+    [
+      "Peak level per burst",
+      ["每段声音的峰值", "每段聲音的峰值", "各区間のピーク", "각 구간의 피크", "Crête de chaque son", "Пік кожного звуку"],
+    ],
+    [
+      "Silence between bursts",
+      ["声音之间的静音时长", "聲音之間的靜音時長", "区間の間の無音時間", "구간 사이의 무음 길이", "Silence entre les sons", "Тривалість пауз між звуками"],
+    ],
+    [
+      "Continuous signal. Use separate hits or phrases to measure gaps.",
+      ["信号连续。请使用有间隔的鼓点或乐句测量间隔。", "訊號連續。請使用有間隔的鼓點或樂句測量間隔。", "連続した信号です。間隔の測定には離れた音やフレーズを使ってください。", "연속 신호입니다. 분리된 타격음이나 프레이즈로 간격을 측정하세요.", "Signal continu. Utilisez des sons séparés pour mesurer les silences.", "Безперервний сигнал. Використовуйте окремі удари або фрази для вимірювання пауз."],
+    ],
+    [
+      "Loudest",
+      ["最响", "最響", "最大", "최대", "Plus fort", "Найгучніше"],
+    ],
+    [
+      "Quietest",
+      ["最轻", "最輕", "最小", "최소", "Plus faible", "Найтихіше"],
+    ],
+    [
+      "Spread",
+      ["差值", "差值", "差", "차이", "Écart", "Різниця"],
+    ],
+    [
+      "Shortest",
+      ["最短", "最短", "最短", "최단", "Plus court", "Найкоротша"],
+    ],
+    [
+      "Longest",
+      ["最长", "最長", "最長", "최장", "Plus long", "Найдовша"],
+    ],
+    [
+      "Next piece",
+      ["下一个", "下一個", "次のピース", "다음 블록", "Pièce suivante", "Наступна фігура"],
+    ],
+    [
+      "Fill rows to charge 6 points. The lit row counts twice.",
+      ["填满一行得 1 点，亮行计双倍。集满 6 点解锁皮肤。", "填滿一行得 1 點，亮行計雙倍。集滿 6 點解鎖外觀。", "横一列で 1 点、光る列は 2 点。6 点でスキン解放。", "한 줄에 1점, 밝은 줄은 2점입니다. 6점으로 스킨을 잠금 해제하세요.", "Complétez les lignes pour gagner 6 points. La ligne éclairée compte double.", "Заповнюйте ряди до 6 очок. Підсвічений ряд дає подвійну кількість очок."],
+    ],
+    [
+      "\u2190 \u2192 Move   \u2191 Rotate   \u2193 Lower   Space Drop   P Pause",
+      ["← → 移动   ↑ 旋转   ↓ 加速   空格 直落   P 暂停", "← → 移動   ↑ 旋轉   ↓ 加速   空白鍵 直落   P 暫停", "← → 移動   ↑ 回転   ↓ 下降   Space 落下   P 一時停止", "← → 이동   ↑ 회전   ↓ 내리기   Space 낙하   P 일시 정지", "← → Déplacer   ↑ Pivoter   ↓ Descendre   Espace Chute   P Pause", "← → Рух   ↑ Обертати   ↓ Вниз   Пробіл Скинути   P Пауза"],
+    ],
     [
       'Allow partial overlap',
       [
@@ -2020,43 +2477,6 @@
         '반복이나 위치 이동 없이 10초 동안 재생하세요.',
         'Lancez dix secondes de lecture sans boucle ni déplacement.',
         'Відтворіть 10 секунд без повторів і перемотування.',
-      ],
-    ],
-    [
-      'Up to date',
-      ['已是最新版本', '已是最新版本', '最新バージョンです', '최신 버전입니다', 'À jour', 'Версія актуальна'],
-    ],
-    [
-      'Update available',
-      [
-        '有新版本可用',
-        '有新版本可用',
-        '更新があります',
-        '업데이트가 있습니다',
-        'Mise à jour disponible',
-        'Доступне оновлення',
-      ],
-    ],
-    [
-      'View update',
-      [
-        '查看新版本',
-        '檢視新版本',
-        '新しいバージョンを表示',
-        '새 버전 보기',
-        'Voir la nouvelle version',
-        'Переглянути оновлення',
-      ],
-    ],
-    [
-      'Update check unavailable',
-      [
-        '暂时无法检查更新',
-        '暫時無法檢查更新',
-        '更新を確認できません',
-        '업데이트를 확인할 수 없습니다',
-        'Vérification indisponible',
-        'Не вдалося перевірити оновлення',
       ],
     ],
     [
@@ -2315,7 +2735,6 @@
     ]],
     ['Expand', ['展开', '展開', '展開', '펼치기', 'Agrandir', 'Розгорнути']],
     ['Settings', ['设置', '設定', '設定', '설정', 'Réglages', 'Налаштування']],
-    ['Help & Support', ['帮助与支持', '說明與支援', 'ヘルプとサポート', '도움말 및 지원', 'Aide et assistance', 'Довідка й підтримка']],
     ['Play again', ['再玩一次', '再玩一次', 'もう一度プレイ', '다시 플레이', 'Rejouer', 'Зіграти ще']],
     ['You lost. Try again!', ['这局输了，再试一次吧！', '這局輸了，再試一次吧！', '惜しい！もう一度挑戦しよう', '아쉬워요. 다시 도전해 보세요!', 'Partie perdue. Réessayez !', 'Ви програли. Спробуйте ще!']],
     ['Show me around', ['带我了解一下', '帶我快速上手', '使い方を見る', '둘러보기', 'Découvrir RefScope', 'Почати огляд']],
@@ -2946,17 +3365,6 @@
       ['重置频段', '重設頻段', '帯域をリセット', '대역 초기화', 'Réinitialiser les bandes', 'Скинути смуги'],
     ],
     [
-      'Move the paddle with your mouse. First to five wins.',
-      [
-        '用鼠标移动球拍，先得五分者获胜。',
-        '用滑鼠移動球拍，先得五分者獲勝。',
-        'マウスでラケットを動かします。先に 5 点取った方の勝ちです。',
-        '마우스로 라켓을 움직이세요. 먼저 5점을 얻으면 승리합니다.',
-        'Déplacez la raquette avec la souris. Le premier à cinq points gagne.',
-        'Рухайте ракетку мишею. Перемагає той, хто першим набере п’ять очок.',
-      ],
-    ],
-    [
       'Reference track',
       ['参考曲', '參考曲', 'リファレンス曲', '레퍼런스 트랙', 'Piste de référence', 'Референсна доріжка'],
     ],
@@ -3143,28 +3551,6 @@
         'Показувати під час кожного запуску',
       ],
     ],
-    [
-      'Check for updates',
-      [
-        '检查更新',
-        '檢查更新',
-        '更新を確認',
-        '업데이트 확인',
-        'Rechercher des mises à jour',
-        'Перевірити оновлення',
-      ],
-    ],
-    [
-      'Contact support',
-      [
-        '联系支持',
-        '聯絡技術支援',
-        'サポートに連絡',
-        '고객 지원 문의',
-        'Contacter l’assistance',
-        'Звернутися до служби підтримки',
-      ],
-    ],
     ['Version', ['版本', '版本', 'バージョン', '버전', 'Version', 'Версія']],
     ['Move', ['移动', '移動', '移動', '이동', 'Déplacer', 'Перемістити']],
     [
@@ -3199,10 +3585,6 @@
         'Si la sortie sature, choisissez un passage moins fort.',
         'Якщо вихідний сигнал перевантажений, виберіть тихіший фрагмент.',
       ],
-    ],
-    [
-      'Release notes',
-      ['更新日志', '更新紀錄', 'リリースノート', '릴리스 노트', 'Notes de version', 'Примітки до випуску'],
     ],
     [
       'Right-click for options',
@@ -4021,6 +4403,124 @@ window.guides = {
     return grid;
   }
 
+  // ---- Section averages | gated spectral percentiles ----
+  // Each hop contributes one observation per group. Keep counts instead
+  // of frames so memory use is independent of the length of the section.
+  const avgKernel = Float64Array.from({length:17}, (_,i) => Math.exp(-0.5 * ((i-8)/2.4)**2));
+  const avgNorm = avgKernel.reduce((a,b) => a+b);
+  for (let i=0; i<avgKernel.length; i++) avgKernel[i] /= avgNorm;
+
+  class SectionAverage {
+    constructor(rate) {
+      this.rate = rate;
+      this.count = 0;
+      this.stride = 1024;
+      this.slope = 4.5;
+      this.bins = new Uint32Array(64 * 240);
+      this.groups = new Float32Array(64 * 3);
+      this.smooth = new Float32Array(64);
+      this.levels = new Float32Array(1024);
+      this.upper = new Float32Array(1024);
+      this.lower = new Float32Array(1024);
+      this.ready = false;
+    }
+
+    // Average power within each group of 16 log columns before binning
+    // at 0.5 dB resolution. Store reference observations at unity gain.
+    push(a, grid) {
+      const gain = a.inputGainDB || 0;
+      for (let i=0; i<1024; i+=16) {
+        let sum = 0;
+        for (let j=i; j<i+16; j++) {
+          const level = a.raw[j] + grid.correction[j];
+          sum += 10 ** ((level > -105 ? Math.max(-110,level-gain) : -110) / 10);
+        }
+        const bin = Math.floor(220 + 20 * Math.log10(sum/16));
+        this.bins[(i/16)*240 + Math.max(0,Math.min(239,bin))]++;
+      }
+      this.count++;
+      // A callback can deliver several hops at once. Pin the report at the
+      // same audio boundary for both sources, but keep the live histograms.
+      if (a.reportSamples && this.count === Math.ceil(a.reportSamples / this.stride) &&
+          this.resolve(a.displayGainDB)) this.locked = true;
+    }
+
+    // Linear interpolation inside a bucket avoids half-decibel steps.
+    quantile(start, total, q) {
+      let left = total*q;
+      for (let j=start; j<240; j++) {
+        const n = this.bins[this.base+j];
+        if (n && left <= n) return j + left/n;
+        left -= n;
+      }
+      return 240;
+    }
+
+    // Resolve once per displayed frame. A gain edit may happen while stopped.
+    resolve(gain = 0) {
+      if (this.locked) {
+        if (this.gain !== gain) {
+          this.gain = gain;
+          this.render();
+        }
+        return this.ready;
+      }
+      if (this.resolved === this.count && this.gain === gain) return this.ready;
+      this.resolved = this.count;
+      this.gain = gain;
+      this.blend = Math.max(0,Math.min(1,(this.count*this.stride/this.rate-.5)/3.5));
+      this.ready = false;
+      if (!this.blend) return false;
+      for (let i=0; i<64; i++) {
+        this.base = i*240;
+        let n = 0;
+        // Absolute gate at -85 dB, then 30 dB below the local 95th percentile.
+        for (let j=50; j<240; j++) n += this.bins[this.base+j];
+        if (!n) {
+          this.groups[i] = this.groups[64+i] = this.groups[128+i] = -110;
+          continue;
+        }
+        this.ready = true;
+        const gate = Math.max(50,Math.floor(this.quantile(50,n,.95))-60);
+        for (let j=50; j<gate; j++) n -= this.bins[this.base+j];
+        this.groups[i] = this.quantile(gate,n,.5)*.5-110;
+        this.groups[64+i] = this.quantile(gate,n,.95)*.5-110;
+        this.groups[128+i] = this.quantile(gate,n,.1)*.5-110;
+      }
+      if (!this.ready) return false;
+      this.render();
+      return true;
+    }
+    render() {
+      this.expand(0,this.levels);
+      this.expand(64,this.upper);
+      this.expand(128,this.lower);
+      this.peak = -Infinity;
+      for (let i=0; i<1024; i++) {
+        const level = this.levels[i];
+        this.upper[i] = Math.max(this.upper[i],level);
+        this.lower[i] = Math.min(this.lower[i],level);
+        this.peak = Math.max(this.peak,level);
+      }
+    }
+
+    // Clamp the Gaussian and cubic neighbours at both ends of the log axis.
+    expand(offset, out) {
+      const v = this.smooth;
+      for (let i=0; i<64; i++) {
+        let sum = 0;
+        for (let j=-8; j<=8; j++)
+          sum += this.groups[offset+Math.max(0,Math.min(63,i+j))] * avgKernel[j+8];
+        v[i] = sum + this.gain;
+      }
+      for (let i=0; i<1024; i++) {
+        const x=(i+.5)/16-.5, k=Math.floor(x), t=x-k;
+        const a=v[Math.max(0,k-1)], b=v[Math.max(0,k)], c=v[Math.min(63,k+1)], d=v[Math.min(63,k+2)];
+        out[i] = b + .5*t*(c-a + t*(2*a-5*b+4*c-d + t*(3*b-a-3*c+d)));
+      }
+    }
+  }
+
   class Analyzer {
     constructor(rate, meterOnly = false) {
       this.rate = rate;
@@ -4194,14 +4694,40 @@ window.guides = {
     }
     updateSpectrum(speed, now, align = false) {
       const { n, re, im, samples, capacity, power, raw, filtered } = this;
-      let end = this.frames - (this.frames % 1024);
+      // Align AVG hops to playback, not the arbitrary number of samples
+      // delivered while stopped. LIVE keeps its original clock and reserve.
+      const origin = this.avgGrid || 0;
+      let end = this.frames - ((this.frames-origin) % 1024);
+      if (this.lastGrid !== origin) {
+        this.fftFrame = origin + Math.max(0,Math.floor((this.fftFrame-origin)/1024))*1024;
+        this.lastGrid = origin;
+      }
       this.fftFrame = Math.max(this.fftFrame, end - 16 * 1024);
       // ---- Schedule FFT hops in the sample clock domain ----
       // On a timestamped live stream, derive the fractional position
       // from the same sample origin as the scope. A delayed delivery
       // cannot change the phase of every subsequent frame.
       this.fftTarget = undefined;
-      if (Number.isFinite(now) && align && speed === 1 &&
+      if (Number.isFinite(now) && this.avgActive) {
+        // AVG integrates unsmoothed FFT hops. Advance in audio time without
+        // inheriting the interpolation delay or speed of the LIVE display.
+        const available = (end - this.fftFrame) / 1024;
+        const elapsed = Math.max(0,now - this.avgTimeStamp);
+        const budget = this.avgClockOrigin === origin && Number.isFinite(elapsed)
+          ? Math.min(4,this.avgCredit + elapsed * this.rate / 1024000) : available;
+        // Blocks have already crossed the UI bridge. Reserve at most three
+        // additional hops and let a stalled stream drain to its last hop.
+        const take = Math.max(available-3,Math.min(available,Math.floor(budget)));
+        this.avgClockOrigin = origin;
+        this.avgTimeStamp = now;
+        this.fftHead = this.frames;
+        this.fftArrival = now;
+        this.interpolation = 0;
+        this.avgCredit = Math.max(0,budget-take);
+        this.fftTime = now;
+        this.fftCredit = 0;
+        end = this.fftFrame + 1024*take;
+      } else if (Number.isFinite(now) && align && speed === 1 &&
           Number.isFinite(this.shortTail) && Number.isFinite(this.delivery)) {
         const available = (end - this.fftFrame) / 1024;
         const hopsPerMs = this.rate / 1024000;
@@ -4296,7 +4822,8 @@ window.guides = {
         }
         this.fftFrame += 1024;
         let p = (Math.max(0, this.fftFrame - n) % capacity) * 2;
-        const missing = Math.max(0, n - this.fftFrame);
+        const missing = Math.max(0, n - (this.fftFrame-origin));
+        if (missing && origin) p=(origin%capacity)*2;
         re.fill(0, 0, missing);
         im.fill(0);
         for (let i = missing; i < n; i++) {
@@ -4316,6 +4843,7 @@ window.guides = {
           const v = Math.max(-106.5, raw[i] + grid.correction[i]);
           filtered[i] += (v - filtered[i]) * (v > filtered[i] ? attack : release);
         }
+        if (this.collectAverage) (this.average ??= new SectionAverage(this.rate)).push(this,grid);
       }
     }
     spectrum(frequencies, slope = 0, speed = 1, now, interpolate = false) {
@@ -4745,6 +5273,11 @@ window.guides = {
     // Store the native 4.5 dB/oct axis and apply slope only when drawing.
     // This keeps previous and current levels comparable across slope edits.
     const paced = visible && st && !st.hidden && s.speed === 1 && !s.hold && analyzer.rate > 0;
+    // Maintain the section during LIVE as well. Switching to AVG after a
+    // stop must reveal the last section, even if the live detector has decayed.
+    analyzer.collectAverage = (analyzer.shortEpoch?.playing !== false || analyzer.manualAverage);
+    analyzer.avgActive = s.avg && analyzer.collectAverage;
+    analyzer.avgGrid = analyzer.avgActive ? analyzer.avgOrigin || 0 : 0;
     const raw = analyzer.spectrum(axes.get(count), 4.5, s.speed, now, !!paced);
     if (!st) {
       st = cache.spectrum = {levels: raw.slice(), slope: 4.5, now};
@@ -4811,9 +5344,12 @@ window.guides = {
   function spectrumLevel(value, delta, x) {
     return value === -106.5 ? value : value + delta * Math.log2(freqAt(x) / 1000);
   }
-  function spectrumCurve(view, analyzer, color, foreground) {
+  function spectrumCurve(view, analyzer, color, foreground, live, paired) {
     const { ctx, w, h, s, main, yDb } = view;
-    const { levels, peaks, slope } = spectrumData(analyzer, s);
+    const avg = s.avg && analyzer.average?.ready ? analyzer.average : null;
+    if (s.avg && !avg) return;
+    const { levels, slope } = avg || live;
+    const peaks = live?.peaks;
     const step = w / levels.length;
     const path = (data) => {
       ctx.beginPath();
@@ -4821,7 +5357,7 @@ window.guides = {
       for (let i = 0; i < data.length; i++) {
         const x = (i + 0.5) * step;
         const db = spectrumLevel(data[i], s.slope - slope, x / w);
-        const y = data[i] === -106.5 ? h + 4 : clamp(yDb(db), -2, h + 4);
+        const y = !avg && data[i] === -106.5 ? h + 4 : clamp(yDb(db), -2, h + 4);
         if (!i) ctx.moveTo(0, y);
         else ctx.lineTo(x, y);
         last = y;
@@ -4830,7 +5366,19 @@ window.guides = {
     };
     ctx.save();
     ctx.globalAlpha = 1;
-    if (s.peakLine && peaks) {
+    if (avg) {
+      ctx.globalAlpha = avg.blend;
+      path(avg.upper);
+      for (let i=levels.length-1; i>=0; --i) {
+        const x = (i+.5)*step;
+        const level = spectrumLevel(avg.lower[i], s.slope-slope, x/w);
+        ctx.lineTo(x,clamp(yDb(level),-2,h+4));
+      }
+      ctx.closePath();
+      ctx.fillStyle = alpha(color, paired ? .09 : .16);
+      ctx.fill();
+    }
+    if (!avg && s.peakLine && peaks) {
       path(peaks);
       ctx.lineWidth = s.skin === 2 ? (color === s.colorA ? 1.8 : 1.6) : 1.5;
       ctx.strokeStyle = color;
@@ -4847,6 +5395,8 @@ window.guides = {
     ctx.lineTo(w, h + 6);
     ctx.lineTo(0, h + 6);
     ctx.closePath();
+    if (paired) { ctx.restore(); return; }
+    if (avg) ctx.globalAlpha *= .85;
     const fillColor = s.light || s.theme || s.skin ? color : (color === s.colorA ? '#204698' : '#bc5b34');
     ctx.fillStyle = gradient(ctx, 0, 0, 0, h, [
       [0, alpha(fillColor, 0.72)],
@@ -4874,7 +5424,42 @@ window.guides = {
     }
     grid(view, minor, otherDb, 0.13);
     grid(view, decades, zero, 0.22);
-    for (const source of sources) spectrumCurve(view, ...source);
+    // Resolve both sources before drawing. With two active averages, the
+    // colored area between them replaces the single-source fill.
+    let paired = false;
+    if (s.avg) {
+      for (const [analyzer] of sources) {
+        spectrumData(analyzer,s);
+        analyzer.average?.resolve(analyzer.displayGainDB);
+      }
+      paired = sources.length===2 && sources.every(([analyzer]) => analyzer.average?.ready);
+      if (paired) {
+        const a = sources[0][0].average, b = sources[1][0].average;
+        ctx.save();
+        const blend = .3 * Math.min(a.blend,b.blend);
+        for (let i=0; i<1024; i++) {
+          const x=a.levels[i], y=b.levels[i], gap=Math.abs(x-y)-1.5;
+          if (gap<=0) continue;
+          const p=(i+.5)/1024, tilt=(s.slope-4.5)*Math.log2(freqAt(p)/1000);
+          ctx.fillStyle = sources[x>y ? 0 : 1][1];
+          ctx.globalAlpha = blend * Math.min(1,gap/4.5);
+          const left=Math.round(i*w/1024), right=Math.round((i+1)*w/1024);
+          ctx.fillRect(left,yDb(x+tilt),right-left,yDb(y+tilt)-yDb(x+tilt));
+        }
+        ctx.restore();
+      }
+    }
+    for (const source of sources)
+      spectrumCurve(view,...source,s.avg ? null : spectrumData(source[0],s),paired);
+    if (main && s.avg) {
+      // Fade the lower edge behind the frequency scale, before drawing labels.
+      const top = h - Math.min(60, h * .09);
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = gradient(ctx,0,top,0,h,[[0,'rgba(0,0,0,0)'],[1,'#000']]);
+      ctx.fillRect(0,top,w,h-top);
+      ctx.restore();
+    }
     const refY = yDb(s.ref);
     if (s.line) {
       ctx.beginPath();
@@ -4971,7 +5556,8 @@ window.guides = {
     // List the mix before the reference even when the reference is audible.
     const ordered = [...sources].sort((a, b) => Number(a[1] === s.colorB) - Number(b[1] === s.colorB));
     for (const [analyzer, color] of ordered) {
-      const st = history(analyzer).spectrum;
+      const st = s.avg ? analyzer.average : history(analyzer).spectrum;
+      if (s.avg && !st?.ready) continue;
       if (!st) continue;
       const p = clamp(nx * st.levels.length - 0.5, 0, st.levels.length - 1);
       const i = Math.min(st.levels.length - 2, Math.floor(p));
@@ -5137,8 +5723,9 @@ window.guides = {
     const beats = s.beats || 4,
       tempo = Number.isFinite(s.tempo) && s.tempo > 0 ? s.tempo : 120;
     let scan = sweeps.get(a);
-    if (!scan) {
-      scan = { last: -1, next: 0, bins: new Float32Array(4096) };
+    if (!scan || scan.beats !== beats) {
+      scan = { beats, last: -1, next: 0, bins: new Float32Array(4096),
+        energy: new Float64Array(2048), counts: new Uint32Array(2048) };
       sweeps.set(a, scan);
     }
     // Stopped transports repeat the edit cursor for every block. In this case
@@ -5146,7 +5733,8 @@ window.guides = {
     const start = playing && Number.isFinite(beat) ? beat : scan.next,
       step = tempo / (60 * a.rate),
       polarity = (a.sideMode ?? (s.mode === 2)) ? -1 : 1;
-    const { bins } = scan;
+    const { bins, energy, counts } = scan;
+    const measure = beats >= 4 && beats <= 16;
     let last = scan.last;
     for (let i = 0; i < pcm.length; i += 2) {
       const phase = (start + (i >> 1) * step) / beats,
@@ -5155,10 +5743,15 @@ window.guides = {
         m = Number.isFinite(sample) ? sample : 0;
       if (j !== last) {
         bins[j] = bins[j + 1] = m;
+        if (measure) energy[j >> 1] = counts[j >> 1] = 0;
         last = j;
       } else {
         if (m < bins[j]) bins[j] = m;
         if (m > bins[j + 1]) bins[j + 1] = m;
+      }
+      if (measure) {
+        energy[j >> 1] += m*m;
+        counts[j >> 1]++;
       }
     }
     scan.last = last;
@@ -5454,6 +6047,80 @@ window.guides = {
     }
     return (n >= 256 ? Math.floor(n / 256) + ' ' : '') + a + '/' + b;
   }
+  // ---- Frozen scope | separate bursts on the same beat grid as the trace ----
+  function measureBursts(scan, duration) {
+    const n = scan.bins.length / 2, ms = duration * 1000 / n;
+    const peak = new Float32Array(n), energy = new Float64Array(n+1);
+    let top = 0;
+    for (let i=0; i<n; i++) {
+      peak[i] = Math.max(-scan.bins[2*i], scan.bins[2*i+1]);
+      top = Math.max(top, peak[i]);
+      energy[i+1] = energy[i] + scan.energy[i] / Math.max(1, scan.counts[i]);
+    }
+    const bursts = [], gaps = [];
+    const threshold = Math.max(.0001, top * .045);
+    const window = Math.max(1, Math.round(50 / ms));
+    for (let i=0; i<n;) {
+      if (peak[i] < threshold) { i++; continue; }
+      const start = i;
+      let end = i+1, max = 0, rms = 0;
+      while (i<n && (i-end)*ms < 32) {
+        if (peak[i] >= threshold) end = i+1;
+        max = Math.max(max, peak[i++]);
+      }
+      if ((end-start)*ms < 3) continue;
+      for (let j=start; j<end; j++)
+        rms = Math.max(rms, (energy[Math.min(j+window,end)] - energy[j]) / window);
+      bursts.push({start,end,max,peak:20*Math.log10(max),loud:10*Math.log10(Math.max(rms,1e-12))});
+    }
+    for (let i=0; i<bursts.length; i++) {
+      const start = bursts[i].end, end = bursts[i+1]?.start ?? n;
+      // Discount the 2 ms detector shoulder on either side of the
+      // interval. The end bin is exclusive, so round out to a full bin.
+      const gap = Math.round((end-start+1)*ms - 4);
+      if (gap >= 28) gaps.push({start,end,gap});
+    }
+    return {bursts, gaps, n};
+  }
+  function drawMeasurements(view, scan, left, width, center, half, zoom) {
+    const {s, ctx, ink, paper, h} = view, metric = s.oscDynMetric;
+    const {bursts, gaps, n} = scan.analysis ??= measureBursts(scan,scan.duration);
+    const isGap = metric === 'gap', data = isGap ? gaps : bursts;
+    const values = data.map(item => item[metric]);
+    const lo = Math.min(...values), hi = Math.max(...values);
+    const summary = [];
+    if (values.length && isGap) summary.push([t('Shortest'),lo+' ms'],[t('Longest'),hi+' ms']);
+    if (values.length && !isGap) {
+      summary.push([t('Loudest'),hi.toFixed(1)]);
+      if (values.length > 1) summary.push([t('Quietest'),lo.toFixed(1)],[t('Spread'),(hi-lo).toFixed(1)+' dB']);
+    }
+    s.frozenStats = summary;
+    s.continuous = !!bursts.length && !gaps.length && bursts.length === 1;
+    const u = scopeUnit();
+    ctx.save();
+    ctx.font = font(14*u,400);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let right = left;
+    for (const item of data) {
+      const text = isGap ? item.gap+' ms' : item[metric].toFixed(1);
+      const box = ctx.measureText(text).width + 18*u;
+      const mid = left + width*(item.start+item.end)/(2*n);
+      const x = Math.max(right+3*u,Math.min(isGap ? mid-box/2 : left+width*item.start/n+6*u, left+width-box));
+      if (x + box > left + width + 1 || x > mid+box/2) continue;
+      const y = Math.min(h-49*u, center + (isGap ? 0 : half*Math.min(1,zoom*item.max)) + 8*u);
+      round(ctx,x,y,box,23*u,6*u);
+      ctx.fillStyle = alpha(paper,.93);
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = alpha(s.ab ? s.colorB : s.colorA,.42);
+      ctx.stroke();
+      ctx.fillStyle = ink;
+      ctx.fillText(text,x+box/2,y+12*u);
+      right = x+box;
+    }
+    ctx.restore();
+  }
   function scope(view) {
     const { ctx, w, h, main, s, sources, ink } = view;
     const beats = s.beats || 4,
@@ -5564,6 +6231,20 @@ window.guides = {
       }
       ctx.stroke();
       ctx.restore();
+    }
+    // Copy the energy grid only once per freeze. Live capture continues behind it.
+    if (main && s.freeze && s.beats >= 4 && s.beats <= 16 && s.oscDynamics) {
+      const selected = sources[sources.length-1][0];
+      const trace = history(selected).scope, scan = sweeps.get(selected);
+      if (trace.bins && scan?.beats === s.beats) {
+        trace.energy ??= scan.energy.slice();
+        trace.counts ??= scan.counts.slice();
+        trace.duration ??= duration;
+        drawMeasurements(view,trace,left,width,center,half,zoom);
+      } else {
+        s.frozenStats = [];
+        s.continuous = false;
+      }
     }
     drawScopeGrip(view);
     if (main && s.probe) scopeInspect(view, left, top, width, half, duration, zoom, beats);
@@ -6639,7 +7320,10 @@ window.guides = {
     ['strip', 'Close reference pane', 'Select a slot here to return to the analyzer.'],
     ['ab', 'A/B', 'Right-click A/B for playback options.'],
     ['link', 'Link curves', 'Link shows both signals at once.'],
+    ['anAvg', 'LIVE / AVG', 'AVG shows the average spectrum and its variation during playback.'],
+    ['compare', 'A/B', 'Compare mix and reference. Click a dB value to solo that band.'],
     ['freeze', 'Freeze', 'Click to freeze. Right-click for infinite peak hold.'],
+    ['dyn', 'Show data on freeze', 'Freeze the main scope at 1–4 bars to inspect loudness, peaks and gaps.'],
     ['theme', 'Theme', 'Choose a theme. Right-click for dark or light.'],
     ['peak', 'Peak', 'Click Peak to switch to True Peak.'],
     ['loud', 'LUFS / RMS', 'Click LUFS to switch to RMS.'],
@@ -6812,194 +7496,360 @@ window.guides = {
     return close;
   };
 
+  // ---- Pulse Drop | Break game and keyboard focus ----
+  let gameKeyboard = Promise.resolve();
+  function routeSpace(capture) {
+    // Serialize handoffs when opening the standalone board from the help menu.
+    const host = window.reaper?.window;
+    if (!host?.setDawKeyboard) return;
+    gameKeyboard = gameKeyboard.then(async () => {
+      if (capture) {
+        routeSpace.previous = (await host.getState()).dawKeyboard ?? true;
+        await host.setDawKeyboard(false);
+      } else if (routeSpace.previous !== undefined) {
+        await host.setDawKeyboard(routeSpace.previous);
+        delete routeSpace.previous;
+      }
+    }).catch(console.warn);
+  }
   window.startBreak = (onWin, onClose) => {
-    const { get, dialog, signal, close } = modal(
-      'game',
-      `
+    const { get, dialog, signal, close } = modal('game', `
       <section class="panel">
-        <header><h2 id="title"></h2><div class="scores" aria-live="polite"><b>0</b><span>—</span><b>0</b></div></header>
-        <p></p>
-        <div class="court"><canvas width="1600" height="800"></canvas><div class="message"></div></div>
+        <header><h2 id="title">Pulse Drop</h2><output></output></header>
+        <div class="play">
+          <div class="court"><canvas width="720" height="840"></canvas><div class="message"></div></div>
+          <aside>
+            <strong></strong><canvas class="next" width="240" height="240"></canvas>
+            <p></p><div class="keys"></div>
+            <div class="moves"></div>
+          </aside>
+        </div>
         <footer><button class="exit"></button><button class="go"></button></footer>
-      </section>`,
-      onClose,
-      !!onClose,
-    );
-    get('h2').textContent = t('Break time');
-    get('p').textContent = t('Move the paddle with your mouse. First to five wins.');
-    get('.exit').textContent = t('Back to work');
+      </section>`, onClose, !!onClose);
+    const board = get('canvas'), preview = get('.next'), go = get('.go');
+    const style = getComputedStyle(dialog), color = name => style.getPropertyValue(name).trim();
+    const nx = 12, ny = 14, pulseRow = ny - 3, target = 6;
+    const DIR = { UP: 0, RIGHT: 1, DOWN: 2, LEFT: 3, MIN: 0, MAX: 3 };
+    const speed = { start: .78, min: .32, decrement: .055 };
+    let dt, actions, blocks, rows, charge, step, current, next, playing, finished, dirty, frame, last;
+    const invalidate = () => { dirty = true; };
 
-    const canvas = get('canvas'),
-      ctx = canvas.getContext('2d');
-    const style = getComputedStyle(dialog);
-    const a = style.getPropertyValue('--a').trim() || '#78caff';
-    const b = style.getPropertyValue('--b').trim() || '#ff9854';
-    const go = get('.go'),
-      message = get('.message');
-    const W = 800,
-      H = 400,
-      half = 42,
-      radius = 8,
-      edge = 42;
-    ctx.scale(canvas.width / W, canvas.height / H);
-    const floor = ctx.createLinearGradient(0, 0, W, H);
-    floor.addColorStop(0, '#102945');
-    floor.addColorStop(0.55, '#0b1729');
-    floor.addColorStop(1, '#271e29');
-    const score = [0, 0];
-    let left = H / 2,
-      right = H / 2,
-      aim = H / 2,
-      key = 0,
-      x,
-      y,
-      vx,
-      vy,
-      wait;
-    let running = false,
-      ended = false,
-      frame,
-      last;
+    /* Adapted from the grid and movement code in Jake Gordon's javascript-tetris.
+       https://github.com/jakesgordon/javascript-tetris/blob/master/index.html
+       Source blob 37d4af03e5a80d26524b07870b06a45939f1e39c
+       RefScope supplies the pieces, charge rule, controls and rendering.
 
-    function serve(dir) {
-      x = W / 2;
-      y = H / 2;
-      vx = dir * 365;
-      vy = (Math.random() < 0.5 ? 1 : -1) * (80 + Math.random() * 100);
-      wait = 0.55;
-      get('.scores b:first-child').textContent = score[0];
-      get('.scores b:last-child').textContent = score[1];
-    }
-    function paint() {
-      ctx.fillStyle = floor;
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#a5cfff14';
-      for (let i = 0; i < W; i += 40) ctx.fillRect(i, 0, 1, H);
-      for (let j = 0; j < H; j += 40) ctx.fillRect(0, j, W, 1);
-      ctx.fillStyle = '#ccdeff52';
-      for (let j = 4; j < H; j += 18) ctx.fillRect(W / 2 - 1, j, 2, 10);
-      ctx.strokeStyle = '#ccdeff26';
-      ctx.beginPath();
-      ctx.arc(W / 2, H / 2, 60, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.shadowBlur = 20;
-      ctx.shadowColor = ctx.fillStyle = a;
-      ctx.fillRect(edge - 12, left - half, 12, half * 2);
-      ctx.shadowColor = ctx.fillStyle = b;
-      ctx.fillRect(W - edge, right - half, 12, half * 2);
-      ctx.shadowColor = ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-    }
-    function pause(text) {
-      running = false;
-      key = 0;
-      cancelAnimationFrame(frame);
-      message.textContent = t(text);
-      go.textContent = t(ended ? (onClose ? 'Play again' : 'Try again') : 'Play');
-    }
-    function update(dt) {
-      if (key) aim = left + key * 560 * dt;
-      left = clamp(aim, half, H - half);
-      // Finite reaction speed gives the player a chance on steep returns.
-      const goal = vx > 0 ? y : H / 2;
-      right = clamp(right + clamp(goal - right, -292 * dt, 292 * dt), half, H - half);
-      if (wait > 0) {
-        wait -= dt;
-        return;
-      }
-      x += vx * dt;
-      y += vy * dt;
-      if (y <= radius || y >= H - radius) {
-        y = clamp(y, radius, H - radius);
-        vy = -vy;
-      }
-      const toLeft = vx < 0;
-      const distance = toLeft ? x - edge : W - edge - x;
-      const offset = y - (toLeft ? left : right);
-      if (distance <= radius && distance >= 0 && Math.abs(offset) <= half + radius) {
-        const angle = clamp(offset / half, -1, 1) * 1.04;
-        const speed = Math.min(860, Math.hypot(vx, vy) * 1.08);
-        vx = speed * Math.cos(angle) * (toLeft ? 1 : -1);
-        vy = speed * Math.sin(angle);
-        x = toLeft ? edge + radius : W - edge - radius;
-      }
-      if (x < -radius || x > W + radius) {
-        const winner = x < 0 ? 1 : 0;
-        score[winner]++;
-        serve(winner ? -1 : 1);
-        if (score[winner] === 5) {
-          ended = true;
-          pause(winner ? (onClose ? 'You lost. Try again!' : 'Try again') : 'You win');
-          if (!winner) {
-            const reward = onWin?.();
-            if (reward) message.textContent += '\n' + t(reward);
-          }
+       Copyright (c) 2011, 2012, 2013, 2014, 2015, 2016 Jake Gordon and contributors
+
+       Permission is hereby granted, free of charge, to any person obtaining a copy
+       of this software and associated documentation files (the "Software"), to deal
+       in the Software without restriction, including without limitation the rights
+       to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+       copies of the Software, and to permit persons to whom the Software is
+       furnished to do so, subject to the following conditions:
+
+       The above copyright notice and this permission notice shall be included in all
+       copies or substantial portions of the Software.
+
+       THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+       IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+       FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+       AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+       LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+       OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+       SOFTWARE.
+    */
+    function eachblock(type, x, y, dir, fn) {
+      var bit, row = 0, col = 0, blocks = type.blocks[dir];
+      for(bit = 0x8000 ; bit > 0 ; bit = bit >> 1) {
+        if (blocks & bit) {
+          fn(x + col, y + row);
+        }
+        if (++col === 4) {
+          col = 0;
+          ++row;
         }
       }
     }
-    function animate(now) {
-      let dt = clamp((now - last) / 1000, 0, 0.06);
-      last = now;
-      while (dt > 0 && running) {
-        const slice = Math.min(dt, 1 / 144);
-        update(slice);
-        dt -= slice;
+
+    //-----------------------------------------------------
+    // check if a piece can fit into a position in the grid
+    //-----------------------------------------------------
+    function occupied(type, x, y, dir) {
+      var result = false;
+      eachblock(type, x, y, dir, function(x, y) {
+        if ((x < 0) || (x >= nx) || (y < 0) || (y >= ny) || getBlock(x,y))
+          result = true;
+      });
+      return result;
+    }
+
+    function unoccupied(type, x, y, dir) {
+      return !occupied(type, x, y, dir);
+    }
+    function clearRows()            { setRows(0); }
+    function setRows(n)             { rows = n; step = Math.max(speed.min, speed.start - (speed.decrement*rows)); invalidate(); }
+    function addRows(n)             { setRows(rows + n); }
+    function getBlock(x,y)          { return (blocks && blocks[x] ? blocks[x][y] : null); }
+    function setBlock(x,y,type)     { blocks[x] = blocks[x] || []; blocks[x][y] = type; invalidate(); }
+    function clearBlocks()          { blocks = []; invalidate(); }
+    function clearActions()         { actions = []; }
+    function setCurrentPiece(piece) { current = piece || randomPiece(); invalidate();     }
+    function setNextPiece(piece)    { next    = piece || randomPiece(); invalidate(); }
+
+    function reset() {
+      dt = 0;
+      finished = false;
+      clearActions();
+      clearBlocks();
+      clearRows();
+      charge = 0;
+      setCurrentPiece(next);
+      setNextPiece();
+    }
+
+    function update(idt) {
+      if (playing) {
+        handle(actions.shift());
+        if (!playing) return;
+        dt = dt + idt;
+        if (dt > step) {
+          dt = dt - step;
+          drop();
+        }
       }
-      paint();
-      if (running) frame = requestAnimationFrame(animate);
+    }
+
+    function handle(action) {
+      switch(action) {
+        case DIR.LEFT:  move(DIR.LEFT);  break;
+        case DIR.RIGHT: move(DIR.RIGHT); break;
+        case DIR.UP:    rotate();        break;
+        case DIR.DOWN:  drop();          break;
+        case 'land':
+          while (move(DIR.DOWN)) {}
+          drop();
+          dt = 0;
+          break;
+      }
+    }
+
+    function move(dir) {
+      var x = current.x, y = current.y;
+      switch(dir) {
+        case DIR.RIGHT: x = x + 1; break;
+        case DIR.LEFT:  x = x - 1; break;
+        case DIR.DOWN:  y = y + 1; break;
+      }
+      if (unoccupied(current.type, x, y, current.dir)) {
+        current.x = x;
+        current.y = y;
+        invalidate();
+        return true;
+      }
+      else {
+        return false;
+      }
+    }
+
+    function rotate() {
+      var newdir = (current.dir == DIR.MAX ? DIR.MIN : current.dir + 1);
+      if (unoccupied(current.type, current.x, current.y, newdir)) {
+        current.dir = newdir;
+        invalidate();
+      }
+    }
+
+    function drop() {
+      if (!move(DIR.DOWN)) {
+        dropPiece();
+        removeLines();
+        setCurrentPiece(next);
+        setNextPiece(randomPiece());
+        clearActions();
+        if (charge >= target) win();
+        else if (occupied(current.type, current.x, current.y, current.dir)) {
+          lose();
+        }
+      }
+    }
+
+    function dropPiece() {
+      eachblock(current.type, current.x, current.y, current.dir, function(x, y) {
+        setBlock(x, y, current.type);
+      });
+    }
+
+    function removeLines() {
+      var x, y, complete, n = 0;
+      for(y = ny - 1 ; y >= 0 ; --y) {
+        complete = true;
+        for(x = 0 ; x < nx ; ++x) {
+          if (!getBlock(x, y))
+            complete = false;
+        }
+        if (complete) {
+          charge += y === pulseRow ? 2 : 1;
+          removeLine(y);
+          y = y + 1; // recheck same line
+          n++;
+        }
+      }
+      if (n > 0) {
+        addRows(n);
+      }
+    }
+
+    function removeLine(n) {
+      var x, y;
+      for(y = n ; y >= 0 ; --y) {
+        for(x = 0 ; x < nx ; ++x)
+          setBlock(x, y, (y == 0) ? null : getBlock(x, y-1));
+      }
+    }
+
+    // ---- Original sound symbols and double-charge row ----
+    function glyph(pattern, ink) {
+      const cells = [];
+      pattern.forEach((row, y) => [...row].forEach((v, x) => {
+        if (v === '#') cells.push([x, y]);
+      }));
+      const blocks = [];
+      for (let i = 0; i < 4; i++) {
+        const bottom = Math.max(...cells.map(([x]) => x));
+        blocks.push(cells.reduce((mask, [x,y]) => mask | (0x8000 >> (y * 4 + x)), 0));
+        for (const cell of cells) [cell[0],cell[1]] = [cell[1],bottom - cell[0]];
+      }
+      return { blocks, ink, width: pattern[0].length };
+    }
+    const shapes = [
+      glyph(['##'], color('--a')), glyph(['###'], color('--b')),
+      glyph(['#.', '##'], '#63c2b7'), glyph(['##', '##', '#.'], '#ab8bed'),
+      glyph(['#.#', '###'], color('--a')), glyph(['###', '.#.', '.#.'], color('--b')),
+      glyph(['#..', '##.', '.##'], '#77b2cf'), glyph(['#'], '#d3ae59'),
+    ];
+    const bag = [];
+    function randomPiece() {
+      if (!bag.length) bag.push(...shapes);
+      const type = bag.splice(Math.floor(Math.random() * bag.length), 1)[0];
+      return { type, dir: 0, x: Math.floor((nx-type.width)/2), y: 0 };
+    }
+    function paint() {
+      dirty = false;
+      const ctx = board.getContext('2d'), small = preview.getContext('2d');
+      ctx.clearRect(0,0,720,840);
+      small.clearRect(0,0,240,240);
+      function tile(c, x, y, ink, opacity = 1, inset = 4) {
+        c.fillStyle = ink;
+        c.globalAlpha = opacity;
+        c.beginPath();
+        if (c.roundRect) c.roundRect(x*60+inset, y*60+inset, 60-2*inset, 60-2*inset, 9);
+        else c.rect(x*60+inset, y*60+inset, 60-2*inset, 60-2*inset);
+        c.fill();
+        c.globalAlpha = 1;
+      }
+      const line = color('--text'), bonus = color('--b');
+      for (let x=0; x<nx; x++) for (let y=0; y<ny; y++) {
+        const type = getBlock(x,y);
+        if (type) tile(ctx,x,y,type.ink);
+        else if (y === pulseRow) tile(ctx,x,y,bonus,.25);
+        else tile(ctx,x,y,line,.065);
+      }
+      let landing = current.y;
+      while (unoccupied(current.type,current.x,landing+1,current.dir)) landing++;
+      eachblock(current.type,current.x,landing,current.dir,(x,y) => tile(ctx,x,y,current.type.ink,.43,12));
+      eachblock(current.type,current.x,current.y,current.dir,(x,y) => tile(ctx,x,y,current.type.ink));
+      let w=0, h=0;
+      eachblock(next.type,0,0,0,(x,y) => { w=Math.max(w,x+1); h=Math.max(h,y+1); });
+      eachblock(next.type,(4-w)/2,(4-h)/2,0,(x,y) => tile(small,x,y,next.type.ink));
+      get('output').textContent = '⚡ ' + Math.min(charge,target) + ' / ' + target;
+    }
+    function stop(message, done = false) {
+      playing = false;
+      finished = done;
+      actions.length = 0;
+      cancelAnimationFrame(frame);
+      get('.message').textContent = message;
+      go.textContent = t(done ? 'Play again' : 'Start');
+    }
+    function win() { stop(t(onWin()), true); }
+    function lose() { stop(t('You lost. Try again!'), true); }
+    function tick(now) {
+      if (!playing) return;
+      update(Math.max(0, Math.min(.1, (now-last)/1000)));
+      last = now;
+      if (dirty) paint();
+      if (playing) frame = requestAnimationFrame(tick);
     }
     function toggle() {
-      if (running) return pause('Pause');
-      if (ended) {
-        ended = false;
-        score.fill(0);
-        left = right = aim = H / 2;
-        serve(-1);
-      }
-      running = true;
+      if (playing) return stop(t('Pause'));
+      if (finished) reset();
+      get('.message').textContent = '';
+      playing = true;
       go.textContent = t('Pause');
-      message.textContent = '';
       last = performance.now();
-      frame = requestAnimationFrame(animate);
+      frame = requestAnimationFrame(tick);
     }
-    canvas.onpointermove = (e) => {
-      const box = canvas.getBoundingClientRect();
-      aim = ((e.clientY - box.top) * H) / box.height;
+    const controls = {
+      ArrowLeft: DIR.LEFT, KeyA: DIR.LEFT, ArrowRight: DIR.RIGHT, KeyD: DIR.RIGHT,
+      ArrowDown: DIR.DOWN, KeyS: DIR.DOWN, ArrowUp: DIR.UP, KeyW: DIR.UP,
+      Space: 'land', KeyP: 'pause', Enter: 'pause',
     };
-    canvas.onpointerdown = (e) => {
-      if (!running) toggle();
-      canvas.setPointerCapture(e.pointerId);
-      canvas.onpointermove(e);
-    };
-    go.onclick = toggle;
-    go.focus();
-    dialog.addEventListener('keydown', (e) => {
-      if (['KeyW', 'ArrowUp', 'KeyS', 'ArrowDown'].includes(e.code)) {
+    function act(action) {
+      if (action === 'pause') return toggle();
+      if (!playing) toggle();
+      if (actions.length < 5) actions.push(action);
+    }
+    const keyboard = e => {
+      if (e.code === 'Escape' && e.type === 'keydown') {
         e.preventDefault();
-        key = e.code === 'KeyW' || e.code === 'ArrowUp' ? -1 : 1;
+        e.stopImmediatePropagation();
+        return close();
       }
-    });
-    dialog.addEventListener('keyup', () => {
-      key = 0;
-    });
-    window.addEventListener(
-      'blur',
-      () => {
-        if (running) pause('Pause');
-      },
-      { signal },
-    );
+      if (e.ctrlKey || e.altKey || e.metaKey || !(e.code in controls)) return;
+      if (e.code === 'Enter' && e.composedPath()[0]?.matches?.('button:not(.go)')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.type === 'keydown' && (!e.repeat || [1,2,3].includes(controls[e.code]))) act(controls[e.code]);
+    };
+    for (const type of ['keydown','keyup'])
+      window.addEventListener(type, keyboard, {capture:true, signal});
+    get('.exit').textContent = t('Back to work');
+    get('strong').textContent = t('Next piece');
+    get('p').textContent = t('Fill rows to charge 6 points. The lit row counts twice.');
+    for (const key of t('← → Move   ↑ Rotate   ↓ Lower   Space Drop   P Pause').split('   ')) {
+      const item = document.createElement('span');
+      item.textContent = key;
+      get('.keys').append(item);
+    }
+    for (const [key,label] of [['ArrowLeft','←'],['ArrowUp','↻'],['ArrowRight','→'],['ArrowDown','↓'],['Space','⤓']]) {
+      const button = document.createElement('button');
+      button.textContent = label;
+      button.onclick = () => act(controls[key]);
+      get('.moves').append(button);
+    }
+    dialog.getRootNode().host.addEventListener('themechange', () => {
+      shapes[0].ink = shapes[4].ink = color('--a');
+      shapes[1].ink = shapes[5].ink = color('--b');
+      paint();
+    }, {signal});
+    go.onclick = board.onclick = toggle;
+    go.focus();
+    routeSpace(true);
+    window.addEventListener('blur', () => { if (playing) stop(t('Pause')); }, { signal });
+    window.addEventListener('pagehide', close, { signal });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) close();
+    }, {signal});
     signal.addEventListener('abort', () => {
-      running = false;
+      playing = false;
       cancelAnimationFrame(frame);
+      routeSpace(false);
     });
-    serve(-1);
+    reset();
     paint();
     if (onClose) toggle();
-    else pause('Click to start');
+    else stop(t('Click to start'));
     return close;
   };
 })();
@@ -7777,12 +8627,14 @@ window.RefScopeBridge = connectJSFX;
     side: '<circle cx="5.4" cy="12" r="4.8"/><circle cx="18.6" cy="12" r="4.8"/>',
     play: '<path fill="currentColor" d="M6 4l13 8-13 8Z"/>',
     pause: '<path stroke-width="4" d="M8 4v16m8 0v16"/>',
-    globe:
-      '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M2 12h20"/>',
+    translate:
+      '<g stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65">' +
+      '<path d="M2 5.5h12M8 2.5v3M11.75 5.5C10.7 10.4 7.4 14 2.6 16M4.6 8.2c1.3 3 3.3 5 6.2 6.5"/>' +
+      '<path d="m11.6 21.25 4.95-12 4.95 12M13.15 17.5h6.8"/></g>',
     corner: '<path d="M20 8v12H8"/>',
-    refresh: '<path d="M4 12a8 8 0 0 1 13.7-5.7L20 9m0-5v5h-5M20 12A8 8 0 0 1 6.3 17.7L4 15m0 5v-5h5"/>',
     bulb: '<path d="M9 17v-1c0-2-3-3-3-7a6 6 0 1 1 12 0c0 4-3 5-3 7v1ZM10 21h4"/>',
-    mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
+    tune: '<path d="M3 6h9m4 0h5M3 12h3m4 0h11M3 18h9m4 0h5"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/>',
+    blocks: '<rect x="4" y="3" width="6" height="7" rx="1"/><rect x="4" y="14" width="6" height="7" rx="1"/><rect x="14" y="14" width="6" height="7" rx="1"/>',
     add: '<path d="M12 4v16M4 12h16"/>',
   };
   const icon = (el, name) =>
@@ -7791,6 +8643,14 @@ window.RefScopeBridge = connectJSFX;
   const types = ['spectrum', 'vector', 'scope'],
     roman = ['I', 'II', 'III', 'IV'];
   const themeNames = ['Dark', 'Light', 'Warm', 'Ice Blue', 'Pink'];
+
+  const themeColors = [
+    ['#3c72db', '#ec6a40'],
+    ['#345ed1', '#c55919'],
+    ['#ffc170', '#f87d91'],
+    ['#007da9', '#7657cc'],
+    ['#ff83be', '#87dcd3'],
+  ];
 
   // ---- Preferences and state ----
   const defaults = {
@@ -7810,6 +8670,9 @@ window.RefScopeBridge = connectJSFX;
     slope: 4.5,
     speed: 1,
     peakLine: false,
+    avg: false,
+    oscDynamics: true,
+    oscDynMetric: 'loud',
     beats: 4,
     scale: 0,
     edges: guides.edges[5].slice(),
@@ -8074,7 +8937,7 @@ window.RefScopeBridge = connectJSFX;
       : [edge[s.band - 1], edge[s.band]];
     const g = s.genre === 6 ? s.custom : guides.placements[s.genre];
     s.guide =
-      s.slope === 4.5 && g && s.sound >= 0
+      !s.avg && s.slope === 4.5 && g && s.sound >= 0
         ? g[s.sound].map((v, i) => v + (i > 1 && s.follow ? s.ref + 35 : 0))
         : null;
   }
@@ -8110,14 +8973,9 @@ window.RefScopeBridge = connectJSFX;
     const theme = (s.light = s.theme === 1 || s.theme === 3),
       root = document.documentElement;
     root.dataset.theme = s.theme;
+    $('helpThemes')?.querySelectorAll('button').forEach((el,i) => setPressed(el,i === s.theme));
     const palette = [
-      [
-        ['#3c72db', '#ec6a40'],
-        ['#345ed1', '#c55919'],
-        ['#ffc170', '#f87d91'],
-        ['#007da9', '#7657cc'],
-        ['#ff83be', '#87dcd3'],
-      ][s.theme],
+      themeColors[s.theme],
       theme ? ['#26806c', '#ac622d'] : ['#6ed9af', '#ffb461'],
       theme ? ['#9051db', '#da3c86'] : ['#a38cff', '#fa74bf'],
     ][s.skin];
@@ -8155,6 +9013,7 @@ window.RefScopeBridge = connectJSFX;
     });
     setReferencePane(s.pane);
     $('bands').hidden = s.main !== 'spectrum' || s.pane;
+    syncAnalyzerUI();
     $('scales').hidden = s.main !== 'scope' || s.pane;
     icon($('reveal'), s.pane ? 'down' : 'up');
     icon($('theme'), theme ? 'sun' : 'moon');
@@ -8188,6 +9047,13 @@ window.RefScopeBridge = connectJSFX;
       peak: s.tp ? 'Peak' : 'Click Peak to switch to True Peak.',
       loud: s.rms ? 'LUFS' : 'Click LUFS to switch to RMS.',
       meter: 'Shift-click to clear the held peak.',
+      anLive: 'Follow the spectrum in real time.',
+      anAvg: 'AVG shows the average spectrum and its variation during playback.',
+      compare: 'Compare mix and reference. Click a dB value to solo that band.',
+      reportExit: 'Close',
+      dynLoud: 'Maximum 50 ms RMS per burst',
+      dynPeak: 'Peak level per burst',
+      dynGap: 'Silence between bursts',
       prevBand: 'Click the arrows to isolate frequency bands.',
       nextBand: 'Click the arrows to isolate frequency bands.',
       compact: s.compact ? 'Expand' : 'Compact',
@@ -8238,7 +9104,7 @@ window.RefScopeBridge = connectJSFX;
       $('freeze').classList.toggle('on', s.freeze);
     }
     s.scopePopup = false;
-    s.showEdges = false;
+    if (s.showEdges) { s.showEdges = false; syncAnalyzerUI(); }
     menu.hidden = true;
     menu.replaceChildren();
   }
@@ -8582,6 +9448,7 @@ window.RefScopeBridge = connectJSFX;
     s.freeze = true;
     $('freeze').classList.toggle('on', true);
     s.showEdges = true;
+    syncAnalyzerUI();
     const anchor = menu.offsetTop;
     // A crossover can also move on the spectrum while the menu is open.
     function follow() {
@@ -8603,6 +9470,7 @@ window.RefScopeBridge = connectJSFX;
     if (key === 'scale') value = clamp(Math.round(value * 2) / 2, -12, 24);
     if (s[key] === value) return;
     s[key] = value;
+    syncAnalyzerUI();
     $(key).textContent = key === 'scale' ? t('Scale') + '  ' + db(value) : t('Length') + '  ' + bars(value);
     save();
   }
@@ -8695,6 +9563,18 @@ window.RefScopeBridge = connectJSFX;
         };
       }
       updateControls();
+      const options = addRow('Show data on freeze',true).track;
+      for (const value of [false,true]) {
+        const button = make('button', t(value ? 'On' : 'Off'));
+        setPressed(button,value === s.oscDynamics);
+        button.onclick = () => {
+          s.oscDynamics = value;
+          [...options.children].forEach((el,i) => setPressed(el,!!i === value));
+          syncAnalyzerUI();
+          save();
+        };
+        options.append(button);
+      }
     }
     show(at, [panel]);
     s.scopePopup = true;
@@ -8727,10 +9607,11 @@ window.RefScopeBridge = connectJSFX;
     ]);
   }
   function warnGuide() {
-    if (s.genre >= 0 && s.sound >= 0 && s.slope !== 4.5)
+    if (!s.avg && s.genre >= 0 && s.sound >= 0 && s.slope !== 4.5)
       toast(t('Placement guides require a 4.5 dB/oct slope.'));
   }
   function selector(k, list) {
+    if (s.avg) return toast(t('Switch to LIVE to use placement guides.'));
     if (s.slope !== 4.5) {
       toast(t('Placement guides require a 4.5 dB/oct slope.'));
       return;
@@ -8823,37 +9704,7 @@ window.RefScopeBridge = connectJSFX;
       ]),
     ]);
   }
-  const project = 'https://github.com/zaibuyidao/ReaScripts';
-  function external(path) {
-    if (window.reaper) reaper.system.openExternal(project + path).catch(error);
-    else window.open(project + path, '_blank', 'noopener');
-  }
-  async function updates() {
-    toast(t('Loading…'));
-    try {
-      const r = await fetch(
-        'https://raw.githubusercontent.com/zaibuyidao/ReaScripts/HEAD/Modules/RefScope/RefScope.jsfx',
-        { cache: 'no-store', credentials: 'omit' },
-      );
-      if (!r.ok) throw Error();
-      const version = (await r.text()).match(/^version:\s*(\d+\.\d+\.\d+)\s*$/m)?.[1];
-      if (!version) throw Error();
-      $('notice').hidden = true;
-      const installed = document.querySelector('meta[name="version"]').content.split('.').map(Number);
-      const remote = version.split('.').map(Number);
-      const diff = remote.findIndex((value, i) => value !== installed[i]);
-      const newer = diff >= 0 && remote[diff] > installed[diff];
-      show($('brand'), [
-        'RefScope  0.1.2',
-        t(newer ? 'Update available' : 'Up to date'),
-        t('Version') + '  ·  ' + version,
-        newer && [t('View update'), () => external('/tree/HEAD/Modules/RefScope')],
-        [t('Release notes'), () => external('/commits/HEAD/Modules/RefScope')],
-      ]);
-    } catch {
-      toast(t('Update check unavailable'));
-    }
-  }
+
   // ---- Help desk and standalone preferences ----
   function rewardBreak(skin = null) {
     const alreadyWon = !!s.won;
@@ -8865,22 +9716,44 @@ window.RefScopeBridge = connectJSFX;
     }
     return alreadyWon ? 'You already unlocked the secret skins.' : 'Secret skins unlocked!';
   }
+  // ---- Keep the game and hint settings open during theme changes ----
+  function helpThemes() {
+    const group = make('section');
+    group.id = 'helpThemes';
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label',t('Theme'));
+    group.append(make('label',t('Theme')));
+    const backgrounds = ['#0e1016','#dbe0e9','#1e1715','#c9e5f2','#1f1220'];
+    themeNames.forEach((name,index) => {
+      const button = make('button', t(name)), preview = make('i');
+      preview.setAttribute('aria-hidden','true');
+      preview.style.setProperty('--swatch',backgrounds[index]);
+      preview.style.setProperty('--mix',themeColors[index][0]);
+      preview.style.setProperty('--ref',themeColors[index][1]);
+      button.prepend(preview);
+      setPressed(button, s.theme === index);
+      button.onclick = () => {
+        applyTheme(index);
+        $('helpPlay')?.dispatchEvent(new Event('themechange'));
+      };
+      group.append(button);
+    });
+    return group;
+  }
   function supportDesk() {
     if (endHelp) return hideMenu();
     const brand = $('brand');
-    const title = make('label', t('Help & Support'));
+    const title = make('label', t('Help'));
     title.append(make('small', 'v' + document.querySelector('meta[name="version"]').content));
     show(brand, [
       title,
       [t('Start tutorial'), tour],
-      [t('Check for updates'), updates],
       check('hints', 'Show help hints'),
-      [t('Contact support'), () => external('/issues')],
       [t('Settings'), () => settings(brand)],
       [t('Break time'), () => startBreak(rewardBreak)],
     ]);
     menu.classList.add('help');
-    const icons = ['play', 'refresh', 'bulb', 'mail', 'tune', 'stereo'];
+    const icons = ['play', 'bulb', 'tune', 'blocks'];
     menu.querySelectorAll('button').forEach((btn, i) => {
       const item = make('div');
       icon(item, icons[i]);
@@ -8890,6 +9763,7 @@ window.RefScopeBridge = connectJSFX;
         btn.append(item.firstChild);
       }
     });
+    menu.append(helpThemes());
     brand.setAttribute('aria-expanded', 'true');
     brand.querySelector('small').textContent = t('Break time');
     brand.querySelector('small').dataset.exit = t('Back to work');
@@ -8897,7 +9771,7 @@ window.RefScopeBridge = connectJSFX;
   }
   function settings(at) {
     show(at, [
-      'RefScope   0.1.2',
+      'RefScope   0.1.3',
       [t('Start tutorial'), tour],
       check('hints', 'Show help hints'),
       '-',
@@ -8928,11 +9802,9 @@ window.RefScopeBridge = connectJSFX;
         t('About'),
         () =>
           show(at, [
-            'RefScope  ·  0.1.2',
+            'RefScope  ·  0.1.3',
             'ReaWebAPI',
             t('Insert RefScope last on the master track to monitor your mix.'),
-            [t('Check for updates'), updates],
-            [t('Contact support'), () => external('/issues')],
             [t('Back'), () => settings(at)],
           ]),
       ],
@@ -8943,7 +9815,7 @@ window.RefScopeBridge = connectJSFX;
     // still belongs to the same reference and uses its pre-filter signal.
     if (touring) return;
     const saved = {};
-    for (const k of ['main', 'pane', 'compact', 'genre', 'sound', 'slope', 'band', 'edit']) saved[k] = s[k];
+    for (const k of ['main', 'pane', 'compact', 'genre', 'sound', 'slope', 'band', 'edit', 'avg', 'freeze', 'oscDynamics', 'beats']) saved[k] = s[k];
     touring = true;
     $('tip').hidden = true;
     hideMenu();
@@ -8952,7 +9824,11 @@ window.RefScopeBridge = connectJSFX;
       (i) => {
         tourExample = i >= 10 && i <= 14 && !refBuffer;
         Object.assign(s, {
-          main: 'spectrum',
+          main: i === 20 ? 'scope' : 'spectrum',
+          freeze: i === 20,
+          oscDynamics: true,
+          beats: i === 20 ? 4 : saved.beats,
+          avg: i === 18,
           compact: false,
           showExpand: i === 8,
           pane: i >= 10 && i <= 14,
@@ -9014,16 +9890,310 @@ window.RefScopeBridge = connectJSFX;
     $('tip').hidden = true;
   });
 
+  // ---- Analyzer controls | average, linked band differences and comparison ----
+  let comparison = null, badgeKey = '', freezeKey = '';
+  const comparisonCard = $('report').firstElementChild;
+  const setPressed = (button, value) => button.setAttribute('aria-pressed', String(!!value));
+  function closeComparison() {
+    if (comparison) {
+      for (const source of [comparison.a, comparison.b]) {
+        source.reportSamples = 0;
+        if (source.average) source.average.locked = false;
+      }
+      refreshMeasurements.last = -1;
+    }
+    comparison = null;
+    $('report').hidden = true;
+    setPressed($('compare'), false);
+  }
+  function syncAnalyzerUI() {
+    $('anMode').hidden = s.main !== 'spectrum' || s.pane || s.compact;
+    $('compare').hidden = !s.avg;
+    setPressed($('anLive'), !s.avg);
+    setPressed($('anAvg'), s.avg);
+    for (const id of ['genre','sound']) $(id).setAttribute('aria-disabled',String(s.avg || s.slope !== 4.5));
+    const linked = s.avg && !$('anMode').hidden && s.link && s.hasB;
+    $('differences').hidden = !linked || !!s.showEdges;
+    refreshMeasurements.last = -1;
+    if (comparison && (!linked || comparison.b !== B || comparison.a !== A)) closeComparison();
+    if (comparison) showComparison();
+    const key = [lang,...s.edges].join('/');
+    if (linked && badgeKey !== key) {
+      badgeKey = key;
+      $('differences').replaceChildren(...[...s.edges,30000].map((hi,i) => {
+        const button = make('button'), lo = s.edges[i-1] || 10;
+        hint(button,'Solo {0}–{1} Hz',lo,hi);
+        button.onclick = () => setBand(s.band === i+1 ? 0 : i+1, null, false);
+        return button;
+      }));
+    }
+    [...$('differences').children].forEach((button,i) => setPressed(button,s.band === i+1));
+    $('dyn').hidden = !(s.oscDynamics && s.freeze && s.main === 'scope' && s.beats >= 4 &&
+      s.beats <= 16 && !s.pane && !s.compact);
+    for (const id of ['Loud','Peak','Gap']) setPressed($('dyn'+id),s.oscDynMetric === id.toLowerCase());
+    $('sustained').textContent = t('Continuous signal. Use separate hits or phrases to measure gaps.');
+    freezeKey = '';
+  }
+  function setSpectrumMode(avg) {
+    if (avg) s.edit = false;
+    s.avg = avg;
+    update();
+  }
+  on('anLive', () => setSpectrumMode(false));
+  on('anAvg', () => setSpectrumMode(true));
+  for (const id of ['Loud','Peak','Gap']) on('dyn'+id, () => {
+    s.oscDynMetric = id.toLowerCase();
+    update();
+  });
+  on('reportExit', closeComparison);
+  on('compare', () => {
+    if (comparison) return closeComparison();
+    if (!s.hasB) return toast(t('Load a reference track first.'));
+    if (!s.link) {
+      s.link = true;
+      update();
+      send();
+    }
+    // The comparison listens to a fresh section even when AVG is already visible.
+    A.average = B.average = null;
+    // Arm the sample boundary before the first hop. A delayed paint must
+    // not extend the measured section while the progress card is hidden.
+    A.reportSamples = B.reportSamples = 9.5 * rate;
+    comparison = {a:A,b:B};
+    setPressed($('compare'),true);
+    comparisonCard.style.transform = '';
+    $('report').hidden = false;
+    $('report').classList.add('waiting');
+    showComparison();
+  });
+  // ---- Listening and analysis share one phase, even across language changes ----
+  function showComparison() {
+    const c = comparison, output = $('findings');
+    if (c.done) {
+      output.replaceChildren(...writeReport(c.result).split('\n\n').map(line => make('div',line)));
+      return;
+    }
+    const title = t(c.started ? 'Analyzing…' : 'Listening…');
+    if (output.firstElementChild?.classList.contains('report-stage') &&
+        output.firstElementChild.textContent === title && c.language === lang) return;
+    c.language = lang;
+    const stage = make('span');
+    stage.className = 'report-stage';
+    stage.setAttribute('role','status');
+    stage.setAttribute('aria-label',title);
+    for (const char of title) {
+      const glyph = make('span',char);
+      glyph.setAttribute('aria-hidden','true');
+      stage.append(glyph);
+    }
+    output.replaceChildren(stage);
+    if (!c.started) {
+      const detail = make('span',t('Play a few seconds of your mix.'));
+      detail.className = 'report-detail';
+      output.append(detail);
+    }
+    const bounds = stage.getBoundingClientRect();
+    const now = performance.now();
+    c.sweepStart ??= now;
+    const elapsed = ((now-c.sweepStart) % 1600) + 1600;
+    // The highlight travels two title widths per cycle. Center each pulse
+    // on the measured glyph so narrow Latin and wide CJK characters align.
+    for (const glyph of stage.children) {
+      const box = glyph.getBoundingClientRect();
+      const x = (box.left + box.width/2 - bounds.left) / Math.max(1,bounds.width);
+      glyph.style.animationDelay = (208 + 800*x - elapsed) + 'ms';
+    }
+  }
+  comparisonCard.onpointerdown = e => {
+    if (e.button || e.target.closest('button')) return;
+    const bounds = $('report').getBoundingClientRect(), box = comparisonCard.getBoundingClientRect();
+    const dx = box.left + box.width/2 - bounds.left - bounds.width/2 - e.clientX;
+    const dy = box.top + box.height/2 - bounds.top - bounds.height/2 - e.clientY;
+    const x = Math.max(0,(bounds.width-box.width)/2), y = Math.max(0,(bounds.height-box.height)/2);
+    const offset = (parseFloat(getComputedStyle($('report')).paddingBottom) || 0)/2;
+    drag(comparisonCard,e,(_,__,ev) => {
+      comparisonCard.style.transform = 'translate('+clamp(ev.clientX+dx,-x,x)+'px,'+(clamp(ev.clientY+dy,-y,y)+offset)+'px)';
+    });
+  };
+
+  // ---- Band readouts | energy-weighted differences on the display axis ----
+  function bandStats(a,b,lo,hi,offset=0) {
+    const start = Math.max(0, Math.ceil(hzX(lo)*1024-.5));
+    const end = Math.min(1024, Math.ceil(hzX(hi)*1024-.5));
+    let weight=0, sum=0, center=0, width=0, peakA=-Infinity, peakB=-Infinity;
+    for (let i=start; i<end; i++) {
+      const x=a.levels[i], y=b.levels[i];
+      const w=10 ** (Math.max(x,y-offset)/10);
+      weight += w;
+      center += (i+.5)*w;
+      sum += (y-x)*w;
+      width += (a.upper[i]-a.lower[i] - (b.upper[i]-b.lower[i]))*w;
+      peakA=Math.max(peakA,x);
+      peakB=Math.max(peakB,y);
+    }
+    const silent = !weight || (peakA<a.peak-25 && peakB<b.peak-25);
+    return {lo,hi,weight,silent,pos:center/(1024*weight),delta:sum/weight,dynamics:width/weight};
+  }
+
+  // ---- Reference report | two passes, independent of the solo crossovers ----
+  function analyzeReference(a,b) {
+    const edges = [40,100,250,500,1000,2500,5000,10000,20000];
+    let offset=0, bands;
+    for (let pass=0; pass<2; pass++) {
+      const all = edges.slice(1).map((hi,i) => bandStats(a,b,edges[i],hi,offset));
+      const gate = all.reduce((sum,v) => sum+v.weight,0)*.02;
+      bands = all.filter(v => v.weight>0 && v.weight>=gate);
+      if (!bands.length) return null;
+      const sorted=bands.map(v => v.delta).sort((x,y) => x-y);
+      const m=sorted.length>>1;
+      offset=sorted.length%2 ? sorted[m] : (sorted[m-1]+sorted[m])*.5;
+    }
+    if (Math.abs(offset)<1) offset=0;
+    const regions = [40,250,2500].map((lo,i) => {
+      const hi=[250,2500,20000][i];
+      const peaks=[];
+      let width=0, weight=0;
+      for (const v of bands) {
+        if (v.lo<lo || v.hi>hi) continue;
+        weight+=v.weight;
+        width+=v.dynamics*v.weight;
+        const delta=v.delta-offset;
+        if (Math.abs(delta)<1.5) continue;
+        const prev=peaks[peaks.length-1];
+        if (prev && prev.hi===v.lo && prev.delta*delta>0 && Math.abs(prev.delta-delta)<1.5) {
+          prev.hi=v.hi;
+          prev.n++;
+          prev.delta+=(delta-prev.delta)/prev.n;
+        } else peaks.push({lo:v.lo,hi:v.hi,delta,n:1});
+      }
+      const dynamics=weight ? width/weight : 0;
+      peaks.sort((x,y) => Math.abs(y.delta)-Math.abs(x.delta));
+      return {weight, dynamics, peaks:peaks.slice(0,Math.abs(dynamics)>=3 ? 1 : 2)};
+    });
+    return {offset,regions};
+  }
+
+  function writeReport(result) {
+    if (!result) return t('Insufficient energy.');
+    const {offset, regions}=result;
+    const halfDB = n => Math.round(Math.abs(n)*2)/2 + ' dB';
+    const frequency = hz => hz < 1000 ? hz+' Hz' : hz/1000+' kHz';
+    const lines=[];
+    if (offset) {
+      const level = t(offset>0 ? 'The reference is about {0} louder than the mix.' :
+        'The reference is about {0} quieter than the mix.',halfDB(offset));
+      const caution = Math.abs(offset)<3 ? t('This small level difference can affect listening judgments.')+' ' : '';
+      lines.push(level+' '+caution+t('The comparisons below compensate for this level difference.'));
+    }
+    regions.forEach(({weight,peaks,dynamics},i) => {
+      const notes = peaks.map(({lo,hi,delta}) => {
+        const range = lo===40 ? t('below {0}',frequency(hi)) :
+          hi===20000 ? t('above {0}',frequency(lo)) : t('between {0} and {1}',frequency(lo),frequency(hi));
+        return t(delta>0 ? 'The reference is about {0} louder {1}.' :
+          'The reference is about {0} quieter {1}.',halfDB(delta),range);
+      });
+      const dynamic = Math.abs(dynamics)>=3;
+      if (!weight) notes.push(t('Insufficient energy.'));
+      else {
+        if (!notes.length) notes.push(t(dynamic ? 'Levels are close.' : 'Levels and dynamics are similar.'));
+        if (dynamic) notes.push(t(dynamics>0 ?
+          'The mix has a wider dynamic range. The reference sounds more compressed.' :
+          'The reference has a wider dynamic range. The mix sounds more compressed.'));
+      }
+      lines.push(t(['Low end','Midrange','High end'][i])+' · '+notes.join(' '));
+    });
+    return lines.join('\n\n');
+  }
+
+  function refreshMeasurements(now) {
+    if (!$('dyn').hidden) {
+      const key = JSON.stringify([s.frozenStats,s.continuous]);
+      if (key !== freezeKey) {
+        freezeKey = key;
+        $('summary').replaceChildren(...(s.frozenStats || []).map(([title,value]) => {
+          const item = make('span',value);
+          item.prepend(make('small',title));
+          return item;
+        }));
+        $('sustained').hidden = !s.continuous;
+      }
+    }
+    if (comparison && (comparison.b !== B || comparison.a !== A)) closeComparison();
+    const c = comparison, a = A.average, b = B.average;
+    // Editing crossovers hides only the badges. A running report uses fixed bands.
+    const badges = !$('differences').hidden && !s.showEdges;
+    if (!badges && !c) return;
+    const ready = a?.ready && b?.ready;
+    if (c?.started && !c.done && !ready) {
+      c.started=0;
+      showComparison();
+    }
+    const buttons = $('differences').children;
+    const w = $('differences').clientWidth;
+    if (badges && (refreshMeasurements.last !== a?.count || refreshMeasurements.other !== b?.count ||
+        refreshMeasurements.gain !== b?.gain || refreshMeasurements.width !== w)) {
+      refreshMeasurements.last = a?.count;
+      refreshMeasurements.other = b?.count;
+      refreshMeasurements.gain = b?.gain;
+      refreshMeasurements.width = w;
+      const pad = Math.min(1/buttons.length,70*plots.scopeUnit()/Math.max(1,w));
+      const visible = [];
+      for (let i=0; i<buttons.length; i++) {
+        const button=buttons[i], lo=s.edges[i-1] || 10, hi=s.edges[i] || 30000;
+        const stats=ready && bandStats(a,b,lo,hi);
+        button.hidden = !stats || stats.silent;
+        const text=button.hidden ? '' : Math.abs(stats.delta)<.05 ? '+0.0 dB' : db(-stats.delta);
+        if (button.textContent !== text) button.textContent=text;
+        if (!button.hidden) visible.push({button,x:stats.pos});
+      }
+      let last=-pad/2;
+      visible.forEach(({button,x},i) => {
+        last=clamp(x,last+pad,1-(visible.length-i-.5)*pad);
+        button.style.left=(last*100)+'%';
+      });
+    }
+    if (!c || !ready || c.waiting || s.freeze) return;
+    if (c.done) {
+      if (Math.abs(c.gain-b.gain)>.5) {
+        c.gain=b.gain;
+        c.result=analyzeReference(a,b);
+        showComparison();
+      }
+      return;
+    }
+    if (Math.min(a.count*a.stride,b.count*b.stride) < rate*8) {
+      if (c.started) { c.started=0; showComparison(); }
+      return;
+    }
+    if (!c.started || a !== c.left || b !== c.right) {
+      c.started=now;
+      c.left=a;
+      c.right=b;
+      // Eight seconds of observations plus the analysis interval. A user
+      // who stops during the interval keeps the last available spectrum.
+      showComparison();
+    } else if (now-c.started >= 1500 && (!playing ||
+               (a.count*a.stride>=A.reportSamples && b.count*b.stride>=B.reportSamples))) {
+      c.done=true;
+      c.gain=b.gain;
+      a.locked=b.locked=true;
+      c.result=analyzeReference(a,b);
+      $('report').classList.remove('waiting');
+      showComparison();
+    }
+  }
+
   // ---- Commands and shortcuts ----
   let soloRecall = null;
-  function setBand(n, temporary = null) {
+
+  function setBand(n, temporary = null, announce = true) {
     s.band = (n + s.edges.length + 2) % (s.edges.length + 2);
     s.soloWindow = temporary;
     s.edgeHot = -1;
     if (soloRecall?.band > s.edges.length + 1) soloRecall = null;
     update();
     send();
-    if (!s.band) toast(t('Full range'), 800);
+    if (announce && !s.band) toast(t('Full range'), 800);
   }
   function applyTheme(v) {
     s.theme = v;
@@ -9048,7 +10218,7 @@ window.RefScopeBridge = connectJSFX;
     const button = $(key);
     let held = false;
     button.addEventListener('pointerdown', (e) => {
-      if (s.slope === 4.5 || e.button !== 0) return;
+      if (s.avg || s.slope === 4.5 || e.button !== 0) return;
       held = true;
       button.setPointerCapture(e.pointerId);
       toast(t('Placement guides require a 4.5 dB/oct slope.'), 0);
@@ -9061,7 +10231,7 @@ window.RefScopeBridge = connectJSFX;
     button.addEventListener('lostpointercapture', release);
     button.addEventListener('pointercancel', release);
     on(key, (e) => {
-      if (s.slope !== 4.5 && e.detail) return;
+      if (!s.avg && s.slope !== 4.5 && e.detail) return;
       selector(key, list);
     });
   }
@@ -9205,6 +10375,7 @@ window.RefScopeBridge = connectJSFX;
     if (touring || document.querySelector('dialog[open]') || e.target?.matches?.('input,select,textarea'))
       return;
     if (e.key === 'Escape') {
+      if (comparison && menu.hidden) return closeComparison();
       hideMenu();
       if (job) cancel();
       return;
@@ -10502,6 +11673,28 @@ window.RefScopeBridge = connectJSFX;
       M = new Analyzer(rate, true);
       if (job) cancel();
     }
+    // Repeating a section keeps its statistics. A new seek or monitor
+    // mode starts another section. A frozen report stays on its own capture.
+    if ((data[2]&1) && !s.freeze && !s.probe) {
+      const time=data[3], last=A.avgTime;
+      // While a reference is loading, mix-only hops must not advance the
+      // comparison. Restart both grids at the first complete paired packet.
+      const pending = comparison && !comparison.done;
+      const waiting = pending && (data[5] !== current()?.id || data[6] !== 1);
+      const pairStart = pending && comparison.waiting && !waiting;
+      if (pending) comparison.waiting = waiting;
+      if (pairStart || s.mode!==A.avgMode || last==null ||
+          (Math.abs(time-last)>.25 && Math.abs(time-A.avgStart)>.25)) {
+        if (!comparison?.done) A.average=B.average=null;
+        A.avgStart=time;
+        A.avgMode=s.mode;
+      }
+      if (pairStart || !playing || last==null) {
+        A.avgOrigin=A.frames;
+        B.avgOrigin=B.frames;
+      }
+      A.avgTime=time;
+    }
     if (data[2] & 1 && (!playing || data[3] < hostTime - 1e-6)) {
       A.resetMeters(true);
       B.resetMeters(true);
@@ -10521,6 +11714,7 @@ window.RefScopeBridge = connectJSFX;
       drawSlots();
     }
     hostTime = data[3];
+    B.inputGainDB = data[11]>0 ? 20*Math.log10(data[11]) : current()?.gain ?? -10;
     if (current() && data[5] === current().id) {
       // A stopped host reports its edit cursor at the start of each block.
       // Do not leave the synced indicator at the last audible sample.
@@ -10797,6 +11991,19 @@ window.RefScopeBridge = connectJSFX;
         queueMicrotask(() => {
           if (live !== stream || live.closed) return;
           packet(p);
+          // A hidden or occluded WebView may suspend paints while the audio
+          // stream continues. Drain AVG before the LIVE history limit is hit.
+          if (s.avg && playing && !s.freeze && !s.probe && !s.compact && !s.pane &&
+              !comparison?.waiting && (!s.expanded || s.main === 'spectrum')) {
+            for (const source of [A, B]) {
+              if (source === B && !s.hasB) continue;
+              const origin = source.avgOrigin || 0;
+              if (source.frames - Math.max(origin,source.fftFrame) < 10*1024) continue;
+              source.avgGrid = origin;
+              source.collectAverage = source.avgActive = true;
+              source.updateSpectrum(s.speed,performance.now());
+            }
+          }
           presentDelayedSpectrum(p.data);
           // ---- Notify the producer only after an actual delivery stall ----
           // The ordinary stream needs no extra calls. A late page can ask
@@ -10871,7 +12078,7 @@ window.RefScopeBridge = connectJSFX;
   // spectrum may advance here. Keep the other plots on the display clock.
   let spectrumUntil = -Infinity, spectrumAt = -Infinity, spectrumHead = -1;
   function presentDelayedSpectrum(data) {
-    if (!active || document.hidden || !playing || data[5] >= 0 || s.main !== 'spectrum' ||
+    if (!active || document.hidden || !playing || s.avg || data[5] >= 0 || s.main !== 'spectrum' ||
         s.speed !== 1 || s.compact || s.pane || s.freeze || s.probe || s.hold || s.peakLine ||
         s.link || s.hasB || s.ab || job) return;
     const lag = packet.received - hostTime * 1000 - packet.floor;
@@ -10900,6 +12107,8 @@ window.RefScopeBridge = connectJSFX;
       return;
     }
     lastFrame = now;
+    B.manualAverage = running;
+    B.displayGainDB = current()?.gain ?? -10;
     for (const k of types) {
       if ((s.pane && k === s.main) || (s.expanded && k !== s.main)) continue;
       if (k === 'scope' && liveSweep() && now - lastSweep < 32) continue;
@@ -10909,6 +12118,7 @@ window.RefScopeBridge = connectJSFX;
     }
     if (!s.expanded) plots.draw($('meter'), 'meter', s, M, M);
     if (s.pane) wave();
+    if (s.avg || s.freeze) refreshMeasurements(now);
     const frame = plots.meterFrame(M);
     const peak = frame?.held ?? M.displayPeak, over = plots.meterPalette(s)[4];
     $('peak').lastElementChild.textContent = fmt(peak);
@@ -10948,6 +12158,7 @@ window.RefScopeBridge = connectJSFX;
     syncPlaybackPrefs();
     s.pane = false;
     if (!Array.isArray(s.slots) || s.slots.length !== 8) s.slots = Array(8).fill(null);
+    if (!['loud','peak','gap'].includes(s.oscDynMetric)) s.oscDynMetric = 'loud';
     if (!types.includes(s.main)) s.main = 'spectrum';
     if (!Array.isArray(s.fullSize) || s.fullSize.length !== 2 ||
         !s.fullSize.every((v) => Number.isInteger(v) && v >= 100 && v <= 8192))
@@ -11003,6 +12214,10 @@ window.RefScopeBridge = connectJSFX;
     if (current()) await select(s.index, null, true);
     if (!readLocal('RefScope.toured')) tour();
   }
+  window.addEventListener('resize', () => {
+    refreshMeasurements.last = -1;
+    comparisonCard.style.transform = '';
+  });
   window.addEventListener('pagehide', persist);
   boot().catch((e) => {
     error(e);
