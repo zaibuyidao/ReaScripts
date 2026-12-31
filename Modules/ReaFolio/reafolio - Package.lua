@@ -1,6 +1,6 @@
 -- @description ReaFolio
 -- @author zaibuyidao
--- @version 0.2.11
+-- @version 0.2.12
 -- @changelog
 --   Render Mermaid diagrams offline in the note viewer and Markdown preview.
 --   Double-click a diagram in WYSIWYG to edit its source with a live preview.
@@ -23,7 +23,6 @@
 --   [nomain] assets/icons/safari-pinned-tab.svg
 --   [nomain] assets/js/*.js
 --   [nomain] assets/mermaid/*.js
---   [nomain] assets/mermaid/LICENSE.txt
 --   [nomain] index.html
 --   [nomain] lua/*.lua
 --   [main=main] zaibuyidao_ReaFolio.lua
